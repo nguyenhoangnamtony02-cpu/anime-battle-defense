@@ -1,105 +1,122 @@
 name: Build Android APK
 
 on:
-push:
-branches: [ main ]
-workflow_dispatch:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
 
 jobs:
-build:
-runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-latest
 
-steps:
-  - name: Checkout repository
-    uses: actions/checkout@v4
-
-  - name: Setup Node.js
-    uses: actions/setup-node@v4
-    with:
-      node-version: '20'
-
-  - name: Setup Java 17
-    uses: actions/setup-java@v4
-    with:
-      distribution: 'temurin'
-      java-version: '17'
-
-  - name: Install Capacitor & Add Android
-    run: |
-      npm install
-      npx cap add android
-
-  - name: Enable Fullscreen & Notch Cutout
-    run: |
-      MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
-      if [ -n "$MAIN_ACT" ]; then
-        cat << 'EOF' > "$MAIN_ACT"
-      package com.animebattle.defense;
-
-      import android.os.Build;
-      import android.os.Bundle;
-      import android.view.View;
-      import android.view.WindowManager;
-      import com.getcapacitor.BridgeActivity;
-
-      public class MainActivity extends BridgeActivity {
-          @Override
-          public void onCreate(Bundle savedInstanceState) {
-              super.onCreate(savedInstanceState);
-              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                  getWindow().getAttributes().layoutInDisplayCutoutMode =
-                      WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-              }
-              hideSystemUI();
-          }
-
-          @Override
-          public void onWindowFocusChanged(boolean hasFocus) {
-              super.onWindowFocusChanged(hasFocus);
-              if (hasFocus) {
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+    
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+    
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+    
+      - name: Install Capacitor & Add Android
+        run: |
+          npm install
+          npx cap add android
+    
+      - name: Enable Fullscreen & Notch Cutout
+        run: |
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          if [ -n "$MAIN_ACT" ]; then
+            cat << 'EOF' > "$MAIN_ACT"
+          package com.animebattle.defense;
+    
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.WindowManager;
+          import com.getcapacitor.BridgeActivity;
+    
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                      getWindow().getAttributes().layoutInDisplayCutoutMode =
+                          WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                  }
                   hideSystemUI();
               }
+    
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) {
+                      hideSystemUI();
+                  }
+              }
+    
+              private void hideSystemUI() {
+                  getWindow().getDecorView().setSystemUiVisibility(
+                      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                      | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                      | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                      | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                      | View.SYSTEM_UI_FLAG_FULLSCREEN
+                  );
+              }
           }
-
-          private void hideSystemUI() {
-              getWindow().getDecorView().setSystemUiVisibility(
-                  View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                  | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                  | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                  | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                  | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                  | View.SYSTEM_UI_FLAG_FULLSCREEN
-              );
-          }
-      }
-      EOF
-      fi
-
-  - name: Apply Custom App Logo (logo.png)
-    run: |
-      if [ -f "logo.png" ]; then
-        echo "Applying custom logo.png as Android App Icon..."
-        rm -rf android/app/src/main/res/mipmap-anydpi-v26
-        rm -f android/app/src/main/res/mipmap-*/ic_launcher*
-        for dir in android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
-          mkdir -p "$dir"
-          cp logo.png "$dir/ic_launcher.png"
-          cp logo.png "$dir/ic_launcher_round.png"
-          cp logo.png "$dir/ic_launcher_foreground.png"
-        done
-      else
-        echo "No logo.png found in root directory, keeping default icon."
-      fi
-
-  - name: Sync Web Assets & Build Debug APK
-    run: |
-      npx cap sync android
-      cd android
-      chmod +x gradlew
-      ./gradlew assembleDebug
-
-  - name: Upload APK Artifact
-    uses: actions/upload-artifact@v4
-    with:
-      name: TheBattleDefense-APK
-      path: android/app/build/outputs/apk/debug/app-debug.apk
+          EOF
+          fi
+    
+      - name: Apply Custom App Logo (logo.png or logo.jpg)
+        run: |
+          LOGO_PNG=""
+          if [ -f "logo.png" ]; then
+            LOGO_PNG="logo.png"
+          elif [ -f "logo.jpg" ] || [ -f "logo.jpeg" ]; then
+            SRC_LOGO=$( [ -f "logo.jpg" ] && echo "logo.jpg" || echo "logo.jpeg" )
+            echo "Converting $SRC_LOGO to valid PNG..."
+            if command -v convert >/dev/null 2>&1; then
+              convert "$SRC_LOGO" -resize 512x512! logo_converted.png
+            elif command -v ffmpeg >/dev/null 2>&1; then
+              ffmpeg -y -i "$SRC_LOGO" -vf scale=512:512 logo_converted.png
+            else
+              sudo apt-get update && sudo apt-get install -y imagemagick
+              convert "$SRC_LOGO" -resize 512x512! logo_converted.png
+            fi
+            LOGO_PNG="logo_converted.png"
+          fi
+    
+          if [ -n "$LOGO_PNG" ] && [ -f "$LOGO_PNG" ]; then
+            echo "Applying $LOGO_PNG as Android App Icon..."
+            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+            rm -f android/app/src/main/res/mipmap-*/ic_launcher*
+            for dir in android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
+              mkdir -p "$dir"
+              cp "$LOGO_PNG" "$dir/ic_launcher.png"
+              cp "$LOGO_PNG" "$dir/ic_launcher_round.png"
+              cp "$LOGO_PNG" "$dir/ic_launcher_foreground.png"
+            done
+          else
+            echo "No logo.png/logo.jpg found, keeping default icon."
+          fi
+    
+      - name: Sync Web Assets & Build Debug APK
+        run: |
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+    
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TheBattleDefense-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
