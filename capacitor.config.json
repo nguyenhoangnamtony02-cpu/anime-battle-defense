@@ -1,0 +1,6 @@
+{
+  "appId": "com.naw.thebattledefense",
+  "appName": "The Battle Defense",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
