@@ -112,7 +112,7 @@ const RelicModule = {
           <div class="text-5xl opacity-50">🏺</div>
           <div class="font-game text-lg font-bold text-slate-300">No Relics Owned Yet</div>
           <div class="text-xs font-bold text-slate-400 max-w-xs">
-            Clear Legend Stages (1% drop or 30/30 Pity) to obtain Relics with rarities from Common up to Astral!
+            Clear Legend Stages (100% guaranteed drop) to obtain Relics with random rarities from Common up to Astral!
           </div>
           <button onclick="StageModule.activeMode='legend'; UI.switchTab('play', true)"
                   class="mt-1 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-game text-xs uppercase font-bold border border-purple-300">

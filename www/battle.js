@@ -457,7 +457,10 @@ const BattleModule = {
     this.shakeMag = 0;
 
     this.elapsed = 0;
-    this.spawnTimer = 1.2;
+    this.spawnTimer = 3.5;
+    this.waveIndex = 0;
+    this.wavePending = 0;
+    this.waveSubTimer = 0;
     this.bossSpawned = false;
     this.bossBannerTimer = 0;
     this.bossEntity = isBoss ? DataHelper.getBoss(map.bosses[stageNum]) : null;
@@ -540,7 +543,10 @@ const BattleModule = {
     this.shakeMag = 0;
 
     this.elapsed = 0;
-    this.spawnTimer = 1.0;
+    this.spawnTimer = 3.2;
+    this.waveIndex = 0;
+    this.wavePending = 0;
+    this.waveSubTimer = 0;
     this.bossSpawned = false;
     this.bossBannerTimer = 0;
 
@@ -630,6 +636,9 @@ const BattleModule = {
 
     this.elapsed = 0;
     this.spawnTimer = 2.0; // Boss 1 spawns quickly, then Boss 2 & Boss 3
+    this.waveIndex = 0;
+    this.wavePending = 0;
+    this.waveSubTimer = 0;
     this.bossSpawned = true; // Handled exclusively by legendBossQueue
     this.bossBannerTimer = 0;
     this.bossEntity = null;
@@ -869,25 +878,25 @@ const BattleModule = {
   },
 
   spawnBattleCatsSmoke(x, y, scale = 1, accent = '#fef08a') {
-    const puffCount = Math.round(5 + scale * 2);
+    const puffCount = Math.round(7 + scale * 3);
     const puffs = [];
     for (let i = 0; i < puffCount; i++) {
       const ang = (i / puffCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
-      const spd = (42 + Math.random() * 58) * scale;
+      const spd = (62 + Math.random() * 88) * scale;
       puffs.push({
-        ox: (Math.random() - 0.5) * 10 * scale,
-        oy: (Math.random() - 0.5) * 10 * scale,
+        ox: (Math.random() - 0.5) * 18 * scale,
+        oy: (Math.random() - 0.5) * 18 * scale,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - 18 * scale,
-        r: (13 + Math.random() * 10) * scale,
+        vy: Math.sin(ang) * spd - 26 * scale,
+        r: (22 + Math.random() * 16) * scale,
         tone: i % 3 === 0 ? '#ffffff' : i % 3 === 1 ? '#e2e8f0' : '#cbd5e1'
       });
     }
 
     const lines = [];
-    for (let i = 0; i < 6; i++) {
-      const ang = (i / 6) * Math.PI * 2 + Math.random() * 0.35;
-      lines.push({ ang, len: (22 + Math.random() * 14) * scale });
+    for (let i = 0; i < 8; i++) {
+      const ang = (i / 8) * Math.PI * 2 + Math.random() * 0.35;
+      lines.push({ ang, len: (36 + Math.random() * 24) * scale });
     }
 
     this.smokePuffs.push({
@@ -897,8 +906,8 @@ const BattleModule = {
       accent,
       puffs,
       lines,
-      life: 0.42,
-      maxLife: 0.42
+      life: 0.54,
+      maxLife: 0.54
     });
   },
 
@@ -924,25 +933,26 @@ const BattleModule = {
     this.shockwaves.push({
       x: bx,
       y: this.GROUND_Y - 100,
-      r: 20,
-      maxR: 260,
+      r: 26,
+      maxR: 380,
       color: '#ffffff',
-      life: 0.55,
-      maxLife: 0.55
+      life: 0.62,
+      maxLife: 0.62
     });
     this.shockwaves.push({
       x: bx,
       y: this.GROUND_Y - 100,
-      r: 12,
-      maxR: 220,
+      r: 18,
+      maxR: 320,
       color: accent,
-      life: 0.68,
-      maxLife: 0.68
+      life: 0.76,
+      maxLife: 0.76
     });
 
-    this.spawnBattleCatsSmoke(bx, this.GROUND_Y - 105, 2.5, accent);
-    this.spawnSparks(bx, this.GROUND_Y - 110, '#fef08a', 26, 320);
-    this.spawnSparks(bx, this.GROUND_Y - 90, '#f97316', 24, 280);
+    this.spawnBattleCatsSmoke(bx, this.GROUND_Y - 105, 3.4, accent);
+    this.spawnBattleCatsSmoke(bx + (isEnemy ? -35 : 35), this.GROUND_Y - 65, 2.6, '#fb923c');
+    this.spawnSparks(bx, this.GROUND_Y - 110, '#fef08a', 34, 380);
+    this.spawnSparks(bx, this.GROUND_Y - 90, '#f97316', 30, 340);
 
     for (let i = 0; i < 26; i++) {
       const ang = -Math.PI * (0.12 + Math.random() * 0.76);
@@ -1172,9 +1182,16 @@ const BattleModule = {
           this.spawnSparks(t.x, t.y, '#fb923c', 10, 175);
         }
       });
-    } else if (hitEnemyBase) {
+    }
+
+    // Always damage Enemy Base whenever it is inside attack range (even if enemies are in front of it)
+    if (hitEnemyBase && this.enemyBaseHp > 0) {
       this.enemyBaseHp = Math.max(0, this.enemyBaseHp - a.atk);
-      this.onUnitAttackVfx(a, this.ENEMY_BASE_X - 35, this.GROUND_Y - 75, true);
+      if (targets.length === 0) {
+        this.onUnitAttackVfx(a, this.ENEMY_BASE_X - 35, this.GROUND_Y - 75, true);
+      } else {
+        this.spawnSparks(this.ENEMY_BASE_X - 30, this.GROUND_Y - 85, '#f87171', 5, 130);
+      }
       this.addFloat(this.ENEMY_BASE_X - 25, this.GROUND_Y - 125, `-${a.atk.toLocaleString()}`, '#f87171');
       if (this.enemyBaseHp <= 0) {
         this.triggerBaseExplosion('enemy');
@@ -1330,11 +1347,11 @@ const BattleModule = {
 
       if (be.burstTick >= 0.22 && be.timer < be.duration * 0.85) {
         be.burstTick = 0;
-        const rx = be.x + (Math.random() - 0.5) * 90;
-        const ry = this.GROUND_Y - 40 - Math.random() * 145;
+        const rx = be.x + (Math.random() - 0.5) * 120;
+        const ry = this.GROUND_Y - 40 - Math.random() * 165;
         const col = be.side === 'enemy' ? '#facc15' : '#38bdf8';
-        this.spawnBattleCatsSmoke(rx, ry, 1.55 + Math.random() * 0.7, col);
-        this.spawnSparks(rx, ry, '#fb923c', 12, 220);
+        this.spawnBattleCatsSmoke(rx, ry, 2.2 + Math.random() * 0.9, col);
+        this.spawnSparks(rx, ry, '#fb923c', 16, 260);
         this.triggerShake(10, 0.18);
       }
 
@@ -1377,9 +1394,9 @@ const BattleModule = {
       }
     });
 
-    this.spawnTimer -= dt;
     if (this.battleMode === 'legend') {
       // Legend Stage: ONLY spawn the 3 Bosses of the current map (no regular mobs)
+      this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.legendBossQueue.length > 0) {
         const nextBoss = this.legendBossQueue.shift();
         this.bossEntity = nextBoss;
@@ -1388,39 +1405,58 @@ const BattleModule = {
         this.triggerShake(11, 0.35);
         this.spawnTimer = 9.0; // Next boss arrives 9s later
       }
-    } else if (this.spawnTimer <= 0) {
+    } else {
+      // Story / Challenge Boss trigger when Enemy Base drops below 85% HP or after 12s
+      if (!this.bossSpawned && this.bossEntity && (this.enemyBaseHp <= this.enemyBaseMaxHp * 0.85 || this.elapsed >= 12)) {
+        this.bossSpawned = true;
+        this.bossBannerTimer = 2.4;
+        this.spawnEnemy(this.bossEntity, true);
+        this.triggerShake(10, 0.35);
+      }
+
+      // Wave-based spawning: wait at start -> 1, 2, 3 mobs -> steady waves with clear breathing room
       const mapIndex = this.map ? (this.map.id === 'm1' ? 0 : this.map.id === 'm2' ? 1 : 2) : 0;
       const pool = ENEMY_LIST.filter(e => e.map === this.map.name);
-      if (pool.length > 0) {
-        const maxIdx = Math.min(pool.length, 1 + Math.ceil(this.stageNum * 0.25));
-        const waveCount = (this.stageNum >= 15 || mapIndex >= 2)
-          ? (Math.random() < 0.55 ? 2 : 1)
-          : (this.stageNum >= 5 || mapIndex >= 1)
-            ? (Math.random() < 0.35 ? 2 : 1)
-            : 1;
-        for (let w = 0; w < waveCount; w++) {
-          const pick = pool[Math.floor(Math.random() * maxIdx)];
-          this.spawnEnemy(pick, false);
+      const maxIdx = Math.min(pool.length, 1 + Math.ceil(this.stageNum * 0.25));
+      const nonBossCount = this.enemies.filter(e => !e.isBoss).length;
+      const maxRegularEnemies = 12;
+
+      if (this.wavePending > 0) {
+        this.waveSubTimer -= dt;
+        if (this.waveSubTimer <= 0) {
+          if (pool.length > 0 && nonBossCount < maxRegularEnemies) {
+            const pick = pool[Math.floor(Math.random() * maxIdx)];
+            this.spawnEnemy(pick, false);
+          }
+          this.wavePending -= 1;
+          this.waveSubTimer = 0.78;
+        }
+      } else {
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0) {
+          this.waveIndex += 1;
+          const rateMult = (this.battleMode === 'challenge' && this.challengeCfg) ? this.challengeCfg.tier.scaling.spawnRateMult : 1;
+
+          // Opening waves ramp smoothly: Wave 1 = 1 mob, Wave 2 = 2 mobs, Wave 3 = 3 mobs
+          if (this.waveIndex <= 3) {
+            this.wavePending = this.waveIndex;
+          } else {
+            const maxBatch = (this.stageNum >= 18 || mapIndex >= 2) ? 4 : 3;
+            this.wavePending = 2 + Math.floor(Math.random() * (maxBatch - 1));
+          }
+
+          this.waveSubTimer = 0; // Spawn first mob of the wave immediately
+
+          // Rest interval before the next wave arrives
+          const baseRest = this.waveIndex <= 3
+            ? (5.2 + this.waveIndex * 0.5)
+            : Math.max(5.0, 7.6 - this.stageNum * 0.05 - mapIndex * 0.35);
+          this.spawnTimer = Math.max(4.0, baseRest / rateMult);
         }
       }
-      const rateMult = (this.battleMode === 'challenge' && this.challengeCfg) ? this.challengeCfg.tier.scaling.spawnRateMult : 1;
-      this.spawnTimer = Math.max(0.75, (2.9 - this.stageNum * 0.055 - mapIndex * 0.2) / rateMult);
     }
 
-    if (this.bossEntity && !this.bossSpawned && (this.elapsed >= 7 || this.enemyBaseHp < this.enemyBaseMaxHp * 0.85)) {
-      this.bossSpawned = true;
-      this.bossBannerTimer = 2.6;
-      this.spawnEnemy(this.bossEntity, true);
-      const escortPool = ENEMY_LIST.filter(e => e.map === this.map.name);
-      if (escortPool.length > 0) {
-        for (let k = 0; k < 2; k++) {
-          const escort = escortPool[Math.floor(Math.random() * escortPool.length)];
-          this.spawnEnemy(escort, false);
-        }
-      }
-      this.triggerShake(10, 0.35);
-    }
-
+    // Update Ally Units
     for (let i = this.allies.length - 1; i >= 0; i--) {
       const a = this.allies[i];
       if (a.hitFlash > 0) a.hitFlash = Math.max(0, a.hitFlash - dt);
@@ -1432,7 +1468,7 @@ const BattleModule = {
       }
 
       if (Math.abs(a.kbVel) > 2) {
-        a.x = Math.max(this.CAT_BASE_X + 35, a.x + a.kbVel * dt);
+        a.x = Math.max(this.CAT_BASE_X + 40, a.x + a.kbVel * dt);
         a.kbVel *= Math.pow(0.04, dt);
       }
 
@@ -1458,7 +1494,7 @@ const BattleModule = {
         }
       } else if (inRangeEnemy || inRangeBase) {
         a.animState = 'idle';
-        a.walkPhase += actDt * 4.5;
+        a.walkPhase += actDt * 4.2;
         a.atkTimer -= actDt;
         if (a.atkTimer <= 0) {
           a.atkTimer = a.atkInterval;
@@ -1469,7 +1505,7 @@ const BattleModule = {
       } else {
         a.animState = 'run';
         a.x += a.speed * actDt;
-        a.walkPhase += actDt * 7.2;
+        a.walkPhase += actDt * 6.8;
       }
 
       if (a.hp <= 0) {
@@ -2003,82 +2039,91 @@ const BattleModule = {
   },
 
   drawBossHpBar(ctx) {
-    const boss = this.enemies.find(e => e.isBoss && e.hp > 0);
-    if (!boss) return;
+    const bosses = this.enemies.filter(e => e.isBoss && e.hp > 0);
+    if (bosses.length === 0) return;
 
     const W = this.WORLD_W;
-    const barW = 680;
-    const barH = 26;
+    const isMulti = bosses.length > 1;
+    const barW = isMulti ? 580 : 680;
+    const barH = isMulti ? 19 : 26;
     const bx = (W - barW) / 2;
-    const by = 78;
-    const pct = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+    const startY = isMulti ? 72 : 78;
+    const stepY = isMulti ? 50 : 68;
 
     ctx.save();
 
-    // Outer dark glass frame
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
-    ctx.strokeStyle = '#ef4444';
-    ctx.lineWidth = 3;
-    ctx.shadowColor = 'rgba(239, 68, 68, 0.75)';
-    ctx.shadowBlur = 18;
-    ctx.beginPath();
-    ctx.roundRect(bx - 12, by - 32, barW + 24, barH + 44, 14);
-    ctx.fill();
-    ctx.stroke();
-    ctx.shadowBlur = 0;
+    bosses.forEach((boss, idx) => {
+      const by = startY + idx * stepY;
+      const pct = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+      const padTop = isMulti ? 22 : 32;
+      const boxH = barH + (isMulti ? 28 : 44);
 
-    // Boss Name & Tag
-    ctx.fillStyle = '#fca5a5';
-    ctx.font = 'bold 13px Fredoka, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.fillText(`☠ BOSS • ${boss.name.toUpperCase()}`, bx, by - 11);
-
-    // Percentage on top-right
-    ctx.fillStyle = '#fef08a';
-    ctx.textAlign = 'right';
-    ctx.fillText(`${Math.ceil(pct * 100)}%`, bx + barW, by - 11);
-
-    // Track background
-    ctx.fillStyle = '#1e1b2e';
-    ctx.beginPath();
-    ctx.roundRect(bx, by, barW, barH, 8);
-    ctx.fill();
-
-    // HP Gradient Fill
-    if (pct > 0) {
-      const grad = ctx.createLinearGradient(bx, by, bx + barW, by);
-      grad.addColorStop(0, '#b91c1c');
-      grad.addColorStop(0.55, '#ef4444');
-      grad.addColorStop(1, '#fb923c');
-      ctx.fillStyle = grad;
+      // Outer dark glass frame
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = isMulti ? 2.2 : 3;
+      ctx.shadowColor = 'rgba(239, 68, 68, 0.75)';
+      ctx.shadowBlur = isMulti ? 12 : 18;
       ctx.beginPath();
-      ctx.roundRect(bx, by, Math.max(8, barW * pct), barH, 8);
+      ctx.roundRect(bx - 12, by - padTop, barW + 24, boxH, isMulti ? 11 : 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Boss Name & Tag
+      ctx.fillStyle = '#fca5a5';
+      ctx.font = `bold ${isMulti ? 11 : 13}px Fredoka, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(`☠ BOSS ${isMulti ? `#${idx + 1} ` : ''}• ${boss.name.toUpperCase()}`, bx, by - (isMulti ? 7 : 11));
+
+      // Percentage on top-right
+      ctx.fillStyle = '#fef08a';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${Math.ceil(pct * 100)}%`, bx + barW, by - (isMulti ? 7 : 11));
+
+      // Track background
+      ctx.fillStyle = '#1e1b2e';
+      ctx.beginPath();
+      ctx.roundRect(bx, by, barW, barH, isMulti ? 6 : 8);
       ctx.fill();
 
-      // Top glossy highlight
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      // HP Gradient Fill
+      if (pct > 0) {
+        const grad = ctx.createLinearGradient(bx, by, bx + barW, by);
+        grad.addColorStop(0, '#b91c1c');
+        grad.addColorStop(0.55, '#ef4444');
+        grad.addColorStop(1, '#fb923c');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, Math.max(8, barW * pct), barH, isMulti ? 6 : 8);
+        ctx.fill();
+
+        // Top glossy highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.beginPath();
+        ctx.roundRect(bx + 2, by + 2, Math.max(4, barW * pct - 4), barH * 0.38, 5);
+        ctx.fill();
+      }
+
+      // Inner border
+      ctx.strokeStyle = 'rgba(254, 202, 202, 0.55)';
+      ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.roundRect(bx + 2, by + 2, Math.max(4, barW * pct - 4), barH * 0.38, 6);
-      ctx.fill();
-    }
+      ctx.roundRect(bx, by, barW, barH, isMulti ? 6 : 8);
+      ctx.stroke();
 
-    // Inner border
-    ctx.strokeStyle = 'rgba(254, 202, 202, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(bx, by, barW, barH, 8);
-    ctx.stroke();
-
-    // Exact HP Text centered inside the giant bar
-    ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 14px Nunito, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.strokeStyle = '#020617';
-    ctx.lineWidth = 3.5;
-    const hpText = `${Math.ceil(boss.hp).toLocaleString()} / ${boss.maxHp.toLocaleString()}`;
-    ctx.strokeText(hpText, bx + barW / 2, by + barH / 2 + 1);
-    ctx.fillText(hpText, bx + barW / 2, by + barH / 2 + 1);
+      // Exact HP Text centered inside the bar
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${isMulti ? 12 : 14}px Nunito, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = '#020617';
+      ctx.lineWidth = 3;
+      const hpText = `${Math.ceil(boss.hp).toLocaleString()} / ${boss.maxHp.toLocaleString()}`;
+      ctx.strokeText(hpText, bx + barW / 2, by + barH / 2 + 0.5);
+      ctx.fillText(hpText, bx + barW / 2, by + barH / 2 + 0.5);
+    });
 
     ctx.restore();
   },
@@ -2198,11 +2243,11 @@ const BattleModule = {
       ctx.save();
       ctx.globalAlpha = alpha;
 
-      if (p < 0.32) {
-        const starR = (26 + p * 44) * s.scale;
+      if (p < 0.34) {
+        const starR = (38 + p * 68) * s.scale;
         ctx.fillStyle = s.accent;
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.5;
+        ctx.lineWidth = 3;
         ctx.beginPath();
         for (let i = 0; i < 12; i++) {
           const r = i % 2 === 0 ? starR : starR * 0.45;
@@ -2218,10 +2263,10 @@ const BattleModule = {
       }
 
       ctx.strokeStyle = s.accent;
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 3;
       s.lines.forEach(l => {
-        const r1 = (12 + p * 20) * s.scale;
-        const r2 = r1 + l.len * (1 - p * 0.6);
+        const r1 = (18 + p * 30) * s.scale;
+        const r2 = r1 + l.len * (1 - p * 0.55);
         ctx.beginPath();
         ctx.moveTo(s.x + Math.cos(l.ang) * r1, s.y + Math.sin(l.ang) * r1);
         ctx.lineTo(s.x + Math.cos(l.ang) * r2, s.y + Math.sin(l.ang) * r2);
@@ -2229,10 +2274,10 @@ const BattleModule = {
       });
 
       s.puffs.forEach(pf => {
-        const rad = Math.max(2, pf.r * (0.75 + p * 0.55) * (1 - p * 0.45));
+        const rad = Math.max(3, pf.r * (0.85 + p * 0.65) * (1 - p * 0.38));
         ctx.fillStyle = pf.tone;
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.arc(s.x + pf.ox, s.y + pf.oy, rad, 0, Math.PI * 2);
         ctx.fill();
@@ -2358,13 +2403,15 @@ const BattleModule = {
     this.drawBossHpBar(ctx);
 
     if (this.bossBannerTimer > 0 && this.bossEntity) {
+      const aliveBossCount = this.enemies.filter(e => e.isBoss && e.hp > 0).length;
+      const bannerY = aliveBossCount > 1 ? 228 : 150;
       ctx.save();
       ctx.fillStyle = 'rgba(127, 29, 29, 0.85)';
-      ctx.fillRect(0, 150, W, 74);
+      ctx.fillRect(0, bannerY, W, 74);
       ctx.fillStyle = '#fef08a';
       ctx.font = 'bold 34px Fredoka, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`⚠ BOSS APPROACHING: ${this.bossEntity.name.toUpperCase()} ⚠`, W / 2, 198);
+      ctx.fillText(`⚠ BOSS APPROACHING: ${this.bossEntity.name.toUpperCase()} ⚠`, W / 2, bannerY + 48);
       ctx.restore();
     }
 
@@ -2451,73 +2498,59 @@ const BattleModule = {
       `
       : '';
 
-    const medalHTML = (isWin && !isChallenge && !isLegend && r && (r.medalDrop || r.unlockedBaseName || r.fullGoldBonus))
+    const medalHTML = (isWin && r && (r.medalDrop || r.unlockedBaseName || r.fullGoldBonus))
       ? `
-        <div class="mb-4 pt-2 border-t border-slate-800 flex flex-col items-center gap-1.5">
+        <div class="mb-4 pt-2 border-t border-amber-400/35 flex flex-col items-center gap-2">
           ${r.medalDrop ? `
-            <span class="px-3 py-1 rounded-xl bg-slate-950 border text-xs font-extrabold"
-                  style="color: ${r.medalDrop.color}; border-color: ${r.medalDrop.color}">
-              ${r.medalDrop.icon} NEW MEDAL: ${r.medalDrop.label}!
-            </span>
+            <div class="px-4 py-2 rounded-xl bg-slate-950 border flex items-center gap-2 shadow-lg"
+                 style="border-color: ${r.medalDrop.color}">
+              <span class="text-xl leading-none">${r.medalDrop.icon}</span>
+              <span class="text-xs font-extrabold uppercase" style="color: ${r.medalDrop.color}">
+                NEW ${r.medalDrop.label} MEDAL OBTAINED!
+              </span>
+            </div>
           ` : ''}
           ${r.unlockedBaseName ? `
-            <span class="px-3 py-1 rounded-xl bg-sky-500/20 border border-sky-400 text-sky-200 text-xs font-extrabold">
-              🏰 UNLOCKED BASE SKIN: ${r.unlockedBaseName}!
-            </span>
+            <div class="px-3.5 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/70 text-cyan-200 text-xs font-extrabold">
+              🏰 Unlocked Base Skin: ${r.unlockedBaseName}!
+            </div>
           ` : ''}
           ${r.fullGoldBonus ? `
-            <span class="px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-200 text-xs font-extrabold">
-              ⚡ FULL GOLD MAP: +50 MAX ENERGY PERMANENT!
-            </span>
+            <div class="px-3.5 py-1.5 rounded-xl bg-yellow-500/15 border border-yellow-400/70 text-yellow-200 text-xs font-extrabold">
+              ⚡ 30/30 GOLD MEDALS: +50 MAX ENERGY PERMANENTLY!
+            </div>
           ` : ''}
         </div>
       `
       : '';
 
-    const relicHTML = (isWin && isLegend && r)
-      ? (r.relicDrop
-        ? (() => {
-            const relRarity = r.relicDrop.rolledRarity || 'Common';
-            const rr = DataHelper.getRarity(relRarity);
-            const rs = r.relicDrop.stats || DataHelper.getRelicStats(r.relicDrop.id, relRarity);
-            return `
-              <div class="mb-4 pt-2 border-t border-purple-500/40 flex flex-col items-center gap-2">
-                <div class="text-[10px] font-extrabold uppercase tracking-wider text-purple-300">
-                  ${r.viaPity ? '✨ 30/30 PITY GUARANTEED RELIC! ✨' : '✨ 1% LEGENDARY RELIC DROP! ✨'}
-                </div>
-                <div class="px-4 py-2.5 rounded-2xl bg-slate-950 border-2 flex items-center gap-3 shadow-lg"
-                     style="border-color: ${rr.border}; box-shadow: 0 0 22px ${rr.border}55">
-                  ${AvatarHelper.renderRelicIcon(r.relicDrop, 'w-12 h-12')}
-                  <div class="text-left">
-                    <span class="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase"
-                          style="background: ${rr.bg}; color: ${rr.color}; border: 1px solid ${rr.border}">
-                      ${relRarity}
-                    </span>
-                    <div class="text-sm font-extrabold text-white mt-0.5">${r.relicDrop.name}</div>
-                    <div class="text-[10px] font-bold text-slate-300">
-                      +${rs.hpPct}% HP • +${rs.atkPct}% ATK${rs.cdPct > 0 ? ` • -${rs.cdPct}% CD` : ''}
-                    </div>
+    const relicHTML = (isWin && isLegend && r && r.relicDrop)
+      ? (() => {
+          const relRarity = r.relicDrop.rolledRarity || 'Common';
+          const rr = DataHelper.getRarity(relRarity);
+          const rs = r.relicDrop.stats || DataHelper.getRelicStats(r.relicDrop.id, relRarity);
+          return `
+            <div class="mb-4 pt-2 border-t border-purple-500/40 flex flex-col items-center gap-2">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-purple-300">
+                ✨ GUARANTEED RELIC OBTAINED! ✨
+              </div>
+              <div class="px-4 py-2.5 rounded-2xl bg-slate-950 border-2 flex items-center gap-3 shadow-lg"
+                   style="border-color: ${rr.border}; box-shadow: 0 0 22px ${rr.border}55">
+                ${AvatarHelper.renderRelicIcon(r.relicDrop, 'w-12 h-12')}
+                <div class="text-left">
+                  <span class="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase"
+                        style="background: ${rr.bg}; color: ${rr.color}; border: 1px solid ${rr.border}">
+                    ${relRarity}
+                  </span>
+                  <div class="text-sm font-extrabold text-white mt-0.5">${r.relicDrop.name}</div>
+                  <div class="text-[10px] font-bold text-slate-300">
+                    +${rs.hpPct}% HP • +${rs.atkPct}% ATK${rs.cdPct > 0 ? ` • -${rs.cdPct}% CD` : ''}
                   </div>
                 </div>
-                <div class="text-[11px] font-bold text-slate-400">Relic Pity Reset: 0 / ${r.pityMax || 30}</div>
-              </div>
-            `;
-          })()
-        : `
-          <div class="mb-4 pt-2 border-t border-purple-500/30 flex flex-col items-center gap-2">
-            <div class="text-xs font-extrabold text-slate-300">No Relic dropped this run (1% chance)</div>
-            <div class="w-full max-w-xs bg-slate-950 border border-purple-400/50 rounded-xl p-2.5">
-              <div class="flex items-center justify-between text-[11px] font-extrabold text-purple-300 mb-1.5">
-                <span>RELIC PITY</span>
-                <span class="text-amber-300">${r.pityCount || 0} / ${r.pityMax || 30}</span>
-              </div>
-              <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
-                <div class="h-full bg-gradient-to-r from-purple-500 to-amber-400"
-                     style="width: ${Math.min(100, ((r.pityCount || 0) / (r.pityMax || 30)) * 100)}%"></div>
               </div>
             </div>
-          </div>
-        `)
+          `;
+        })()
       : '';
 
     el.innerHTML = `

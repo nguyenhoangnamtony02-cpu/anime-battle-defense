@@ -6,9 +6,6 @@
    - 1% Drop Rate for that Map's exclusive Relic upon Victory! */
 
 const LegendStageModule = {
-  RELIC_DROP_CHANCE: 0.01, // 1% drop chance
-  RELIC_PITY_MAX: 30,      // Guaranteed Relic at 30 clears per Map
-
   STAGES: [
     {
       id: 'leg_m1',
@@ -50,11 +47,6 @@ const LegendStageModule = {
 
   init() {
     console.log('[LegendStageModule] Ready');
-  },
-
-  getRelicPity(mapId) {
-    if (!PlayerState.legendPity) PlayerState.legendPity = { m1: 0, m2: 0, m3: 0 };
-    return PlayerState.legendPity[mapId] || 0;
   },
 
   isMapLegendUnlocked(mapId) {
@@ -99,31 +91,18 @@ const LegendStageModule = {
   // Called by BattleModule on destroying the Enemy Base in Legend Stage
   onBattleVictory(legendCfg) {
     if (!PlayerState.relics) PlayerState.relics = {};
-    if (!PlayerState.legendPity) PlayerState.legendPity = { m1: 0, m2: 0, m3: 0 };
-
-    const mapId = legendCfg.mapId;
-    const nextPity = (PlayerState.legendPity[mapId] || 0) + 1;
-    const hitPity = nextPity >= this.RELIC_PITY_MAX;
-    const hitChance = Math.random() < this.RELIC_DROP_CHANCE;
 
     let relicDrop = null;
-    let pityCount = nextPity;
-
-    if (hitPity || hitChance) {
-      const relic = DataHelper.getRelic(legendCfg.relicId);
-      if (relic) {
-        const inst = DataHelper.addRelicToInventory(relic.id);
-        relicDrop = {
-          ...relic,
-          ruid: inst.ruid,
-          rolledRarity: inst.rarity,
-          stats: DataHelper.getRelicStats(relic.id, inst.rarity)
-        };
-      }
-      PlayerState.legendPity[mapId] = 0;
-      pityCount = 0;
-    } else {
-      PlayerState.legendPity[mapId] = nextPity;
+    const relic = DataHelper.getRelic(legendCfg.relicId);
+    if (relic) {
+      // 100% guaranteed Relic drop on victory, still randomly rolling Common -> Astral rarity
+      const inst = DataHelper.addRelicToInventory(relic.id);
+      relicDrop = {
+        ...relic,
+        ruid: inst.ruid,
+        rolledRarity: inst.rarity,
+        stats: DataHelper.getRelicStats(relic.id, inst.rarity)
+      };
     }
 
     UI.renderHUD();
@@ -133,10 +112,7 @@ const LegendStageModule = {
       exp: 0,
       yen: 0,
       rerolls: 0,
-      relicDrop,
-      viaPity: hitPity && !!relicDrop,
-      pityCount,
-      pityMax: this.RELIC_PITY_MAX
+      relicDrop
     };
   },
 
@@ -152,7 +128,7 @@ const LegendStageModule = {
             <div class="text-[11px] font-extrabold uppercase tracking-widest text-purple-300">Endgame • Weekly Challenge Difficulty</div>
             <h2 class="font-game text-2xl font-bold uppercase tracking-wider text-white neon-title">LEGEND STAGE</h2>
             <p class="text-xs font-bold text-slate-300/80 mt-0.5">
-              Clear 30/30 Story stages of a Map to unlock • Fight ONLY its 3 Bosses • 1% Relic Drop (Pity 30/30 per Map)!
+              Clear 30/30 Story stages of a Map to unlock • Fight ONLY its 3 Bosses • 100% Guaranteed Relic Drop (Random Common → Astral)!
             </p>
           </div>
           <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-slate-950/90 border border-purple-400/60 text-xs font-extrabold">
@@ -173,8 +149,6 @@ const LegendStageModule = {
             const ownedRelicQty = (Array.isArray(PlayerState.relicInventory) && relic)
               ? PlayerState.relicInventory.filter(r => r.relicId === relic.id).length
               : 0;
-            const pity = this.getRelicPity(cfg.mapId);
-            const pityPct = Math.min(100, (pity / this.RELIC_PITY_MAX) * 100);
 
             return `
               <div class="neon-panel ${cfg.panelClass} border-2 ${unlocked ? cfg.borderClass : 'border-slate-700/80'} rounded-2xl p-5 flex flex-col justify-between gap-4 relative overflow-hidden">
@@ -214,7 +188,7 @@ const LegendStageModule = {
                     </div>
                   </div>
 
-                  <!-- 1% Relic Drop Highlight -->
+                  <!-- 100% Guaranteed Relic Drop Highlight -->
                   ${relic ? `
                     <div class="neon-box rounded-xl p-3 border border-amber-400/50 flex items-center gap-3">
                       <div class="w-12 h-12 rounded-xl bg-slate-900 border border-amber-400/60 flex items-center justify-center p-1.5 shrink-0">
@@ -223,31 +197,16 @@ const LegendStageModule = {
                       <div class="min-w-0 flex-1">
                         <div class="flex items-center justify-between gap-1">
                           <span class="text-xs font-extrabold text-amber-300 truncate">${relic.name}</span>
-                          <span class="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-[9px] font-extrabold text-amber-200 shrink-0">
-                            1% DROP
+                          <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/60 text-[9px] font-extrabold text-emerald-200 shrink-0">
+                            100% DROP
                           </span>
                         </div>
                         <div class="text-[10px] font-bold text-slate-400 mt-0.5">
-                          Owned: <span class="text-white">x${ownedRelicQty}</span> • Rolls Common → Astral
+                          Owned: <span class="text-white">x${ownedRelicQty}</span> • Random Rarity (Common → Astral)
                         </div>
                       </div>
                     </div>
                   ` : ''}
-
-                  <!-- Relic Pity Progress Bar (30 Clears Guaranteed) -->
-                  <div class="neon-box rounded-xl p-3 border border-purple-400/45 flex flex-col gap-1.5">
-                    <div class="flex items-center justify-between text-[11px] font-extrabold">
-                      <span class="text-purple-300 uppercase">Relic Pity</span>
-                      <span class="text-amber-300">${pity} / ${this.RELIC_PITY_MAX}</span>
-                    </div>
-                    <div class="h-2 rounded-full bg-slate-900 overflow-hidden">
-                      <div class="h-full rounded-full transition-all duration-300"
-                           style="width: ${pityPct}%; background: linear-gradient(90deg, ${cfg.accent}, #facc15)"></div>
-                    </div>
-                    <div class="text-[10px] font-bold text-slate-400">
-                      Guaranteed <span class="text-amber-200">${relic ? relic.name : 'Relic'}</span> at ${this.RELIC_PITY_MAX}/${this.RELIC_PITY_MAX} clears
-                    </div>
-                  </div>
                 </div>
 
                 <!-- Enter Button -->

@@ -220,7 +220,7 @@ const IndexModule = {
                   ? 'Evolve the base unit in Evolution to unlock this exclusive entry and claim +50 Free YEN!'
                   : 'Summon this unit to unlock its entry and claim +50 Free YEN!')
               : this.activeCategory === 'relic'
-                ? 'Clear Legend Stages (1% drop) to obtain this Relic and claim +50 Free YEN!'
+                ? 'Clear Legend Stages (100% drop) to obtain this Relic and claim +50 Free YEN!'
                 : this.activeCategory === 'base'
                   ? 'Collect 30/30 Map Medals in Story Mode to unlock this Base Skin and claim +50 Free YEN!'
                   : 'Encounter this enemy in Battle to unlock its entry and claim +50 Free YEN!'}
