@@ -2,5 +2,8 @@
   "appId": "com.naw.thebattledefense",
   "appName": "The Battle Defense",
   "webDir": "www",
-  "bundledWebRuntime": false
+  "server": {
+    "url": "https://nguyenhoangnamtony02-cpu.github.io/anime-battle-defense/www/",
+    "cleartext": false
+  }
 }
