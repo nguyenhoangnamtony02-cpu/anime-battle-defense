@@ -28,6 +28,7 @@ jobs:
         run: |
           npm install
           npx cap add android
+          npx cap sync android
     
       - name: Enable Fullscreen & Notch Cutout
         run: |
@@ -75,42 +76,56 @@ jobs:
           EOF
           fi
     
-      - name: Apply Custom App Logo (logo.png or logo.jpg)
+      - name: Apply Custom App Logo & Splash
         run: |
-          LOGO_PNG=""
-          if [ -f "logo.png" ]; then
-            LOGO_PNG="logo.png"
-          elif [ -f "logo.jpg" ] || [ -f "logo.jpeg" ]; then
-            SRC_LOGO=$( [ -f "logo.jpg" ] && echo "logo.jpg" || echo "logo.jpeg" )
-            echo "Converting $SRC_LOGO to valid PNG..."
-            if command -v convert >/dev/null 2>&1; then
-              convert "$SRC_LOGO" -resize 512x512! logo_converted.png
-            elif command -v ffmpeg >/dev/null 2>&1; then
-              ffmpeg -y -i "$SRC_LOGO" -vf scale=512:512 logo_converted.png
-            else
-              sudo apt-get update && sudo apt-get install -y imagemagick
-              convert "$SRC_LOGO" -resize 512x512! logo_converted.png
+          SRC_LOGO=""
+          for f in logo.png logo.jpg logo.jpeg LOGO.png LOGO.jpg www/logo.png www/logo.jpg; do
+            if [ -f "$f" ]; then
+              SRC_LOGO="$f"
+              break
             fi
-            LOGO_PNG="logo_converted.png"
+          done
+    
+          if [ -z "$SRC_LOGO" ]; then
+            echo "ERROR: Khong tim thay file logo.png hoac logo.jpg!"
+            exit 1
           fi
     
-          if [ -n "$LOGO_PNG" ] && [ -f "$LOGO_PNG" ]; then
-            echo "Applying $LOGO_PNG as Android App Icon..."
-            rm -rf android/app/src/main/res/mipmap-anydpi-v26
-            rm -f android/app/src/main/res/mipmap-*/ic_launcher*
-            for dir in android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
-              mkdir -p "$dir"
-              cp "$LOGO_PNG" "$dir/ic_launcher.png"
-              cp "$LOGO_PNG" "$dir/ic_launcher_round.png"
-              cp "$LOGO_PNG" "$dir/ic_launcher_foreground.png"
-            done
-          else
-            echo "No logo.png/logo.jpg found, keeping default icon."
+          echo "Found logo: $SRC_LOGO"
+          if ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y imagemagick
           fi
     
-      - name: Sync Web Assets & Build Debug APK
+          # Xoa sach toan bo icon mac dinh cua Capacitor (ke ca Adaptive Icon Android 8+)
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          rm -rf android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
+          rm -f android/app/src/main/res/mipmap-*/ic_launcher*
+    
+          # Xuat dung chuan kich thuoc PNG cho tung mat do man hinh Android
+          generate_icon() {
+            DIR="android/app/src/main/res/$1"
+            SIZE="$2"
+            mkdir -p "$DIR"
+            convert "$SRC_LOGO" -resize "${SIZE}x${SIZE}^" -gravity center -extent "${SIZE}x${SIZE}" "$DIR/ic_launcher.png"
+            cp "$DIR/ic_launcher.png" "$DIR/ic_launcher_round.png"
+            cp "$DIR/ic_launcher.png" "$DIR/ic_launcher_foreground.png"
+          }
+    
+          generate_icon mipmap-mdpi 48
+          generate_icon mipmap-hdpi 72
+          generate_icon mipmap-xhdpi 96
+          generate_icon mipmap-xxhdpi 144
+          generate_icon mipmap-xxxhdpi 192
+    
+          # Gan luon logo cho man hinh Splash luc mo app
+          for sp in $(find android/app/src/main/res -name "splash.png"); do
+            convert "$SRC_LOGO" -resize 512x512 -background "#050918" -gravity center -extent 1080x1080 "$sp"
+          done
+    
+          ls -la android/app/src/main/res/mipmap-xxxhdpi/
+    
+      - name: Build Debug APK
         run: |
-          npx cap sync android
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
