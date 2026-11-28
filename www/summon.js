@@ -1,6 +1,6 @@
 /* File: summon.js
    Hourly Rotating Banner (3 Random Mythicals Rate-Up every hour),
-   Live Pity Progress integrated directly into the Summon Reveal Popup (no bottom result panel),
+   Live Pity Progress integrated directly into the Summon Reveal Popup (fits all 10 cards with zero scroll),
    Cutscenes only for Mythical & Secret pulls */
 
 const SummonModule = {
@@ -248,8 +248,8 @@ const SummonModule = {
     const secPct = Math.min(100, (PlayerState.pity.secret / 1000) * 100);
 
     return `
-      <div class="grid grid-cols-3 gap-2.5 w-full">
-        <div class="bg-slate-950/90 border border-yellow-400/50 rounded-xl px-3 py-2">
+      <div class="grid grid-cols-3 gap-2.5 w-full shrink-0">
+        <div class="bg-slate-950/90 border border-yellow-400/50 rounded-xl px-3 py-1.5">
           <div class="flex items-center justify-between text-[11px] font-extrabold text-yellow-300 mb-1">
             <span>LEGEND PITY</span>
             <span>${PlayerState.pity.legend}/10</span>
@@ -259,7 +259,7 @@ const SummonModule = {
           </div>
         </div>
 
-        <div class="bg-slate-950/90 border border-orange-400/50 rounded-xl px-3 py-2">
+        <div class="bg-slate-950/90 border border-orange-400/50 rounded-xl px-3 py-1.5">
           <div class="flex items-center justify-between text-[11px] font-extrabold text-orange-300 mb-1">
             <span>MYTHIC PITY</span>
             <span>${PlayerState.pity.mythic}/100</span>
@@ -269,7 +269,7 @@ const SummonModule = {
           </div>
         </div>
 
-        <div class="bg-slate-950/90 border border-rose-500/60 rounded-xl px-3 py-2">
+        <div class="bg-slate-950/90 border border-rose-500/60 rounded-xl px-3 py-1.5">
           <div class="flex items-center justify-between text-[11px] font-extrabold text-rose-400 mb-1">
             <span>SECRET PITY</span>
             <span>${PlayerState.pity.secret}/1000</span>
@@ -291,7 +291,6 @@ const SummonModule = {
     if (u.rarity === 'Secret' && this.effectPhase === 'blackout') {
       return `
         <div class="fixed inset-0 z-50 bg-black flex items-center justify-center overflow-hidden select-none">
-          <!-- Subtle dark crimson-purple core condensing right before the 2s explosion -->
           <div class="secret-void-core w-36 h-36 rounded-full pointer-events-none"
                style="background: radial-gradient(circle, #ffffff 0%, #ef4444 30%, #7e22ce 65%, transparent 100%); box-shadow: 0 0 80px rgba(239, 68, 68, 0.85);"></div>
         </div>
@@ -328,14 +327,10 @@ const SummonModule = {
              class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-6 cursor-pointer overflow-hidden"
              style="background: radial-gradient(circle, rgba(239,68,68,0.62) 0%, rgba(126,34,206,0.78) 42%, rgba(2,6,23,0.98) 82%);">
 
-          <!-- Inner Stage Shakes Cleanly Without Exposing Edges -->
           <div class="evo-stage-shake relative w-full h-full flex flex-col items-center justify-center">
-
-            <!-- Rotating Radiant Sunburst Rays -->
             <div class="sunburst-spin fixed w-[860px] h-[860px] rounded-full pointer-events-none opacity-35"
                  style="background: repeating-conic-gradient(from 0deg, #ef4444 0deg 8deg, #facc15 8deg 12deg, transparent 12deg 24deg);"></div>
 
-            <!-- Triple Explosive Shockwaves -->
             <div class="shockwave-ring fixed w-48 h-48 rounded-full pointer-events-none"
                  style="border: 12px solid #ef4444; box-shadow: 0 0 50px #ef4444;"></div>
             <div class="shockwave-ring fixed w-48 h-48 rounded-full pointer-events-none"
@@ -343,20 +338,17 @@ const SummonModule = {
             <div class="shockwave-ring fixed w-48 h-48 rounded-full pointer-events-none"
                  style="border: 6px solid #c084fc; box-shadow: 0 0 40px #a855f7; animation-delay: 0.24s;"></div>
 
-            <!-- Bursting Sparks & Explosions -->
             <div class="fixed inset-0 flex items-center justify-center pointer-events-none">
               ${sparks}
             </div>
             ${booms}
 
-            <!-- Secret Unit Reveal with Glowing Aura -->
             <div class="evo-reveal-unit flex flex-col items-center text-center relative z-20">
               <div class="px-5 py-1 rounded-full text-xs font-extrabold uppercase tracking-[0.28em] mb-4 border-2 shadow-[0_0_24px_rgba(239,68,68,0.85)]"
                    style="color: #fef08a; border-color: #ef4444; background: rgba(2,6,23,0.88)">
                 ★ SECRET AWAKENED ★
               </div>
 
-              <!-- Multi-Layer Radiant Aura Behind Secret Unit -->
               <div class="relative flex items-center justify-center mb-4">
                 <div class="secret-aura-ring absolute w-64 h-64 rounded-full pointer-events-none"
                      style="background: conic-gradient(from 0deg, rgba(239,68,68,0.85), rgba(250,204,21,0.75), rgba(168,85,247,0.85), rgba(239,68,68,0.85)); filter: blur(22px);"></div>
@@ -390,7 +382,6 @@ const SummonModule = {
             </div>
           </div>
 
-          <!-- Seamless Bright Flash Fade-Out Right After Explosion -->
           <div class="secret-flash-out fixed inset-0 z-50 pointer-events-none"
                style="background: radial-gradient(circle, #ffffff 0%, #fef08a 45%, #ef4444 100%);"></div>
         </div>
@@ -440,23 +431,23 @@ const SummonModule = {
     `;
   },
 
-  // Live Summon Reveal Popup with Pity running directly inside it
+  // Live Summon Reveal Popup — Sized in % (never vh!) so all 10 cards fit cleanly with ZERO scroll
   renderResultModal() {
     if (!this.showResultModal || this.effectUnit) return '';
 
     const isSingle = this.lastResults.length === 1;
 
     return `
-      <div class="fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="cutscene-pop bg-slate-900 border-2 border-sky-400/70 rounded-3xl p-5 max-w-4xl w-full shadow-[0_0_50px_rgba(14,165,233,0.35)] flex flex-col gap-4 max-h-[90vh]">
+      <div class="fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3">
+        <div class="cutscene-pop bg-slate-900 border-2 border-sky-400/70 rounded-3xl p-4 max-w-6xl w-full shadow-[0_0_50px_rgba(14,165,233,0.35)] flex flex-col gap-3 max-h-[96%]">
 
           <!-- Modal Header -->
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="text-[11px] font-extrabold uppercase tracking-widest text-sky-300">Summon Complete</div>
-              <h3 class="font-game text-2xl font-bold italic uppercase text-white">
+          <div class="flex items-center justify-between shrink-0">
+            <div class="flex items-baseline gap-3">
+              <h3 class="font-game text-2xl font-bold italic uppercase text-white leading-none">
                 RECRUITED UNITS (${this.lastResults.length})
               </h3>
+              <span class="text-[11px] font-extrabold uppercase tracking-widest text-sky-300">Summon Complete</span>
             </div>
             <button onclick="SummonModule.closeResultModal()"
                     class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold uppercase border border-slate-600">
@@ -467,8 +458,8 @@ const SummonModule = {
           <!-- Live Pity Bars right inside the Summon Popup -->
           ${this.renderPityBars()}
 
-          <!-- Pulled Unit Cards -->
-          <div class="overflow-y-auto py-2 px-1 grid ${isSingle ? 'grid-cols-1 max-w-[220px] mx-auto w-full' : 'grid-cols-2 sm:grid-cols-5'} gap-3">
+          <!-- Pulled Unit Cards (Fits all 10 units in 5x2 cleanly without scrolling) -->
+          <div class="flex-1 min-h-0 overflow-y-auto py-1 px-1 grid ${isSingle ? 'grid-cols-1 max-w-[220px] mx-auto w-full content-center' : 'grid-cols-5'} gap-2.5 content-center">
             ${this.lastResults.map(entry => {
               const u = entry.unit;
               const r = DataHelper.getRarity(u.rarity);
@@ -480,21 +471,21 @@ const SummonModule = {
                     ? 'shadow-[0_0_18px_rgba(250,204,21,0.5)]'
                     : '';
 
-              let statusBadge = `<span class="text-[10px] font-extrabold text-emerald-400 mt-0.5">NEW UNIT!</span>`;
+              let statusBadge = `<span class="text-[10px] font-extrabold text-emerald-400 mt-0.5 truncate w-full">NEW UNIT!</span>`;
               if (entry.status === 'PLUS') {
-                statusBadge = `<span class="text-[10px] font-extrabold text-sky-300 mt-0.5">+1 (${entry.levelLabel} • +10% ATK)</span>`;
+                statusBadge = `<span class="text-[10px] font-extrabold text-sky-300 mt-0.5 truncate w-full">+1 (${entry.levelLabel})</span>`;
               } else if (entry.status === 'TOKEN') {
-                statusBadge = `<span class="text-[10px] font-extrabold text-amber-300 mt-0.5">MAX +100 • +${entry.tokenGain} TOKENS</span>`;
+                statusBadge = `<span class="text-[10px] font-extrabold text-amber-300 mt-0.5 truncate w-full">+${entry.tokenGain} TOKENS</span>`;
               }
 
               return `
-                <div class="unit-card p-3 flex flex-col items-center text-center ${specialGlow}" style="border-color: ${r.border}">
-                  <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded mb-2"
+                <div class="unit-card p-2 flex flex-col items-center text-center ${specialGlow}" style="border-color: ${r.border}">
+                  <span class="text-[9px] font-extrabold uppercase px-2 py-0.5 rounded mb-1"
                         style="background: ${r.bg}; color: ${r.color}">
                     ${u.rarity}
                   </span>
-                  ${AvatarHelper.renderImg(u, 'unit', 'w-16 h-16 rounded-xl object-cover border border-slate-700 mb-2')}
-                  <div class="text-xs font-extrabold text-white truncate w-full">${u.name}</div>
+                  ${AvatarHelper.renderImg(u, 'unit', 'w-16 h-16 mb-1')}
+                  <div class="text-xs font-extrabold text-white truncate w-full leading-tight">${u.name}</div>
                   ${statusBadge}
                 </div>
               `;
@@ -502,7 +493,7 @@ const SummonModule = {
           </div>
 
           <!-- Instant Chain-Summon Controls -->
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-800">
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-slate-800 shrink-0">
             <div class="flex items-center gap-3 text-xs font-extrabold">
               <span class="text-amber-300">YEN: ${PlayerState.yen.toLocaleString()}</span>
               <span class="px-2.5 py-1 rounded-lg bg-slate-950 border border-cyan-400/50 text-cyan-300">
@@ -511,11 +502,11 @@ const SummonModule = {
             </div>
             <div class="flex items-center gap-2.5">
               <button onclick="SummonModule.summon(1)"
-                      class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 border border-sky-300 font-game text-xs uppercase font-bold text-white transition">
+                      class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 border border-sky-300 font-game text-xs uppercase font-bold text-white transition">
                 Summon x1 (${this.COST_X1} YEN)
               </button>
               <button onclick="SummonModule.summon(10)"
-                      class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 border border-amber-300 font-game text-xs uppercase font-bold text-white transition">
+                      class="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 border border-amber-300 font-game text-xs uppercase font-bold text-white transition">
                 Summon x10 (${this.COST_X10} YEN)
               </button>
             </div>
@@ -601,7 +592,7 @@ const SummonModule = {
     return `
       <div onclick="if (event.target === this) SummonModule.closeRatesModal()"
            class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="cutscene-pop bg-slate-900 border-2 border-sky-400/75 rounded-3xl p-5 max-w-4xl w-full shadow-[0_0_50px_rgba(14,165,233,0.35)] flex flex-col gap-4 max-h-[88vh]">
+        <div class="cutscene-pop bg-slate-900 border-2 border-sky-400/75 rounded-3xl p-5 max-w-5xl w-full shadow-[0_0_50px_rgba(14,165,233,0.35)] flex flex-col gap-3 max-h-[94%]">
 
           <!-- Header -->
           <div class="flex items-center justify-between gap-3 shrink-0">
@@ -629,7 +620,7 @@ const SummonModule = {
           </div>
 
           <!-- Unit-by-Unit Drop Rates -->
-          <div class="flex-1 overflow-y-auto pr-1 flex flex-col gap-3">
+          <div class="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-3">
             ${tierSectionsHTML}
           </div>
 

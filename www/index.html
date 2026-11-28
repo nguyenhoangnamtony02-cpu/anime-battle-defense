@@ -69,6 +69,20 @@
       flex-direction: column;
     }
 
+    /* Use full horizontal widescreen space cleanly without empty side bars */
+    #app-content > .max-w-5xl,
+    #app-content > .max-w-6xl {
+      max-width: 100% !important;
+      width: 100% !important;
+    }
+
+    /* Fix viewport-height modals inside scaled stage so popups never squish on phones */
+    body.auto-scaled #game-stage .max-h-\[85vh\],
+    body.auto-scaled #game-stage .max-h-\[88vh\],
+    body.auto-scaled #game-stage .max-h-\[90vh\] {
+      max-height: 94% !important;
+    }
+
     /* Force Tailwind sm/md/lg/xl multi-column rules when scaled on smaller viewports (e.g. iPhone 16 852x393) */
     body.auto-scaled #game-stage .sm\:inline { display: inline !important; }
     body.auto-scaled #game-stage .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
@@ -79,8 +93,10 @@
     body.auto-scaled #game-stage .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
     body.auto-scaled #game-stage .md\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
     body.auto-scaled #game-stage .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+    body.auto-scaled #game-stage .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
     body.auto-scaled #game-stage .lg\:grid-cols-11 { grid-template-columns: repeat(11, minmax(0, 1fr)) !important; }
     body.auto-scaled #game-stage .xl\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+    body.auto-scaled #game-stage .xl\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 
     body.auto-scaled #game-stage .md\:col-span-4 { grid-column: span 4 / span 4 !important; }
     body.auto-scaled #game-stage .lg\:col-span-1 { grid-column: span 1 / span 1 !important; }
@@ -518,7 +534,7 @@
     </header>
 
     <!-- MAIN CONTENT AREA -->
-    <main id="app-content" class="flex-1 p-5 overflow-hidden relative z-10">
+    <main id="app-content" class="flex-1 p-4 overflow-hidden relative z-10">
       <!-- Modules render here -->
     </main>
 

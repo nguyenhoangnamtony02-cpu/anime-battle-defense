@@ -1,5 +1,7 @@
 /* File: deck.js
-   English Unit Inventory UI with Portrait Images, Rarity Filters, Potential Stat Ranks & EXP Upgrades */
+   English Unit Inventory UI:
+   Left Column: Equipped Team (Top) + Unit Inventory Grid (Bottom)
+   Right Column: Full-Height Unit Data Inspector (Zero Scroll Needed) */
 
 const DeckModule = {
   selectedUid: null,
@@ -150,23 +152,23 @@ const DeckModule = {
           <div onclick="DeckModule.selectUnit('${uid}')"
                class="relative rounded-xl p-1.5 cursor-pointer transition flex items-center gap-2 bg-slate-900 border-2 ${isSelected ? 'ring-2 ring-white' : ''}"
                style="border-color: ${r.border}">
-            ${AvatarHelper.renderImg(unit, 'unit', 'w-16 h-16 shrink-0', invItem.traitId)}
+            ${AvatarHelper.renderImg(unit, 'unit', 'w-14 h-14 shrink-0', invItem.traitId)}
             <div class="min-w-0 flex-1">
               <div class="text-xs font-extrabold text-white truncate">${unit.name}</div>
-              <div class="text-[10px] font-bold" style="color: ${r.color}">${DataHelper.formatLevel(invItem)} • ${unit.rarity}</div>
+              <div class="text-[10px] font-bold truncate" style="color: ${r.color}">${DataHelper.formatLevel(invItem)} • ${unit.rarity}</div>
             </div>
             ${relMeta ? `
               <div title="[${eqRel.rarity}] ${relMeta.name}"
-                   class="absolute -top-1.5 -right-1.5 w-7 h-7 rounded-lg bg-slate-950 border-2 flex items-center justify-center p-0.5 shadow-md"
+                   class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-lg bg-slate-950 border-2 flex items-center justify-center p-0.5 shadow-md"
                    style="border-color: ${relRarity.border}">
-                ${AvatarHelper.renderRelicIcon(relMeta, 'w-5 h-5')}
+                ${AvatarHelper.renderRelicIcon(relMeta, 'w-4 h-4')}
               </div>
             ` : ''}
           </div>
         `;
       } else {
         slots += `
-          <div class="rounded-xl p-2 border-2 border-dashed border-sky-400/35 bg-slate-950/60 flex items-center justify-center text-xs font-bold text-sky-300/60">
+          <div class="rounded-xl p-2 border-2 border-dashed border-sky-400/35 bg-slate-950/60 flex items-center justify-center text-xs font-bold text-sky-300/60 min-h-[68px]">
             Slot ${i + 1} Empty
           </div>
         `;
@@ -182,7 +184,7 @@ const DeckModule = {
             </span>
             <button onclick="DeckModule.unequipAll()"
                     ${PlayerState.deck.length === 0 ? 'disabled' : ''}
-                    class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition ${
+                    class="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition ${
                       PlayerState.deck.length > 0
                         ? 'bg-rose-600/25 hover:bg-rose-600/40 text-rose-300 border-rose-400/70'
                         : 'bg-slate-900/60 text-slate-600 border-slate-800 cursor-not-allowed'
@@ -194,7 +196,7 @@ const DeckModule = {
             ${this.noticeMsg || 'Click any unit to inspect or swap'}
           </span>
         </div>
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+        <div class="grid grid-cols-5 gap-2">
           ${slots}
         </div>
       </div>
@@ -220,13 +222,18 @@ const DeckModule = {
     const isMaxLv = invItem.level >= maxLv;
     const canLevelUp = !isMaxLv && PlayerState.exp >= stats.expToNext;
 
+    const eqRel = DataHelper.getUnitEquippedRelic(invItem.uid);
+    const relMeta = eqRel ? DataHelper.getRelic(eqRel.relicId) : null;
+    const relRarity = eqRel ? DataHelper.getRarity(eqRel.rarity) : null;
+    const relStats = eqRel ? DataHelper.getRelicStats(eqRel.relicId, eqRel.rarity) : null;
+
     return `
-      <div id="deck-inspector-scroll" class="h-full neon-panel neon-panel-sky rounded-2xl p-5 flex flex-col justify-between overflow-y-auto">
-        <div>
+      <div id="deck-inspector-scroll" class="h-full neon-panel neon-panel-sky rounded-2xl p-4 flex flex-col justify-between gap-2.5 overflow-y-auto">
+        <div class="flex flex-col gap-2.5">
           <!-- Unit Portrait Banner -->
-          <div class="rounded-2xl p-3 mb-4 border relative overflow-hidden flex items-center gap-3"
+          <div class="rounded-2xl p-2.5 border relative overflow-hidden flex items-center gap-3"
                style="background: linear-gradient(135deg, ${r.bg} 0%, #0f172a 100%); border-color: ${r.border}; box-shadow: 0 0 18px ${r.border}33">
-            ${AvatarHelper.renderImg(unit, 'unit', 'w-28 h-28 shrink-0', invItem.traitId)}
+            ${AvatarHelper.renderImg(unit, 'unit', 'w-24 h-24 shrink-0', invItem.traitId)}
             <div class="min-w-0">
               <div class="inline-block px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider mb-1"
                    style="background: ${r.bg}; color: ${r.color}; border: 1px solid ${r.border}">
@@ -240,90 +247,82 @@ const DeckModule = {
           </div>
 
           <!-- Current Trait -->
-          <div class="neon-box rounded-xl px-3.5 py-2.5 mb-3">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Trait</span>
-              <span class="text-xs font-extrabold uppercase px-2.5 py-0.5 rounded bg-slate-900 border border-slate-700"
+          <div class="neon-box rounded-xl px-3 py-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Trait</span>
+              <span class="text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-slate-900 border border-slate-700"
                     style="color: ${trait.color}">
                 ${trait.name}
               </span>
             </div>
-            <div class="text-[11px] font-bold text-slate-400 mt-1">${trait.desc}</div>
+            <div class="text-[11px] font-bold text-slate-400 mt-0.5 truncate">${trait.desc}</div>
           </div>
 
           <!-- Equipped Relic on this Unit -->
-          ${(() => {
-            const eqRel = DataHelper.getUnitEquippedRelic(invItem.uid);
-            const relMeta = eqRel ? DataHelper.getRelic(eqRel.relicId) : null;
-            const relRarity = eqRel ? DataHelper.getRarity(eqRel.rarity) : null;
-            const relStats = eqRel ? DataHelper.getRelicStats(eqRel.relicId, eqRel.rarity) : null;
-            return `
-              <div class="neon-box rounded-xl px-3.5 py-2.5 mb-4 flex items-center justify-between gap-2"
-                   style="${relRarity ? `border-color: ${relRarity.border}88` : ''}">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  ${relMeta ? AvatarHelper.renderRelicIcon(relMeta, 'w-9 h-9') : `<span class="text-xl opacity-45">🏺</span>`}
-                  <div class="min-w-0">
-                    <div class="text-[10px] font-bold text-slate-400 uppercase">Relic</div>
-                    ${relMeta ? `
-                      <div class="text-xs font-extrabold text-white truncate">
-                        <span style="color: ${relRarity.color}">[${eqRel.rarity}]</span> ${relMeta.name}
-                      </div>
-                      <div class="text-[10px] font-bold text-purple-300">
-                        +${relStats.hpPct}% HP • +${relStats.atkPct}% ATK${relStats.cdPct > 0 ? ` • -${relStats.cdPct}% CD` : ''}
-                      </div>
-                    ` : `<div class="text-xs font-bold text-slate-500">None Equipped</div>`}
+          <div class="neon-box rounded-xl px-3 py-2 flex items-center justify-between gap-2"
+               style="${relRarity ? `border-color: ${relRarity.border}88` : ''}">
+            <div class="flex items-center gap-2 min-w-0">
+              ${relMeta ? AvatarHelper.renderRelicIcon(relMeta, 'w-8 h-8') : `<span class="text-lg opacity-45">🏺</span>`}
+              <div class="min-w-0">
+                <div class="text-[10px] font-bold text-slate-400 uppercase leading-none">Relic</div>
+                ${relMeta ? `
+                  <div class="text-xs font-extrabold text-white truncate mt-0.5">
+                    <span style="color: ${relRarity.color}">[${eqRel.rarity}]</span> ${relMeta.name}
                   </div>
-                </div>
-                <button onclick="RelicModule.selectedUnitUid='${invItem.uid}'; UI.switchTab('relic')"
-                        class="px-2.5 py-1 rounded-lg bg-purple-600/30 hover:bg-purple-500/45 border border-purple-400/60 text-purple-200 text-[10px] font-extrabold uppercase shrink-0 transition">
-                  ${relMeta ? 'Change' : 'Equip'}
-                </button>
+                  <div class="text-[10px] font-bold text-purple-300 truncate">
+                    +${relStats.hpPct}% HP • +${relStats.atkPct}% ATK${relStats.cdPct > 0 ? ` • -${relStats.cdPct}% CD` : ''}
+                  </div>
+                ` : `<div class="text-xs font-bold text-slate-500 mt-0.5">None Equipped</div>`}
               </div>
-            `;
-          })()}
+            </div>
+            <button onclick="RelicModule.selectedUnitUid='${invItem.uid}'; UI.switchTab('relic')"
+                    class="px-2.5 py-1 rounded-lg bg-purple-600/30 hover:bg-purple-500/45 border border-purple-400/60 text-purple-200 text-[10px] font-extrabold uppercase shrink-0 transition">
+              ${relMeta ? 'Change' : 'Equip'}
+            </button>
+          </div>
 
           <!-- Unit Stats Grid (With Potential Ranks) -->
-          <div class="grid grid-cols-2 gap-2.5 mb-4">
-            <div class="neon-box rounded-xl p-3">
+          <div class="grid grid-cols-2 gap-2">
+            <div class="neon-box rounded-xl px-3 py-2">
               <div class="flex items-center justify-between">
                 <span class="text-[10px] font-bold text-slate-400 uppercase">HP</span>
                 ${this.renderRankTag(stats.statRankObjs?.hp)}
               </div>
-              <div class="text-base font-extrabold text-emerald-400 mt-0.5">${stats.hp.toLocaleString()}</div>
+              <div class="text-sm font-extrabold text-emerald-400 mt-0.5">${stats.hp.toLocaleString()}</div>
             </div>
-            <div class="neon-box rounded-xl p-3">
+            <div class="neon-box rounded-xl px-3 py-2">
               <div class="flex items-center justify-between">
                 <span class="text-[10px] font-bold text-slate-400 uppercase">ATK</span>
                 ${this.renderRankTag(stats.statRankObjs?.atk)}
               </div>
-              <div class="text-base font-extrabold text-rose-400 mt-0.5">${stats.atk.toLocaleString()}</div>
+              <div class="text-sm font-extrabold text-rose-400 mt-0.5">${stats.atk.toLocaleString()}</div>
             </div>
-            <div class="neon-box rounded-xl p-3">
+            <div class="neon-box rounded-xl px-3 py-2">
               <div class="flex items-center justify-between">
                 <span class="text-[10px] font-bold text-slate-400 uppercase">Range</span>
                 ${this.renderRankTag(stats.statRankObjs?.range)}
               </div>
-              <div class="text-base font-extrabold text-sky-400 mt-0.5">${stats.range}</div>
+              <div class="text-sm font-extrabold text-sky-400 mt-0.5">${stats.range}</div>
             </div>
-            <div class="neon-box rounded-xl p-3">
+            <div class="neon-box rounded-xl px-3 py-2">
               <div class="text-[10px] font-bold text-slate-400 uppercase">Cost (Yen)</div>
-              <div class="text-base font-extrabold text-amber-400 mt-0.5">${stats.cost}</div>
+              <div class="text-sm font-extrabold text-amber-400 mt-0.5">${stats.cost}</div>
             </div>
-            <div class="neon-box rounded-xl p-3">
+            <div class="neon-box rounded-xl px-3 py-2">
               <div class="text-[10px] font-bold text-slate-400 uppercase">Cooldown</div>
-              <div class="text-base font-extrabold text-violet-400 mt-0.5">${stats.cooldown}s</div>
+              <div class="text-sm font-extrabold text-violet-400 mt-0.5">${stats.cooldown}s</div>
             </div>
-            <div class="neon-box rounded-xl p-3">
+            <div class="neon-box rounded-xl px-3 py-2">
               <div class="text-[10px] font-bold text-slate-400 uppercase">Speed</div>
-              <div class="text-base font-extrabold text-cyan-300 mt-0.5">${stats.speed}</div>
+              <div class="text-sm font-extrabold text-cyan-300 mt-0.5">${stats.speed}</div>
             </div>
           </div>
         </div>
 
         <!-- Action Buttons -->
-        <div class="flex flex-col gap-2.5 pt-2 border-t border-sky-400/20">
+        <div class="flex flex-col gap-2 pt-2 border-t border-sky-400/20 shrink-0">
           <button onclick="DeckModule.toggleEquip('${invItem.uid}')"
-                  class="w-full py-3 rounded-xl font-game text-sm uppercase tracking-wider font-bold transition ${
+                  class="w-full py-2.5 rounded-xl font-game text-sm uppercase tracking-wider font-bold transition ${
                     isEquipped
                       ? 'bg-rose-600/25 hover:bg-rose-600/35 text-rose-300 border border-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.25)]'
                       : 'bg-gradient-to-r from-indigo-600 to-sky-600 hover:brightness-110 text-white border border-sky-300 shadow-[0_0_16px_rgba(56,189,248,0.35)]'
@@ -332,7 +331,7 @@ const DeckModule = {
           </button>
 
           <button onclick="DeckModule.levelUp('${invItem.uid}')"
-                  class="w-full py-3 rounded-xl font-game text-sm uppercase tracking-wider font-bold transition ${
+                  class="w-full py-2.5 rounded-xl font-game text-sm uppercase tracking-wider font-bold transition ${
                     isMaxLv
                       ? 'bg-slate-900/90 text-amber-300 border border-amber-400/60 cursor-default'
                       : canLevelUp
@@ -355,7 +354,7 @@ const DeckModule = {
       const cfg = rName === 'All' ? { color: '#f8fafc', border: '#64748b' } : DataHelper.getRarity(rName);
       return `
         <button onclick="DeckModule.setFilter('${rName}')"
-                class="px-3 py-1 rounded-lg text-xs font-extrabold transition border ${
+                class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition border ${
                   active ? 'bg-slate-800 text-white' : 'bg-slate-900/70 text-slate-400 hover:text-white border-slate-800'
                 }"
                 style="${active ? `border-color: ${cfg.border}; color: ${cfg.color}` : ''}">
@@ -389,19 +388,19 @@ const DeckModule = {
               </div>
 
               <div class="flex justify-center items-center my-0.5 relative">
-                ${AvatarHelper.renderImg(unit, 'unit', 'w-full h-28', item.traitId)}
+                ${AvatarHelper.renderImg(unit, 'unit', 'w-full h-24', item.traitId)}
                 ${relMeta ? `
                   <div title="[${eqRel.rarity}] ${relMeta.name}"
-                       class="absolute bottom-0 right-0 w-8 h-8 rounded-xl bg-slate-950/95 border-2 flex items-center justify-center p-1 shadow-lg"
+                       class="absolute bottom-0 right-0 w-7 h-7 rounded-xl bg-slate-950/95 border-2 flex items-center justify-center p-0.5 shadow-lg"
                        style="border-color: ${relRarity.border}">
-                    ${AvatarHelper.renderRelicIcon(relMeta, 'w-6 h-6')}
+                    ${AvatarHelper.renderRelicIcon(relMeta, 'w-5 h-5')}
                   </div>
                 ` : ''}
               </div>
 
               <div class="text-center">
                 <div class="text-xs font-extrabold text-white truncate">${unit.name}</div>
-                <div class="text-[11px] font-bold text-slate-400 mt-0.5 truncate">
+                <div class="text-[10px] font-bold text-slate-400 mt-0.5 truncate">
                   ${DataHelper.formatLevel(item)} • <span style="color: ${trait.color}">${trait.name}</span>
                 </div>
               </div>
@@ -410,12 +409,14 @@ const DeckModule = {
         }).join('');
 
     return `
-      <div class="max-w-6xl mx-auto h-full flex flex-col gap-4">
-        ${this.renderTeamStrip()}
+      <div class="w-full h-full grid grid-cols-12 gap-4 min-h-0">
 
-        <div class="flex-1 grid grid-cols-12 gap-4 min-h-0">
-          <div class="col-span-12 lg:col-span-8 neon-panel neon-panel-sky rounded-2xl p-4 flex flex-col min-h-0">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3 shrink-0">
+        <!-- LEFT COLUMN: EQUIPPED TEAM (TOP) + UNIT INVENTORY (BOTTOM) -->
+        <div class="col-span-12 lg:col-span-8 flex flex-col gap-3 min-h-0">
+          ${this.renderTeamStrip()}
+
+          <div class="flex-1 neon-panel neon-panel-sky rounded-2xl p-3.5 flex flex-col min-h-0">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5 shrink-0">
               <div class="font-game text-base uppercase tracking-wider text-white neon-title">
                 Unit Inventory (${filtered.length}/${PlayerState.inventory.length})
               </div>
@@ -435,19 +436,21 @@ const DeckModule = {
               </div>
             </div>
 
-            <div class="flex flex-wrap gap-1.5 mb-3 pb-3 border-b border-sky-400/20 shrink-0">
+            <div class="flex flex-wrap gap-1.5 mb-2.5 pb-2.5 border-b border-sky-400/20 shrink-0">
               ${filterButtons}
             </div>
 
-            <div id="deck-grid-scroll" class="flex-1 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 content-start">
+            <div id="deck-grid-scroll" class="flex-1 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-5 gap-2.5 content-start">
               ${cardsHTML}
             </div>
           </div>
-
-          <div class="col-span-12 lg:col-span-4 min-h-0">
-            ${this.renderInspector()}
-          </div>
         </div>
+
+        <!-- RIGHT COLUMN: FULL-HEIGHT UNIT DATA INSPECTOR (NO SCROLL NEEDED) -->
+        <div class="col-span-12 lg:col-span-4 min-h-0">
+          ${this.renderInspector()}
+        </div>
+
       </div>
     `;
   }
