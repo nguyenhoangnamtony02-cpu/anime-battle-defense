@@ -1,12 +1,11 @@
 /* File: ui.js
    Neon Battle Defense Main Menu, Glowing HUD (User Rank, Energy, YEN, EXP),
    User Rank Milestone System (50 -> 5200), Title Screen Mailbox (Update Notes),
-   Save Manager + Dev Test Mode (Unlock All & Infinite) */
+   Save Manager (Import / Export Save) & Desktop-Style Toast Alerts */
 
 const UserRank = {
   modalOpen: false,
 
-  // Full User Rank milestone table (50 -> 5200)
   MILESTONES: [
     { rank: 50,   type: 'yen',     amount: 1000, label: '1,000 YEN' },
     { rank: 100,  type: 'trait',   amount: 10,   label: '10 Trait Rerolls' },
@@ -91,7 +90,6 @@ const UserRank = {
     }
   },
 
-  // 1 point per unit level (including +level)
   getRank() {
     if (!Array.isArray(PlayerState.inventory)) return 0;
     return PlayerState.inventory.reduce((sum, inv) => sum + (inv.level || 1) + (inv.plusLv || 0), 0);
@@ -205,7 +203,7 @@ const UserRank = {
     el.innerHTML = `
       <div onclick="if (event.target === this) UserRank.closeModal()"
            class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="cutscene-pop bg-slate-900 border-2 border-amber-400/75 rounded-3xl p-5 max-w-xl w-full shadow-[0_0_50px_rgba(250,204,21,0.3)] flex flex-col gap-4 max-h-[85vh]">
+        <div class="cutscene-pop bg-slate-900 border-2 border-amber-400/75 rounded-3xl p-5 max-w-xl w-full shadow-[0_0_50px_rgba(250,204,21,0.3)] flex flex-col gap-4 max-h-[85%]">
 
           <div class="flex items-center justify-between gap-3 shrink-0">
             <div>
@@ -254,8 +252,8 @@ const UserRank = {
                 <div class="neon-box rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 border ${ready ? 'border-amber-400' : 'border-slate-800'}">
                   <div class="min-w-0">
                     <div class="flex items-center gap-2">
-                      <span class="px-2 py-0.5 rounded bg-slate-900 border border-amber-400/50 text-[10px] font-extrabold text-amber-300">
-                        RANK ${m.rank.toLocaleString()}
+                      <span class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-[10px] font-extrabold text-amber-300">
+                        Rank ${m.rank.toLocaleString()}
                       </span>
                       <span class="text-xs font-extrabold text-white truncate">${m.label}</span>
                     </div>
@@ -263,11 +261,11 @@ const UserRank = {
                   </div>
                   ${ready ? `
                     <button onclick="UserRank.claimMilestone(${m.rank})"
-                            class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-orange-500 text-white font-game text-[11px] uppercase font-bold border border-amber-300 shrink-0">
-                      Claim
+                            class="px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-game text-xs uppercase font-bold shadow animate-pulse shrink-0">
+                      CLAIM
                     </button>
                   ` : `
-                    <span class="text-[10px] font-bold text-slate-500 shrink-0">Locked</span>
+                    <span class="text-[10px] font-extrabold text-slate-500 uppercase shrink-0">Locked</span>
                   `}
                 </div>
               `;
@@ -280,130 +278,87 @@ const UserRank = {
   }
 };
 
-/* ============================================================================
-   MAILBOX / UPDATE LOG SYSTEM (Shown on Title / Loading Screen)
-   Add new entries at the TOP of UPDATES whenever you release a new update!
-   ============================================================================ */
+// TITLE SCREEN MAILBOX (UPDATE NOTES / CHANGELOG)
 const MailboxManager = {
-  READ_KEY: 'THE_BATTLE_DEFENSE_LAST_READ_MAIL',
   modalOpen: false,
-  iconSrc: '',
+  READ_KEY: 'tbd_mailbox_last_read_id',
 
   UPDATES: [
     {
-      id: 'v1.1.0',
-      version: 'Update v1.1',
-      date: 'NEW',
-      badge: 'LATEST',
-      title: 'Mobile Fullscreen, Unit UI & Auto-Update',
-      notes: [
-        'Added Title Screen Mailbox to view upcoming patch notes & update logs.',
-        'Redesigned Unit Inventory layout: Equipped Team + Unit List on the left, full-height Unit Data on the right (no scrolling needed).',
-        'Fixed Summon x10 result popup layout so all 10 recruited units display cleanly on phones.',
-        'Enabled True Edge-to-Edge Fullscreen & Auto-Scale Viewport for all mobile devices.',
-        'Added Settings → Dev Test Mode (Unlock All & Infinite) for rapid bug testing.'
+      id: 'upd_v1_4',
+      version: 'v1.4 • THUNDER GOD UPDATE',
+      date: '2026-11-28',
+      title: 'Enel Secret Evolution & Shop Improvements',
+      highlights: [
+        'Added Enal Thunder God (Secret) — evolve Mythical Enal using Thunder God Drum Core.',
+        'Added 12-Hour Rotating EXP Shop with Random Stars, Rerolls & Boosters.',
+        'Added Revive Now (50 YEN) option on Defeat to restore base & max wallet.',
+        'Stacked multi-boss HP bars cleanly & improved battle wave pacing.'
       ]
     },
     {
-      id: 'v1.0.0',
-      version: 'Update v1.0',
-      date: 'LAUNCH',
-      badge: 'RELEASE',
-      title: 'The Battle Defense Official Release',
-      notes: [
-        '46 Anime Cat Units from Common to Secret with 3×3 animated sprites & VFX.',
-        'Story Mode (3 Maps • 90 Stages), Timed Challenge Mode & Extreme Legend Stages.',
-        'Trait Reroll, Potential Stat Ranks (D → Z+), Evolution, Machine Upgrades & Relics.',
-        'Local Auto-Save + Export / Import Save Code & JSON Backup in Settings.'
+      id: 'upd_v1_3',
+      version: 'v1.3 • LEGEND & RELICS',
+      date: '2026-11-26',
+      title: '100% Guaranteed Relic Drop & Widescreen UI',
+      highlights: [
+        'Legend Stage now drops a random-rarity Relic (Common → Astral) on every clear.',
+        'Redesigned Unit Inventory layout for zero-scroll inspection on mobile.',
+        'Enabled edge-to-edge fullscreen display on Android devices.'
       ]
     }
   ],
-
-  probeIcon() {
-    const candidates = [
-      'assets/ui/mailbox.png',
-      'assets/ui/mail.png',
-      'assets/ui/mailbox.webp',
-      'assets/icons/mailbox.png',
-      'assets/icons/mail.png',
-      'assets/mailbox.png',
-      'assets/mail.png',
-      'assets/currencies/mailbox.png'
-    ];
-    let idx = 0;
-    const img = new Image();
-    img.onload = () => {
-      this.iconSrc = candidates[idx];
-      const el = document.getElementById('title-mailbox-icon');
-      const fb = document.getElementById('title-mailbox-fallback');
-      if (el) {
-        el.src = this.iconSrc;
-        el.classList.remove('hidden');
-      }
-      if (fb) fb.classList.add('hidden');
-    };
-    img.onerror = () => {
-      idx++;
-      if (idx < candidates.length) img.src = candidates[idx];
-    };
-    img.src = candidates[0];
-  },
 
   hasUnread() {
     try {
       const latestId = this.UPDATES[0]?.id || '';
       return localStorage.getItem(this.READ_KEY) !== latestId;
     } catch (e) {
-      return true;
+      return false;
     }
   },
 
-  markAllRead() {
+  markRead() {
     try {
-      const latestId = this.UPDATES[0]?.id || '';
-      localStorage.setItem(this.READ_KEY, latestId);
+      if (this.UPDATES[0]?.id) {
+        localStorage.setItem(this.READ_KEY, this.UPDATES[0].id);
+      }
     } catch (e) {}
-    const dot = document.getElementById('title-mailbox-badge');
-    if (dot) dot.classList.add('hidden');
   },
 
   openModal() {
     this.modalOpen = true;
-    this.markAllRead();
-    this.renderModal();
+    this.markRead();
+    this.renderModalDOM();
+    if (typeof TitleScreen !== 'undefined' && TitleScreen.active) {
+      TitleScreen.render();
+    }
   },
 
   closeModal() {
     this.modalOpen = false;
-    const el = document.getElementById('mailbox-modal');
-    if (el) el.remove();
+    const el = document.getElementById('mailbox-modal-root');
+    if (el) el.innerHTML = '';
   },
 
-  renderModal() {
-    let el = document.getElementById('mailbox-modal');
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'mailbox-modal';
-      (document.getElementById('game-stage') || document.body).appendChild(el);
+  renderModalDOM() {
+    let root = document.getElementById('mailbox-modal-root');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'mailbox-modal-root';
+      (document.getElementById('game-stage') || document.body).appendChild(root);
     }
 
-    el.innerHTML = `
+    root.innerHTML = `
       <div onclick="if (event.target === this) MailboxManager.closeModal()"
-           class="fixed inset-0 z-[80] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="cutscene-pop bg-slate-900 border-2 border-amber-400/80 rounded-3xl p-5 max-w-2xl w-full shadow-[0_0_50px_rgba(250,204,21,0.35)] flex flex-col gap-4 max-h-[90%]">
-
-          <!-- Header -->
-          <div class="flex items-center justify-between gap-3 shrink-0 pb-3 border-b border-slate-800">
-            <div class="flex items-center gap-3">
-              <div class="w-12 h-12 rounded-2xl bg-slate-950 border border-amber-400/60 flex items-center justify-center p-1.5 shrink-0">
-                ${this.iconSrc
-                  ? `<img src="${this.iconSrc}" class="w-full h-full object-contain" alt="Mail" />`
-                  : `<span class="text-2xl">📬</span>`
-                }
-              </div>
+           class="fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="cutscene-pop bg-slate-900 border-2 border-amber-400/80 rounded-3xl p-5 max-w-xl w-full shadow-[0_0_50px_rgba(251,191,36,0.35)] flex flex-col gap-4 max-h-[88%]">
+          <div class="flex items-center justify-between gap-3 shrink-0 pb-2 border-b border-slate-800">
+            <div class="flex items-center gap-2.5">
+              <span class="text-2xl">📬</span>
               <div>
-                <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Developer Notices</div>
-                <h3 class="font-game text-2xl font-bold italic uppercase text-white">MAILBOX &amp; UPDATES</h3>
+                <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Patch Notes &amp; News</div>
+                <h3 class="font-game text-2xl font-bold italic uppercase text-white leading-none">UPDATE MAILBOX</h3>
               </div>
             </div>
             <button onclick="MailboxManager.closeModal()"
@@ -412,217 +367,156 @@ const MailboxManager = {
             </button>
           </div>
 
-          <!-- Patch Notes List -->
-          <div class="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-3">
+          <div class="flex-1 overflow-y-auto pr-1 flex flex-col gap-3">
             ${this.UPDATES.map((u, idx) => `
-              <div class="neon-box rounded-2xl p-4 border ${idx === 0 ? 'border-amber-400/65 bg-amber-500/5' : 'border-slate-700/80'} flex flex-col gap-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase ${
-                      idx === 0
-                        ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950'
-                        : 'bg-slate-800 text-slate-300 border border-slate-700'
-                    }">
-                      ${u.version}
-                    </span>
-                    <span class="font-game text-base font-bold text-white">${u.title}</span>
-                  </div>
-                  <span class="text-[10px] font-extrabold uppercase tracking-wider ${idx === 0 ? 'text-amber-300' : 'text-slate-400'}">
-                    ${u.date}
+              <div class="neon-box rounded-2xl p-4 border ${idx === 0 ? 'border-amber-400/70 bg-amber-500/5' : 'border-slate-800'}">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                  <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase ${
+                    idx === 0
+                      ? 'bg-amber-500/20 text-amber-300 border border-amber-400/60'
+                      : 'bg-slate-800 text-slate-300 border border-slate-700'
+                  }">
+                    ${u.version}
                   </span>
+                  <span class="text-[11px] font-bold text-slate-400">${u.date}</span>
                 </div>
-                <ul class="flex flex-col gap-1.5 pl-1 mt-1">
-                  ${u.notes.map(line => `
-                    <li class="text-xs font-bold text-slate-200 flex items-start gap-2 leading-relaxed">
-                      <span class="text-sky-400 shrink-0 mt-0.5">✦</span>
-                      <span>${line}</span>
-                    </li>
-                  `).join('')}
+                <div class="font-game text-base font-bold text-white mb-2">${u.title}</div>
+                <ul class="flex flex-col gap-1.5 text-xs font-bold text-slate-300">
+                  ${u.highlights.map(line => `<li class="flex items-start gap-2"><span class="text-amber-300">•</span><span>${line}</span></li>`).join('')}
                 </ul>
               </div>
             `).join('')}
           </div>
-
         </div>
       </div>
     `;
   }
 };
 
+// SAVE MANAGER (AUTO-SAVE + EXPORT / IMPORT SAVE)
 const SaveManager = {
-  STORAGE_KEY: 'THE_BATTLE_DEFENSE_SAVE_V1',
+  STORAGE_KEY: 'animebattle_save_v1',
   modalOpen: false,
 
-  saveToLocal() {
-    try {
-      if (typeof PlayerState === 'undefined') return;
-      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(PlayerState));
-    } catch (e) {
-      console.warn('[SaveManager] Save failed:', e);
-    }
+  buildSavePayload() {
+    return {
+      v: 1,
+      ts: Date.now(),
+      state: {
+        yen: PlayerState.yen,
+        exp: PlayerState.exp,
+        tokens: PlayerState.tokens,
+        energy: PlayerState.energy,
+        maxEnergy: PlayerState.maxEnergy,
+        lastEnergyUpdate: PlayerState.lastEnergyUpdate,
+        traitRerolls: PlayerState.traitRerolls,
+        statRerolls: PlayerState.statRerolls,
+        stars: PlayerState.stars,
+        evoItems: PlayerState.evoItems,
+        battleItems: PlayerState.battleItems,
+        expShopState: PlayerState.expShopState,
+        maxTeamSlots: PlayerState.maxTeamSlots,
+        deck: PlayerState.deck,
+        inventory: PlayerState.inventory,
+        skippedTraits: PlayerState.skippedTraits,
+        skippedStatRanks: PlayerState.skippedStatRanks,
+        machineUpgrades: PlayerState.machineUpgrades,
+        storyProgress: PlayerState.storyProgress,
+        challengeProgress: PlayerState.challengeProgress,
+        relics: PlayerState.relics,
+        relicInventory: PlayerState.relicInventory,
+        unlockedBases: PlayerState.unlockedBases,
+        equippedBase: PlayerState.equippedBase,
+        claimedUserRanks: PlayerState.claimedUserRanks,
+        pity: PlayerState.pity,
+        battleSettings: PlayerState.battleSettings,
+        indexData: PlayerState.indexData
+      }
+    };
   },
 
-  mergeIntoPlayerState(parsed) {
-    if (!parsed || typeof parsed !== 'object' || typeof PlayerState === 'undefined') return false;
+  encodeSaveCode() {
+    const json = JSON.stringify(this.buildSavePayload());
+    return 'TBD1_' + btoa(unescape(encodeURIComponent(json)));
+  },
 
-    const nestedKeys = [
-      'storyProgress',
-      'pity',
-      'battleSettings',
-      'battleItems',
-      'stars',
-      'evoItems',
-      'relics',
-      'legendPity',
-      'machineUpgrades',
-      'challengeProgress',
-      'indexData'
-    ];
-
-    Object.keys(parsed).forEach(k => {
-      if (nestedKeys.includes(k) && parsed[k] && typeof parsed[k] === 'object' && !Array.isArray(parsed[k])) {
-        PlayerState[k] = { ...(PlayerState[k] || {}), ...parsed[k] };
-      } else {
-        PlayerState[k] = parsed[k];
-      }
-    });
-
-    if (typeof DataHelper !== 'undefined' && DataHelper.syncEnergy) {
-      DataHelper.syncEnergy();
+  applySaveData(rawText) {
+    if (!rawText || typeof rawText !== 'string') return false;
+    let clean = rawText.trim();
+    if (clean.startsWith('TBD1_')) {
+      clean = decodeURIComponent(escape(atob(clean.slice(5))));
     }
+    const parsed = JSON.parse(clean);
+    const st = parsed && parsed.state ? parsed.state : parsed;
+    if (!st || !Array.isArray(st.inventory)) return false;
+
+    Object.assign(PlayerState, st);
     return true;
   },
 
-  loadFromLocal() {
+  saveToStorage() {
+    try {
+      localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.buildSavePayload()));
+    } catch (e) {}
+  },
+
+  loadFromStorage() {
     try {
       const raw = localStorage.getItem(this.STORAGE_KEY);
-      if (!raw) return false;
-      const parsed = JSON.parse(raw);
-      return this.mergeIntoPlayerState(parsed);
-    } catch (e) {
-      console.warn('[SaveManager] Load failed:', e);
-      return false;
-    }
-  },
-
-  resetSaveToFresh() {
-    try {
-      localStorage.removeItem(this.STORAGE_KEY);
+      if (raw) {
+        this.applySaveData(raw);
+      }
     } catch (e) {}
-    location.reload();
   },
 
-  getSaveCode() {
-    this.saveToLocal();
-    const json = JSON.stringify(PlayerState);
-    return btoa(unescape(encodeURIComponent(json)));
-  },
-
-  parseSaveInput(rawInput) {
-    const trimmed = (rawInput || '').trim();
-    if (!trimmed) return null;
-    if (trimmed.startsWith('{')) {
-      return JSON.parse(trimmed);
-    }
-    const decoded = decodeURIComponent(escape(atob(trimmed)));
-    return JSON.parse(decoded);
-  },
-
-  copySaveCode() {
-    try {
-      const code = this.getSaveCode();
-      const box = document.getElementById('settings-export-box');
-      if (box) box.value = code;
-
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(code).then(() => {
-          UI.showToast('Save Code copied to clipboard!', 'success');
-        }).catch(() => {
-          if (box) { box.select(); document.execCommand('copy'); }
-          UI.showToast('Save Code copied!', 'success');
-        });
-      } else {
-        if (box) { box.select(); document.execCommand('copy'); }
-        UI.showToast('Save Code copied!', 'success');
-      }
-    } catch (e) {
-      UI.showToast('Could not generate save code!', 'error');
-    }
-  },
-
-  downloadSaveFile() {
-    try {
-      this.saveToLocal();
-      const json = JSON.stringify(PlayerState, null, 2);
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'the_battle_defense_save.json';
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-      UI.showToast('Downloaded save file (.json)!', 'success');
-    } catch (e) {
-      UI.showToast('Export file failed!', 'error');
-    }
-  },
-
-  importFromText() {
-    const input = document.getElementById('settings-import-box');
-    if (!input || !input.value.trim()) {
-      UI.showToast('Please paste a Save Code or JSON first!', 'warn');
-      return;
-    }
-    try {
-      const parsed = this.parseSaveInput(input.value);
-      if (!parsed || !Array.isArray(parsed.inventory)) {
-        UI.showToast('Invalid save data format!', 'error');
-        return;
-      }
-      this.mergeIntoPlayerState(parsed);
-      this.saveToLocal();
-      UI.renderHUD();
-      if (!TitleScreen.visible) {
-        UI.refreshCurrentTab();
-      }
-      UI.showToast('Save imported successfully!', 'success', 2400);
-      this.closeSettingsModal();
-    } catch (e) {
-      UI.showToast('Invalid Save Code or corrupted JSON!', 'error');
-    }
-  },
-
-  importFromFile(fileInput) {
-    const file = fileInput?.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      try {
-        const parsed = this.parseSaveInput(ev.target.result);
-        if (!parsed || !Array.isArray(parsed.inventory)) {
-          UI.showToast('Invalid save file!', 'error');
-          return;
-        }
-        this.mergeIntoPlayerState(parsed);
-        this.saveToLocal();
-        UI.renderHUD();
-        if (!TitleScreen.visible) {
-          UI.refreshCurrentTab();
-        }
-        UI.showToast(`Imported save from "${file.name}"!`, 'success', 2400);
-        this.closeSettingsModal();
-      } catch (e) {
-        UI.showToast('Could not read save file!', 'error');
-      }
-    };
-    reader.readAsText(file);
+  enableAutoSave() {
+    setInterval(() => this.saveToStorage(), 4000);
+    window.addEventListener('beforeunload', () => this.saveToStorage());
   },
 
   openSettingsModal() {
     this.modalOpen = true;
-    this.renderModal();
+    const root = document.getElementById('settings-modal-root');
+    if (!root) return;
+
+    const code = this.encodeSaveCode();
+    root.innerHTML = `
+      <div onclick="if (event.target === this) SaveManager.closeSettingsModal()"
+           class="fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="cutscene-pop bg-slate-900 border-2 border-sky-400/75 rounded-3xl p-5 max-w-lg w-full shadow-[0_0_50px_rgba(14,165,233,0.35)] flex flex-col gap-4">
+          <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-800">
+            <div>
+              <div class="text-[10px] font-extrabold uppercase tracking-widest text-sky-300">Data &amp; Backup</div>
+              <h3 class="font-game text-2xl font-bold italic uppercase text-white leading-none">SETTINGS &amp; SAVE</h3>
+            </div>
+            <button onclick="SaveManager.closeSettingsModal()"
+                    class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold uppercase border border-slate-600">
+              Close
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <div class="text-xs font-extrabold text-amber-300 uppercase">Export Save Code</div>
+            <textarea id="save-export-box" readonly rows="3"
+                      class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2.5 text-[11px] font-mono text-slate-300 focus:outline-none">${code}</textarea>
+            <button onclick="SaveManager.copySaveCode()"
+                    class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-game text-xs uppercase font-bold border border-sky-300">
+              📋 Copy Save Code
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-2 pt-2 border-t border-slate-800">
+            <div class="text-xs font-extrabold text-emerald-300 uppercase">Import Save Code</div>
+            <textarea id="save-import-box" rows="3" placeholder="Paste your TBD1_... save code here..."
+                      class="w-full bg-slate-950 border border-slate-700 focus:border-emerald-400 rounded-xl p-2.5 text-[11px] font-mono text-white focus:outline-none"></textarea>
+            <button onclick="SaveManager.importFromBox()"
+                    class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-game text-xs uppercase font-bold border border-emerald-300">
+              📥 Load Save Code
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
   },
 
   closeSettingsModal() {
@@ -631,398 +525,336 @@ const SaveManager = {
     if (root) root.innerHTML = '';
   },
 
-  renderModal() {
-    const root = document.getElementById('settings-modal-root');
-    if (!root) return;
+  copySaveCode() {
+    const box = document.getElementById('save-export-box');
+    if (!box) return;
+    box.select();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(box.value).catch(() => {});
+    } else {
+      document.execCommand('copy');
+    }
+    UI.showToast('Save Code copied to clipboard!', 'success');
+  },
 
-    const currentCode = this.getSaveCode();
-    root.innerHTML = `
-      <div onclick="if (event.target === this) SaveManager.closeSettingsModal()"
-           class="fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="cutscene-pop bg-slate-900 border-2 border-sky-400/75 rounded-3xl p-5 max-w-lg w-full shadow-[0_0_50px_rgba(14,165,233,0.35)] flex flex-col gap-3.5 max-h-[92%] overflow-y-auto">
-
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="text-[10px] font-extrabold uppercase tracking-widest text-sky-300">System &amp; Backup</div>
-              <h3 class="font-game text-2xl font-bold italic uppercase text-white">SETTINGS — SAVE DATA</h3>
-            </div>
-            <button onclick="SaveManager.closeSettingsModal()"
-                    class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold uppercase border border-slate-600 transition">
-              Close
-            </button>
-          </div>
-
-          <!-- IMPORT SAVE SECTION -->
-          <div class="neon-box rounded-2xl p-3.5 border border-amber-400/50 flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-game text-sm uppercase text-amber-300">📥 Import Save</span>
-              <label class="px-3 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/70 text-amber-200 text-[11px] font-extrabold uppercase cursor-pointer transition">
-                📂 Load .JSON File
-                <input type="file" accept=".json,.txt,application/json" onchange="SaveManager.importFromFile(this)" class="hidden" />
-              </label>
-            </div>
-            <textarea id="settings-import-box" rows="2"
-                      placeholder="Paste your Save Code or JSON here..."
-                      class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl p-2 text-xs text-slate-200 font-mono outline-none resize-none select-text"></textarea>
-            <button onclick="SaveManager.importFromText()"
-                    class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 text-white font-game text-xs uppercase tracking-wider font-bold border border-amber-300 shadow-[0_0_16px_rgba(249,115,22,0.4)] transition">
-              Import Save Data
-            </button>
-          </div>
-
-          <!-- EXPORT / BACKUP SAVE SECTION -->
-          <div class="neon-box rounded-2xl p-3.5 border border-sky-400/45 flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-game text-sm uppercase text-sky-300">📤 Export / Backup Save</span>
-              <span class="text-[10px] font-bold text-emerald-400">Auto-Save Active</span>
-            </div>
-            <textarea id="settings-export-box" rows="2" readonly
-                      class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-[10px] text-slate-400 font-mono outline-none resize-none select-all">${currentCode}</textarea>
-            <div class="grid grid-cols-2 gap-2.5">
-              <button onclick="SaveManager.copySaveCode()"
-                      class="py-2 rounded-xl bg-sky-600/30 hover:bg-sky-500/45 border border-sky-400/70 text-sky-200 font-game text-xs uppercase font-bold transition">
-                📋 Copy Save Code
-              </button>
-              <button onclick="SaveManager.downloadSaveFile()"
-                      class="py-2 rounded-xl bg-emerald-600/30 hover:bg-emerald-500/45 border border-emerald-400/70 text-emerald-200 font-game text-xs uppercase font-bold transition">
-                ⬇️ Download .JSON
-              </button>
-            </div>
-          </div>
-
-        </div>
-      </div>
-    `;
+  importFromBox() {
+    const box = document.getElementById('save-import-box');
+    if (!box || !box.value.trim()) {
+      UI.showToast('Paste a valid save code first!', 'error');
+      return;
+    }
+    try {
+      if (this.applySaveData(box.value)) {
+        this.saveToStorage();
+        UI.renderHUD();
+        UI.refreshCurrentTab();
+        this.closeSettingsModal();
+        UI.showToast('Save loaded successfully!', 'success');
+      } else {
+        UI.showToast('Invalid save code format!', 'error');
+      }
+    } catch (e) {
+      UI.showToast('Failed to decode save code!', 'error');
+    }
   }
 };
 
+// TITLE / LOADING SCREEN
 const TitleScreen = {
-  visible: true,
-  loaded: false,
-  bgSrc: '',
+  active: true,
+  BG_CANDIDATES: [
+    'assets/backgrounds/loading_bg.png',
+    'assets/backgrounds/loading_bg.jpg',
+    'assets/backgrounds/loading_bg.webp',
+    'assets/backgrounds/title_bg.png',
+    'assets/backgrounds/title_bg.jpg',
+    'assets/backgrounds/bg_title.png',
+    'assets/backgrounds/bg_m1.png'
+  ],
+  MAIL_CANDIDATES: [
+    'assets/ui/mailbox.png',
+    'assets/ui/mail.png',
+    'assets/mailbox.png',
+    'assets/currencies/mailbox.png'
+  ],
 
   init() {
-    const el = document.getElementById('title-screen-overlay');
-    if (!el) return;
-    this.visible = true;
-    this.probeTitleBg();
-    MailboxManager.probeIcon();
+    this.active = true;
     this.render();
-
-    setTimeout(() => {
-      const fill = document.getElementById('title-load-bar');
-      if (fill) fill.style.width = '100%';
-    }, 60);
-
-    setTimeout(() => {
-      this.loaded = true;
-      const loadWrap = document.getElementById('title-loading-wrap');
-      const btnWrap = document.getElementById('title-actions-wrap');
-      if (loadWrap) loadWrap.classList.add('hidden');
-      if (btnWrap) btnWrap.classList.remove('hidden');
-    }, 900);
-  },
-
-  probeTitleBg() {
-    const candidates = [
-      'assets/backgrounds/title_bg.png',
-      'assets/backgrounds/title_bg.jpg',
-      'assets/backgrounds/title_bg.webp',
-      'assets/backgrounds/loading.png',
-      'assets/backgrounds/loading.jpg',
-      'assets/backgrounds/bg_title.png',
-      'assets/backgrounds/bg_title.jpg'
-    ];
-    let idx = 0;
-    const img = new Image();
-    img.onload = () => {
-      this.bgSrc = candidates[idx];
-      const bgEl = document.getElementById('title-screen-bg-img');
-      if (bgEl) {
-        bgEl.src = this.bgSrc;
-        bgEl.classList.remove('hidden');
-      }
-    };
-    img.onerror = () => {
-      idx++;
-      if (idx < candidates.length) img.src = candidates[idx];
-    };
-    img.src = candidates[0];
   },
 
   startGame() {
-    this.visible = false;
+    this.active = false;
     const el = document.getElementById('title-screen-overlay');
-    if (el) {
-      el.style.transition = 'opacity 0.3s ease';
-      el.style.opacity = '0';
-      setTimeout(() => {
-        el.classList.add('hidden');
-        el.style.opacity = '1';
-      }, 300);
+    if (el) el.classList.add('hidden');
+  },
+
+  handleBgError(imgEl) {
+    const idx = parseInt(imgEl.dataset.idx || '0', 10) + 1;
+    if (idx < this.BG_CANDIDATES.length) {
+      imgEl.dataset.idx = String(idx);
+      imgEl.src = this.BG_CANDIDATES[idx];
+    } else {
+      imgEl.style.display = 'none';
     }
-    UI.switchTab('lobby', true);
+  },
+
+  handleMailError(imgEl) {
+    const idx = parseInt(imgEl.dataset.idx || '0', 10) + 1;
+    if (idx < this.MAIL_CANDIDATES.length) {
+      imgEl.dataset.idx = String(idx);
+      imgEl.src = this.MAIL_CANDIDATES[idx];
+    } else {
+      imgEl.style.display = 'none';
+      if (imgEl.nextElementSibling) imgEl.nextElementSibling.style.display = 'inline';
+    }
   },
 
   render() {
     const el = document.getElementById('title-screen-overlay');
     if (!el) return;
-
+    el.classList.remove('hidden');
     const unread = MailboxManager.hasUnread();
 
-    el.classList.remove('hidden');
     el.innerHTML = `
-      <!-- Fullscreen Splash Background Image -->
-      <img id="title-screen-bg-img" src="${this.bgSrc}" alt=""
-           class="${this.bgSrc ? '' : 'hidden'} absolute inset-0 w-full h-full object-cover object-center" />
-      <div class="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/20 to-slate-950/90"></div>
+      <!-- Fullscreen Splash Background -->
+      <img src="${this.BG_CANDIDATES[0]}" data-idx="0" onerror="TitleScreen.handleBgError(this)"
+           class="absolute inset-0 w-full h-full object-cover" alt="" />
+      <div class="absolute inset-0 bg-gradient-to-b from-slate-950/45 via-slate-950/35 to-slate-950/80"></div>
 
-      <!-- TOP-RIGHT MAILBOX / UPDATE NOTICE BUTTON -->
-      <button onclick="MailboxManager.openModal()"
-              title="Update Log &amp; Notices"
-              class="absolute top-5 right-5 z-20 flex flex-col items-center gap-1 p-2.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 border-2 border-amber-400/80 backdrop-blur-md shadow-[0_6px_24px_rgba(250,204,21,0.4)] hover:scale-105 active:scale-95 transition cursor-pointer">
-        <div class="w-12 h-12 flex items-center justify-center">
-          <img id="title-mailbox-icon" src="${MailboxManager.iconSrc}" alt="Mail"
-               class="${MailboxManager.iconSrc ? '' : 'hidden'} w-full h-full object-contain drop-shadow" />
-          <span id="title-mailbox-fallback" class="${MailboxManager.iconSrc ? 'hidden' : ''} text-3xl leading-none">📬</span>
-        </div>
-        <span class="font-game text-[11px] font-bold uppercase tracking-wider text-amber-300 leading-none">UPDATES</span>
-        <span id="title-mailbox-badge"
-              class="${unread ? '' : 'hidden'} absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-rose-500 border-2 border-amber-200 text-white font-game text-xs font-bold flex items-center justify-center shadow-[0_0_12px_rgba(244,63,94,0.95)] animate-bounce">
-          !
-        </span>
-      </button>
+      <!-- Top-Right Mailbox Button -->
+      <div class="relative z-10 w-full flex justify-end p-5">
+        <button onclick="MailboxManager.openModal()"
+                title="Update Notes &amp; News"
+                class="relative w-14 h-14 rounded-2xl bg-slate-950/85 hover:bg-slate-900 border-2 border-amber-400/80 shadow-[0_0_24px_rgba(251,191,36,0.45)] flex items-center justify-center p-2 transition hover:scale-105 active:scale-95">
+          <img src="${this.MAIL_CANDIDATES[0]}" data-idx="0" onerror="TitleScreen.handleMailError(this)"
+               class="w-full h-full object-contain" alt="Mailbox" />
+          <span style="display:none" class="text-2xl leading-none">📬</span>
+          ${unread ? `
+            <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-600 border-2 border-white text-[10px] font-extrabold text-white flex items-center justify-center animate-bounce">
+              !
+            </span>
+          ` : ''}
+        </button>
+      </div>
 
-      <!-- Top Game Logo -->
-      <div class="relative z-10 pt-10 sm:pt-14 px-6 text-center flex flex-col items-center">
-        <div class="px-4 py-1 rounded-full bg-slate-950/75 border border-sky-400/60 text-sky-300 text-[11px] font-extrabold uppercase tracking-[0.28em] mb-3 backdrop-blur-sm">
-          Anime Cat Tower Defense
+      <!-- Center Title Logo -->
+      <div class="relative z-10 flex flex-col items-center text-center px-4 -mt-4">
+        <div class="px-4 py-1 rounded-full bg-slate-950/80 border border-sky-400/60 text-sky-300 text-[11px] font-extrabold uppercase tracking-[0.28em] mb-2 shadow-lg">
+          ANIME CAT TOWER DEFENSE
         </div>
-        <h1 class="font-game text-4xl sm:text-6xl font-bold italic uppercase tracking-wider drop-shadow-[0_6px_22px_rgba(0,0,0,0.9)]">
+        <h1 class="font-game text-5xl sm:text-6xl font-bold italic uppercase tracking-wider drop-shadow-[0_6px_24px_rgba(0,0,0,0.9)]">
           <span class="text-white">THE BATTLE</span>
           <span class="text-sky-400 ml-2">DEFENSE</span>
         </h1>
       </div>
 
-      <!-- Bottom Loading Bar -> 2 Options: START & SETTINGS -->
-      <div class="relative z-10 pb-10 sm:pb-14 px-6 w-full max-w-md flex flex-col items-center gap-4">
+      <!-- Bottom Action Buttons -->
+      <div class="relative z-10 flex flex-col items-center gap-3 pb-8 px-4 w-full max-w-sm">
+        <button onclick="TitleScreen.startGame()"
+                class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 border-2 border-amber-200 font-game text-2xl font-bold italic uppercase tracking-widest text-white shadow-[0_10px_32px_rgba(249,115,22,0.65)] transition hover:-translate-y-0.5 active:translate-y-0">
+          ▶ START
+        </button>
 
-        <!-- Brief Loading Bar -->
-        <div id="title-loading-wrap" class="${this.loaded ? 'hidden' : ''} w-full flex flex-col items-center gap-2">
-          <div class="text-xs font-extrabold uppercase tracking-[0.25em] text-amber-300 drop-shadow animate-pulse">
-            Loading Battle Assets...
-          </div>
-          <div class="w-full h-3 rounded-full bg-slate-950/85 border border-sky-400/60 overflow-hidden p-0.5 shadow-lg">
-            <div id="title-load-bar"
-                 class="h-full rounded-full bg-gradient-to-r from-sky-400 via-amber-400 to-orange-500 transition-all duration-700 ease-out"
-                 style="width: 12%"></div>
-          </div>
-        </div>
-
-        <!-- 2 Options: START & SETTINGS -->
-        <div id="title-actions-wrap" class="${this.loaded ? '' : 'hidden'} w-full flex flex-col gap-3 cutscene-pop">
-          <button onclick="TitleScreen.startGame()"
-                  class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:brightness-110 active:scale-[0.98] text-white font-game text-2xl italic uppercase tracking-widest font-bold border-2 border-yellow-200 shadow-[0_8px_32px_rgba(249,115,22,0.65)] transition cursor-pointer">
-            ▶ START
-          </button>
-
-          <button onclick="SaveManager.openSettingsModal()"
-                  class="w-full py-3 rounded-2xl bg-slate-950/85 hover:bg-slate-900 active:scale-[0.98] text-sky-200 font-game text-base uppercase tracking-wider font-bold border-2 border-sky-400/75 backdrop-blur-md shadow-[0_4px_20px_rgba(14,165,233,0.35)] transition flex items-center justify-center gap-2 cursor-pointer">
-            <span>⚙</span>
-            <span>SETTINGS (IMPORT / EXPORT SAVE)</span>
-          </button>
-        </div>
-
+        <button onclick="SaveManager.openSettingsModal()"
+                class="w-full py-2.5 rounded-xl bg-slate-950/85 hover:bg-slate-900 border border-sky-400/60 text-sky-200 font-game text-xs uppercase tracking-wider font-bold shadow-lg transition flex items-center justify-center gap-2">
+          <span>⚙</span>
+          <span>SETTINGS (IMPORT / EXPORT SAVE)</span>
+        </button>
       </div>
     `;
   }
 };
 
-// Auto-load saved data from localStorage & mount Title Screen once DOM is ready
-SaveManager.loadFromLocal();
-window.addEventListener('DOMContentLoaded', () => {
-  TitleScreen.init();
-});
-
+// MAIN UI CONTROLLER
 const UI = {
   currentTab: 'lobby',
-  menuBgReady: false,
-  menuBgTried: false,
+  hudTimer: null,
+  MENU_BG_CANDIDATES: [
+    'assets/backgrounds/menu_bg.png',
+    'assets/backgrounds/menu_bg.jpg',
+    'assets/backgrounds/menu_bg.webp',
+    'assets/backgrounds/lobby_bg.png',
+    'assets/backgrounds/lobby_bg.jpg',
+    'assets/backgrounds/bg_m1.png'
+  ],
 
-  showToast(msg, type = 'info', duration = 1800) {
-    if (!msg) return;
-    let container = document.getElementById('toast-container');
-    if (!container) {
-      container = document.createElement('div');
-      container.id = 'toast-container';
-      container.className = 'fixed bottom-4 right-4 z-[100] flex flex-col items-end gap-2 pointer-events-none max-w-xs w-full';
-      (document.getElementById('game-stage') || document.body).appendChild(container);
-    }
+  init() {
+    this.setupMenuBackground();
+    this.renderHUD();
+    this.switchTab('lobby', true);
+    if (typeof TitleScreen !== 'undefined') TitleScreen.init();
+
+    if (this.hudTimer) clearInterval(this.hudTimer);
+    this.hudTimer = setInterval(() => {
+      DataHelper.syncEnergy();
+      this.renderHUD();
+    }, 1000);
+  },
+
+  setupMenuBackground() {
+    const img = document.getElementById('menu-bg-img');
+    if (!img) return;
+    let idx = 0;
+    img.onerror = () => {
+      idx++;
+      if (idx < this.MENU_BG_CANDIDATES.length) {
+        img.src = this.MENU_BG_CANDIDATES[idx];
+      } else {
+        img.onerror = null;
+        img.style.display = 'none';
+      }
+    };
+    img.src = this.MENU_BG_CANDIDATES[0];
+  },
+
+  showToast(msg, type = 'info', duration = 2200) {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
 
     const styles = {
-      success: 'bg-slate-950/95 border-emerald-400/80 text-emerald-200 shadow-[0_6px_22px_rgba(16,185,129,0.35)]',
-      error:   'bg-slate-950/95 border-rose-500/85 text-rose-200 shadow-[0_6px_22px_rgba(244,63,94,0.35)]',
-      warn:    'bg-slate-950/95 border-amber-400/80 text-amber-200 shadow-[0_6px_22px_rgba(250,204,21,0.35)]',
-      info:    'bg-slate-950/95 border-sky-400/80 text-sky-200 shadow-[0_6px_22px_rgba(56,189,248,0.35)]'
+      success: 'bg-slate-900/95 border-emerald-400 text-emerald-200 shadow-[0_0_20px_rgba(16,185,129,0.4)]',
+      error:   'bg-slate-900/95 border-rose-500 text-rose-200 shadow-[0_0_20px_rgba(244,63,94,0.4)]',
+      warn:    'bg-slate-900/95 border-amber-400 text-amber-200 shadow-[0_0_20px_rgba(251,191,36,0.4)]',
+      info:    'bg-slate-900/95 border-sky-400 text-sky-200 shadow-[0_0_20px_rgba(56,189,248,0.4)]'
     };
-    const dotColors = {
-      success: 'bg-emerald-400',
-      error:   'bg-rose-400',
-      warn:    'bg-amber-400',
-      info:    'bg-sky-400'
-    };
+    const icons = { success: '✅', error: '⚠️', warn: '✨', info: '💬' };
 
     const toast = document.createElement('div');
-    toast.className = `toast-enter pointer-events-auto px-3.5 py-2.5 rounded-xl border text-xs font-extrabold flex items-center gap-2.5 backdrop-blur-md transition-all duration-300 ${styles[type] || styles.info}`;
-    toast.innerHTML = `<span class="w-2 h-2 rounded-full shrink-0 ${dotColors[type] || dotColors.info}"></span><span class="leading-snug">${msg}</span>`;
-
+    toast.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-extrabold flex items-center gap-2 ${styles[type] || styles.info}`;
+    toast.innerHTML = `<span>${icons[type] || '💬'}</span><span>${msg}</span>`;
     container.appendChild(toast);
-    while (container.children.length > 4) {
-      container.removeChild(container.firstChild);
-    }
 
     setTimeout(() => {
       toast.style.opacity = '0';
-      toast.style.transform = 'translateX(24px)';
+      toast.style.transition = 'opacity 0.25s ease';
       setTimeout(() => toast.remove(), 260);
     }, duration);
   },
 
-  initMenuBg() {
-    if (this.menuBgTried) return;
-    this.menuBgTried = true;
-
-    const candidates = [
-      'assets/backgrounds/bg_lobby.png',
-      'assets/backgrounds/bg_lobby.jpg',
-      'assets/backgrounds/bg_lobby.jpeg',
-      'assets/backgrounds/bg_lobby.webp',
-      'assets/backgrounds/bg_menu.png',
-      'assets/backgrounds/bg_menu.jpg',
-      'assets/backgrounds/bg_menu.webp'
-    ];
-    let idx = 0;
-    const probe = new Image();
-
-    probe.onload = () => {
-      this.menuBgReady = true;
-      const imgEl = document.getElementById('menu-bg-img');
-      const layerEl = document.getElementById('menu-bg-layer');
-      if (imgEl) imgEl.src = candidates[idx];
-      if (layerEl && this.currentTab !== 'battle') {
-        layerEl.classList.remove('hidden');
-      }
-    };
-
-    probe.onerror = () => {
-      idx++;
-      if (idx < candidates.length) {
-        probe.src = candidates[idx];
-      }
-    };
-
-    probe.src = candidates[0];
-  },
-
-  renderTileMascot(unitId, sizeClass = 'w-20 h-20', posClass = 'right-2 bottom-1', delay = '0s') {
-    const unit = DataHelper.getUnit(unitId);
-    if (!unit) return '';
-    return `
-      <div class="absolute ${posClass} pointer-events-none select-none z-0">
-        <div class="menu-unit-hop" style="animation-delay: ${delay}">
-          ${AvatarHelper.renderImg(unit, 'unit', sizeClass)}
-        </div>
-      </div>
-    `;
-  },
-
-  renderHUD() {
-    const hud = document.getElementById('hud-resources');
-    if (!hud) return;
-
-    DataHelper.syncEnergy();
-    UserRank.ensureState();
-    const refillQty = PlayerState.battleItems.energy_refill || 0;
-    const canRefill = refillQty > 0 && PlayerState.energy < PlayerState.maxEnergy;
-
-    const userRankVal = UserRank.getRank();
-    const claimableCount = UserRank.getClaimableList().length;
-
-    const yenFallback = `<svg viewBox="0 0 24 24" class="w-4 h-4 fill-sky-400 shrink-0"><path d="M12 2L2 9l10 13L22 9 12 2z"/></svg>`;
-    const expFallback = `<svg viewBox="0 0 24 24" class="w-4 h-4 fill-lime-400 shrink-0"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
-
-    hud.innerHTML = `
-      <button onclick="UserRank.onPillClick()"
-              title="${claimableCount > 0 ? 'Click to claim User Rank reward!' : 'Click to view next User Rank reward & target'}"
-              class="relative flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 hover:bg-slate-800 border ${
-                claimableCount > 0
-                  ? 'border-amber-400 shadow-[0_0_16px_rgba(250,204,21,0.5)]'
-                  : 'border-amber-400/55 shadow-[0_0_12px_rgba(250,204,21,0.22)]'
-              } transition cursor-pointer whitespace-nowrap">
-        <span class="text-sm leading-none">🏆</span>
-        <span class="text-[11px] font-extrabold tracking-wider text-amber-200 uppercase">RANK:</span>
-        <span class="text-sm font-extrabold text-amber-300">${userRankVal.toLocaleString()}</span>
-        ${claimableCount > 0 ? `
-          <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-rose-500 border-2 border-amber-200 text-white font-game text-xs font-bold flex items-center justify-center shadow-[0_0_12px_rgba(244,63,94,0.9)] animate-bounce">
-            !
-          </span>
-        ` : ''}
-      </button>
-
-      <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-cyan-400/60 shadow-[0_0_12px_rgba(34,211,238,0.25)] whitespace-nowrap">
-        ${AvatarHelper.renderCurrencyIcon('energy', 'w-5 h-5', '⚡')}
-        <span class="text-[11px] font-extrabold tracking-wider text-cyan-200 uppercase">ENERGY:</span>
-        <span class="text-sm font-extrabold text-cyan-300">${PlayerState.energy} / ${PlayerState.maxEnergy}</span>
-        ${canRefill ? `
-          <button onclick="UI.useEnergyRefill()"
-                  title="Use 1 Full Energy Refill (Owned: x${refillQty})"
-                  class="ml-0.5 px-2 py-0.5 rounded-full bg-emerald-500/25 hover:bg-emerald-500/45 border border-emerald-400 text-[10px] font-extrabold text-emerald-200 transition">
-            +FULL
-          </button>
-        ` : ''}
-      </div>
-
-      <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-sky-400/60 shadow-[0_0_12px_rgba(56,189,248,0.25)] whitespace-nowrap">
-        ${AvatarHelper.renderCurrencyIcon('yen', 'w-5 h-5', yenFallback)}
-        <span class="text-[11px] font-extrabold tracking-wider text-sky-200 uppercase">YEN:</span>
-        <span class="text-sm font-extrabold text-amber-300">${PlayerState.yen.toLocaleString()}</span>
-      </div>
-
-      <div class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-emerald-400/60 shadow-[0_0_12px_rgba(52,211,153,0.25)] whitespace-nowrap">
-        ${AvatarHelper.renderCurrencyIcon('exp', 'w-5 h-5', expFallback)}
-        <span class="text-[11px] font-extrabold tracking-wider text-emerald-200 uppercase">EXP:</span>
-        <span class="text-sm font-extrabold text-emerald-400">${PlayerState.exp.toLocaleString()}</span>
-      </div>
-    `;
-
-    SaveManager.saveToLocal();
-  },
-
   useEnergyRefill() {
     DataHelper.syncEnergy();
-    if (!PlayerState.battleItems) {
-      PlayerState.battleItems = { gold_hunter: 0, max_lv: 0, speed_3x: 0, energy_refill: 0 };
-    }
-    if ((PlayerState.battleItems.energy_refill || 0) <= 0) {
-      this.showToast('No Full Energy Refills owned! Buy them in Shop.', 'error');
+    const items = PlayerState.battleItems || {};
+    if ((items.energy_refill || 0) <= 0) {
+      this.showToast('No Full Energy Refill items! Buy in Shop.', 'error');
       return;
     }
     if (PlayerState.energy >= PlayerState.maxEnergy) {
       this.showToast('Energy is already full!', 'info');
       return;
     }
-
-    PlayerState.battleItems.energy_refill -= 1;
+    items.energy_refill -= 1;
     PlayerState.energy = PlayerState.maxEnergy;
-    this.showToast(`Energy restored to ${PlayerState.maxEnergy} / ${PlayerState.maxEnergy}!`, 'success');
+    PlayerState.lastEnergyUpdate = Date.now();
     this.renderHUD();
-    if (['bag', 'shop', 'play'].includes(this.currentTab)) {
-      this.switchTab(this.currentTab, true);
+    this.showToast(`Energy restored to ${PlayerState.maxEnergy}/${PlayerState.maxEnergy}!`, 'success');
+    if (this.currentTab === 'bag' && typeof BagModule !== 'undefined') BagModule.refresh(true);
+  },
+
+  renderHUD() {
+    const hud = document.getElementById('hud-resources');
+    if (!hud) return;
+
+    const nextSec = DataHelper.syncEnergy();
+    const isFull = PlayerState.energy >= PlayerState.maxEnergy;
+    const rankPts = typeof UserRank !== 'undefined' ? UserRank.getRank() : 0;
+    const claimableCount = typeof UserRank !== 'undefined' ? UserRank.getClaimableList().length : 0;
+
+    hud.innerHTML = `
+      <!-- User Rank Pill -->
+      <button onclick="UserRank.onPillClick()"
+              class="px-3.5 py-1.5 rounded-full bg-slate-950/90 hover:bg-slate-900 border ${
+                claimableCount > 0
+                  ? 'border-amber-300 shadow-[0_0_16px_rgba(250,204,21,0.55)] animate-pulse'
+                  : 'border-amber-400/50 shadow-[0_0_12px_rgba(250,204,21,0.2)]'
+              } flex items-center gap-1.5 text-xs font-extrabold transition">
+        <span>🏆</span>
+        <span class="text-amber-300">RANK: ${rankPts.toLocaleString()}</span>
+        ${claimableCount > 0 ? `<span class="px-1.5 py-0.2 rounded bg-amber-400 text-slate-950 text-[10px]">CLAIM (${claimableCount})</span>` : ''}
+      </button>
+
+      <!-- Energy Pill -->
+      <div class="px-3.5 py-1.5 rounded-full bg-slate-950/90 border border-sky-400/60 shadow-[0_0_14px_rgba(56,189,248,0.25)] flex items-center gap-1.5 text-xs font-extrabold">
+        ${AvatarHelper.renderCurrencyIcon('energy', 'w-4 h-4', '⚡')}
+        <span class="text-cyan-300">ENERGY: ${PlayerState.energy} / ${PlayerState.maxEnergy}</span>
+        ${!isFull ? `<span class="text-[10px] text-slate-400">(+${nextSec}s)</span>` : ''}
+      </div>
+
+      <!-- YEN Pill -->
+      <div class="px-3.5 py-1.5 rounded-full bg-slate-950/90 border border-amber-400/60 shadow-[0_0_14px_rgba(250,204,21,0.25)] flex items-center gap-1.5 text-xs font-extrabold">
+        ${AvatarHelper.renderCurrencyIcon('yen', 'w-4 h-4', '💴')}
+        <span class="text-amber-300">YEN: ${PlayerState.yen.toLocaleString()}</span>
+      </div>
+
+      <!-- EXP Pill -->
+      <div class="px-3.5 py-1.5 rounded-full bg-slate-950/90 border border-emerald-400/60 shadow-[0_0_14px_rgba(52,211,153,0.25)] flex items-center gap-1.5 text-xs font-extrabold">
+        ${AvatarHelper.renderCurrencyIcon('exp', 'w-4 h-4', '✨')}
+        <span class="text-emerald-300">EXP: ${PlayerState.exp.toLocaleString()}</span>
+      </div>
+    `;
+  },
+
+  renderTileMascot(unitId, sizeClass = 'w-24 h-24', posClass = 'right-2 bottom-2', delay = '0s') {
+    const unit = DataHelper.getUnit(unitId);
+    if (!unit) return '';
+    return `
+      <div class="absolute ${posClass} pointer-events-none menu-unit-hop" style="animation-delay: ${delay}">
+        ${AvatarHelper.renderImg(unit, 'unit', sizeClass)}
+      </div>
+    `;
+  },
+
+  switchTab(tab, skipStop = false) {
+    if (!skipStop && this.currentTab === 'battle' && tab !== 'battle' && typeof BattleModule !== 'undefined') {
+      BattleModule.stop();
+    }
+
+    this.currentTab = tab;
+
+    const header = document.querySelector('header');
+    const backBtn = document.getElementById('btn-back-menu');
+    const bgLayer = document.getElementById('menu-bg-layer');
+    const mainEl = document.getElementById('app-content');
+
+    if (header) header.classList.toggle('hidden', tab === 'battle');
+    if (backBtn) backBtn.classList.toggle('hidden', tab === 'lobby' || tab === 'battle');
+    if (bgLayer) bgLayer.classList.toggle('hidden', tab === 'battle');
+    if (mainEl) {
+      mainEl.className = tab === 'battle'
+        ? 'flex-1 p-0 overflow-hidden relative z-10'
+        : 'flex-1 p-4 overflow-hidden relative z-10';
+    }
+
+    this.refreshCurrentTab();
+  },
+
+  refreshCurrentTab() {
+    const container = document.getElementById('app-content');
+    if (!container) return;
+
+    const tab = this.currentTab;
+    if (tab === 'lobby') {
+      container.innerHTML = this.renderLobby();
+    } else if (['unit', 'bag', 'skin', 'relic'].includes(tab)) {
+      container.innerHTML = this.renderInventoryHub(tab);
+    } else if (['trait', 'stats_reroll', 'evo', 'machine'].includes(tab)) {
+      container.innerHTML = this.renderUpgradeHub(tab);
+    } else if (tab === 'play') {
+      container.innerHTML = typeof StageModule !== 'undefined' ? StageModule.render() : '';
+    } else if (tab === 'summon') {
+      container.innerHTML = typeof SummonModule !== 'undefined' ? SummonModule.render() : '';
+    } else if (tab === 'shop') {
+      container.innerHTML = typeof ShopModule !== 'undefined' ? ShopModule.render() : '';
+    } else if (tab === 'index') {
+      container.innerHTML = typeof IndexModule !== 'undefined' ? IndexModule.render() : '';
+    } else if (tab === 'battle' && typeof BattleModule !== 'undefined') {
+      container.innerHTML = BattleModule.render();
+      BattleModule.mountCanvas();
     }
   },
 
-  renderEquippedTeamPanel() {
-    let slots = '';
+  renderLobby() {
+    let teamSlotsHTML = '';
     for (let i = 0; i < PlayerState.maxTeamSlots; i++) {
       const uid = PlayerState.deck[i];
       const invItem = PlayerState.inventory.find(x => x.uid === uid);
@@ -1030,95 +862,70 @@ const UI = {
       if (invItem) {
         const unit = DataHelper.getUnit(invItem.unitId);
         const r = DataHelper.getRarity(unit.rarity);
-        slots += `
+        teamSlotsHTML += `
           <div onclick="DeckModule.selectedUid='${uid}'; UI.switchTab('unit')"
-               class="team-slot filled p-2 cursor-pointer hover:brightness-115 transition relative overflow-hidden"
+               class="team-slot filled p-2 cursor-pointer hover:brightness-115"
                style="border-color: ${r.border}">
-            ${AvatarHelper.renderImg(unit, 'unit', 'w-14 h-14 sm:w-16 sm:h-16', invItem.traitId)}
-            <div class="text-[11px] font-extrabold text-white truncate w-full text-center mt-1">${unit.name}</div>
-            <div class="text-[9px] font-bold" style="color: ${r.color}">${DataHelper.formatLevel(invItem)}</div>
+            ${AvatarHelper.renderImg(unit, 'unit', 'w-14 h-14 mb-1', invItem.traitId)}
+            <div class="text-xs font-extrabold text-white truncate w-full text-center">${unit.name}</div>
+            <div class="text-[10px] font-bold truncate" style="color: ${r.color}">${DataHelper.formatLevel(invItem)}</div>
           </div>
         `;
       } else {
-        slots += `
-          <div onclick="UI.switchTab('unit')"
-               class="team-slot p-2 cursor-pointer hover:border-sky-400/70 transition min-h-[96px]">
-            <span class="text-xs font-extrabold text-sky-300/60">+ Slot ${i + 1}</span>
+        teamSlotsHTML += `
+          <div onclick="UI.switchTab('unit')" class="team-slot p-2 cursor-pointer hover:border-sky-400">
+            <span class="text-xs font-extrabold text-sky-300/60">+ Empty Slot</span>
           </div>
         `;
       }
     }
 
     return `
-      <div class="team-panel-glow rounded-2xl p-3.5 shrink-0">
-        <div class="flex items-center justify-between mb-2">
-          <span class="font-game text-xs uppercase tracking-widest text-sky-200 neon-title">
-            Equipped Team (${PlayerState.deck.length}/${PlayerState.maxTeamSlots})
-          </span>
-          <button onclick="UI.switchTab('unit')"
-                  class="text-[11px] font-extrabold text-amber-300 hover:text-white uppercase tracking-wider transition">
-            Manage Team &gt;
-          </button>
-        </div>
-        <div class="grid grid-cols-5 gap-2.5">
-          ${slots}
-        </div>
-      </div>
-    `;
-  },
+      <div class="max-w-6xl mx-auto h-full flex flex-col justify-between gap-4 py-1">
 
-  renderLobby() {
-    return `
-      <div class="max-w-5xl mx-auto h-full flex flex-col justify-between gap-4">
-
-        <!-- TOP 5 NEON MENU TILES -->
+        <!-- 5 MAIN NEON MENU TILES -->
         <div class="flex-1 grid grid-cols-12 gap-4 min-h-0">
 
           <!-- LEFT COLUMN: INVENTORY + SHOP -->
           <div class="col-span-12 md:col-span-4 flex flex-col gap-4 min-h-0">
-            <div onclick="UI.switchTab('inventory')" class="menu-tile tile-unit flex-1 p-5 min-h-[120px]">
-              ${this.renderTileMascot('u_c02', 'w-24 h-24 sm:w-28 sm:h-28', 'right-2 bottom-1', '0s')}
-              <div class="tile-inner flex-col items-start justify-between text-left">
-                <span class="px-2.5 py-0.5 rounded-full bg-indigo-950/60 border border-indigo-300/50 text-[10px] font-extrabold uppercase tracking-wider text-indigo-200">
-                  Units • Bag • Skin • Relic
+            <div onclick="UI.switchTab('unit')" class="menu-tile tile-unit flex-1 p-5">
+              <div class="tile-inner flex-col justify-between">
+                <span class="px-2.5 py-0.5 rounded-full bg-indigo-950/70 border border-indigo-300/50 text-indigo-200 text-[10px] font-extrabold uppercase w-fit">
+                  Units • Bag • Relics
                 </span>
-                <div class="max-w-[66%]">
-                  <div class="font-game text-3xl sm:text-4xl font-bold italic uppercase text-white drop-shadow leading-none">INVENTORY</div>
-                  <div class="text-xs font-bold text-indigo-100/85 mt-1">Manage team, items &amp; relics</div>
+                ${this.renderTileMascot('u_c04', 'w-24 h-24', 'right-1 bottom-1', '0.1s')}
+                <div>
+                  <div class="font-game text-3xl font-bold italic uppercase text-white tracking-wide">INVENTORY</div>
+                  <div class="text-xs font-bold text-indigo-100/80">Manage Team, Relics &amp; Skins</div>
                 </div>
               </div>
             </div>
 
-            <div onclick="UI.switchTab('shop')" class="menu-tile tile-shop flex-1 p-5 min-h-[120px]">
-              ${this.renderTileMascot('u_r04', 'w-24 h-24 sm:w-28 sm:h-28', 'right-2 bottom-1', '0.35s')}
-              <div class="tile-inner flex-col items-start justify-between text-left">
-                <span class="px-2.5 py-0.5 rounded-full bg-emerald-950/60 border border-teal-300/50 text-[10px] font-extrabold uppercase tracking-wider text-teal-200">
-                  YEN Store
+            <div onclick="UI.switchTab('shop')" class="menu-tile tile-shop flex-1 p-5">
+              <div class="tile-inner flex-col justify-between">
+                <span class="px-2.5 py-0.5 rounded-full bg-emerald-950/70 border border-teal-300/50 text-teal-200 text-[10px] font-extrabold uppercase w-fit">
+                  YEN &amp; 12H EXP Shop
                 </span>
-                <div class="max-w-[66%]">
-                  <div class="font-game text-3xl sm:text-4xl font-bold italic uppercase text-white drop-shadow leading-none">SHOP</div>
-                  <div class="text-xs font-bold text-teal-100/85 mt-1">Rerolls, EXP, Energy &amp; Boosters</div>
+                ${this.renderTileMascot('u_c01', 'w-24 h-24', 'right-1 bottom-1', '0.35s')}
+                <div>
+                  <div class="font-game text-3xl font-bold italic uppercase text-white tracking-wide">SHOP</div>
+                  <div class="text-xs font-bold text-teal-100/80">Rerolls, Stars, EXP &amp; Boosters</div>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- CENTER: BIG PLAY TILE -->
+          <!-- CENTER COLUMN: PLAY -->
           <div class="col-span-12 md:col-span-4 flex flex-col min-h-0">
-            <div onclick="StageModule.activeMode=null; UI.switchTab('play')" class="menu-tile tile-play flex-1 p-6 min-h-[180px]">
-              ${this.renderTileMascot('u_c01', 'w-24 h-24 sm:w-28 sm:h-28', 'left-8 top-14 opacity-95', '0.55s')}
-              ${this.renderTileMascot('u_c04', 'w-28 h-28 sm:w-32 sm:h-32', 'right-6 top-12', '0.15s')}
-              <div class="tile-inner flex-col items-start justify-between text-left">
-                <span class="px-3 py-1 rounded-full bg-amber-950/55 border border-yellow-200/70 text-[11px] font-extrabold uppercase tracking-widest text-yellow-100">
-                  Battle Modes
+            <div onclick="StageModule.activeMode=null; UI.switchTab('play')" class="menu-tile tile-play flex-1 p-6">
+              <div class="tile-inner flex-col justify-between">
+                <span class="px-3 py-1 rounded-full bg-amber-950/60 border border-yellow-200/70 text-yellow-100 text-xs font-extrabold uppercase w-fit">
+                  Story • Challenge • Legend
                 </span>
-                <div class="mt-auto">
-                  <div class="font-game text-5xl sm:text-6xl font-bold italic uppercase text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.45)] leading-none">
-                    PLAY
-                  </div>
-                  <div class="text-xs font-extrabold text-amber-950/90 bg-yellow-200/90 inline-block px-2.5 py-0.5 rounded-lg mt-1.5">
-                    Story • Challenge • Legend Stage
-                  </div>
+                ${this.renderTileMascot('u_s02', 'w-36 h-36', 'right-1 bottom-4', '0s')}
+                <div>
+                  <div class="font-game text-5xl font-bold italic uppercase text-white tracking-wider drop-shadow">PLAY</div>
+                  <div class="text-sm font-extrabold text-amber-100 mt-1">Enter Battle &amp; Conquer Stages</div>
                 </div>
               </div>
             </div>
@@ -1126,28 +933,28 @@ const UI = {
 
           <!-- RIGHT COLUMN: UPGRADE + SUMMON -->
           <div class="col-span-12 md:col-span-4 flex flex-col gap-4 min-h-0">
-            <div onclick="UI.switchTab('upgrade')" class="menu-tile tile-upgrade flex-1 p-5 min-h-[120px]">
-              ${this.renderTileMascot('u_m02', 'w-24 h-24 sm:w-28 sm:h-28', 'right-2 bottom-1', '0.25s')}
-              <div class="tile-inner flex-col items-start justify-between text-left">
-                <span class="px-2.5 py-0.5 rounded-full bg-purple-950/60 border border-purple-300/50 text-[10px] font-extrabold uppercase tracking-wider text-purple-200">
-                  Power Up
+            <div onclick="UI.switchTab('trait')" class="menu-tile tile-upgrade flex-1 p-5">
+              <div class="tile-inner flex-col justify-between">
+                <span class="px-2.5 py-0.5 rounded-full bg-purple-950/70 border border-purple-300/50 text-purple-200 text-[10px] font-extrabold uppercase w-fit">
+                  Traits • Stats • Evo • Tech
                 </span>
-                <div class="max-w-[66%]">
-                  <div class="font-game text-3xl sm:text-4xl font-bold italic uppercase text-white drop-shadow leading-none">UPGRADE</div>
-                  <div class="text-xs font-bold text-purple-100/85 mt-1">Traits, Stats, Evo &amp; Machine</div>
+                ${this.renderTileMascot('u_m05', 'w-24 h-24', 'right-1 bottom-1', '0.25s')}
+                <div>
+                  <div class="font-game text-3xl font-bold italic uppercase text-white tracking-wide">UPGRADE</div>
+                  <div class="text-xs font-bold text-purple-100/80">Awaken &amp; Power Up Units</div>
                 </div>
               </div>
             </div>
 
-            <div onclick="UI.switchTab('summon')" class="menu-tile tile-summon flex-1 p-5 min-h-[120px]">
-              ${this.renderTileMascot('u_s01', 'w-24 h-24 sm:w-28 sm:h-28', 'right-2 bottom-1', '0.45s')}
-              <div class="tile-inner flex-col items-start justify-between text-left">
-                <span class="px-2.5 py-0.5 rounded-full bg-sky-950/60 border border-sky-200/60 text-[10px] font-extrabold uppercase tracking-wider text-sky-100">
-                  Hourly Banner
+            <div onclick="UI.switchTab('summon')" class="menu-tile tile-summon flex-1 p-5">
+              <div class="tile-inner flex-col justify-between">
+                <span class="px-2.5 py-0.5 rounded-full bg-sky-950/70 border border-sky-300/50 text-sky-200 text-[10px] font-extrabold uppercase w-fit">
+                  Hourly Rate-Up Banner
                 </span>
-                <div class="max-w-[66%]">
-                  <div class="font-game text-3xl sm:text-4xl font-bold italic uppercase text-white drop-shadow leading-none">SUMMON</div>
-                  <div class="text-xs font-bold text-sky-100/90 mt-1">Recruit Mythical &amp; Secret Units</div>
+                ${this.renderTileMascot('u_s01', 'w-24 h-24', 'right-1 bottom-1', '0.45s')}
+                <div>
+                  <div class="font-game text-3xl font-bold italic uppercase text-white tracking-wide">SUMMON</div>
+                  <div class="text-xs font-bold text-sky-100/80">Recruit Mythical &amp; Secret Cats</div>
                 </div>
               </div>
             </div>
@@ -1155,118 +962,53 @@ const UI = {
 
         </div>
 
-        <!-- BOTTOM EQUIPPED TEAM STRIP -->
-        ${this.renderEquippedTeamPanel()}
+        <!-- BOTTOM EQUIPPED TEAM BAR -->
+        <div class="team-panel-glow rounded-2xl p-3.5 shrink-0">
+          <div class="flex items-center justify-between mb-2">
+            <span class="font-game text-xs uppercase tracking-widest text-sky-300">
+              Equipped Team (${PlayerState.deck.length}/${PlayerState.maxTeamSlots})
+            </span>
+            <button onclick="UI.switchTab('unit')" class="text-xs font-extrabold text-amber-300 hover:text-white transition">
+              Manage Team &gt;
+            </button>
+          </div>
+          <div class="grid grid-cols-5 gap-3">
+            ${teamSlotsHTML}
+          </div>
+        </div>
 
       </div>
     `;
   },
 
-  renderInventorySelectionHub() {
-    const ownedRelics = Array.isArray(PlayerState.relicInventory) ? PlayerState.relicInventory.length : 0;
-    const unlockedBases = Array.isArray(PlayerState.unlockedBases) ? PlayerState.unlockedBases.length : 1;
-
-    return `
-      <div class="max-w-5xl mx-auto h-full flex flex-col gap-5">
-        <div class="shrink-0">
-          <h2 class="font-game text-3xl font-bold uppercase tracking-wider text-white neon-title">Inventory</h2>
-          <p class="text-xs font-bold text-slate-400 mt-0.5">Manage your Units, Bag items, Base Skins, and Relics</p>
-        </div>
-
-        <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-5 min-h-0 pb-2">
-          <!-- 1. UNIT -->
-          <button onclick="UI.switchTab('unit')"
-                  class="relative overflow-hidden rounded-2xl p-6 text-left border-2 border-sky-400 bg-gradient-to-br from-indigo-600/25 via-sky-800/20 to-slate-900 hover:brightness-115 hover:-translate-y-1 transition flex flex-col justify-between shadow-[0_8px_28px_rgba(56,189,248,0.28)]">
-            <div class="flex items-center justify-between relative z-10">
-              <span class="px-3 py-1 rounded-full bg-sky-500/20 border border-sky-400/50 text-sky-200 text-[11px] font-extrabold uppercase">Squad &amp; Level</span>
-              <span class="text-xs font-extrabold text-sky-300">${PlayerState.inventory.length} Units</span>
-            </div>
-            ${this.renderTileMascot('u_r02', 'w-28 h-28', 'right-3 bottom-8', '0s')}
-            <div class="relative z-10 max-w-[70%]">
-              <div class="font-game text-4xl font-bold italic text-white uppercase">UNIT</div>
-              <div class="text-xs font-bold text-sky-100/80 mt-1">Equip your 5-unit team, inspect Potential Ranks &amp; upgrade Levels.</div>
-            </div>
-          </button>
-
-          <!-- 2. BAG -->
-          <button onclick="UI.switchTab('bag')"
-                  class="relative overflow-hidden rounded-2xl p-6 text-left border-2 border-amber-400 bg-gradient-to-br from-amber-600/25 via-orange-800/20 to-slate-900 hover:brightness-115 hover:-translate-y-1 transition flex flex-col justify-between shadow-[0_8px_28px_rgba(245,158,11,0.28)]">
-            <div class="flex items-center justify-between relative z-10">
-              <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-extrabold uppercase">Items &amp; Stars</span>
-              <span class="text-xs font-extrabold text-amber-300">Consumables</span>
-            </div>
-            ${this.renderTileMascot('u_e03', 'w-28 h-28', 'right-3 bottom-8', '0.25s')}
-            <div class="relative z-10 max-w-[70%]">
-              <div class="font-game text-4xl font-bold italic text-white uppercase">BAG</div>
-              <div class="text-xs font-bold text-amber-100/80 mt-1">View Rerolls, Battle Boosters, Energy Refills, Tokens &amp; Challenge Stars.</div>
-            </div>
-          </button>
-
-          <!-- 3. SKIN -->
-          <button onclick="UI.switchTab('skin')"
-                  class="relative overflow-hidden rounded-2xl p-6 text-left border-2 border-cyan-400 bg-gradient-to-br from-cyan-600/25 via-teal-800/20 to-slate-900 hover:brightness-115 hover:-translate-y-1 transition flex flex-col justify-between shadow-[0_8px_28px_rgba(34,211,238,0.28)]">
-            <div class="flex items-center justify-between relative z-10">
-              <span class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[11px] font-extrabold uppercase">Cat Base</span>
-              <span class="text-xs font-extrabold text-cyan-300">${unlockedBases}/4 Unlocked</span>
-            </div>
-            ${this.renderTileMascot('u_l03', 'w-28 h-28', 'right-3 bottom-8', '0.45s')}
-            <div class="relative z-10 max-w-[70%]">
-              <div class="font-game text-4xl font-bold italic text-white uppercase">SKIN</div>
-              <div class="text-xs font-bold text-cyan-100/80 mt-1">Equip unlocked Map Base Skins earned from Story Mode Medals.</div>
-            </div>
-          </button>
-
-          <!-- 4. RELIC -->
-          <button onclick="UI.switchTab('relic')"
-                  class="relative overflow-hidden rounded-2xl p-6 text-left border-2 border-purple-400 bg-gradient-to-br from-purple-600/25 via-fuchsia-800/20 to-slate-900 hover:brightness-115 hover:-translate-y-1 transition flex flex-col justify-between shadow-[0_8px_28px_rgba(168,85,247,0.3)]">
-            <div class="flex items-center justify-between relative z-10">
-              <span class="px-3 py-1 rounded-full bg-purple-500/20 border border-purple-400/50 text-purple-200 text-[11px] font-extrabold uppercase">Legend Drops</span>
-              <span class="text-xs font-extrabold text-purple-300">${ownedRelics} Owned</span>
-            </div>
-            ${this.renderTileMascot('u_m03', 'w-28 h-28', 'right-3 bottom-8', '0.6s')}
-            <div class="relative z-10 max-w-[70%]">
-              <div class="font-game text-4xl font-bold italic text-white uppercase">RELIC</div>
-              <div class="text-xs font-bold text-purple-100/80 mt-1">Equip Common → Astral Relics directly onto your Units for massive buffs.</div>
-            </div>
-          </button>
-        </div>
-      </div>
-    `;
-  },
-
-  renderInventoryHub(activeSub = 'unit') {
+  renderInventoryHub(activeSubTab) {
     const tabs = [
-      { id: 'unit',  label: 'UNIT',  activeCls: 'bg-sky-600 text-white border-sky-300' },
-      { id: 'bag',   label: 'BAG',   activeCls: 'bg-amber-600 text-white border-amber-300' },
-      { id: 'skin',  label: 'SKIN',  activeCls: 'bg-cyan-600 text-white border-cyan-300' },
-      { id: 'relic', label: 'RELIC', activeCls: 'bg-purple-600 text-white border-purple-300' }
+      { id: 'unit',  label: 'Units',      icon: '🐱' },
+      { id: 'bag',   label: 'Bag',        icon: '🎒' },
+      { id: 'relic', label: 'Relics',     icon: '🏺' },
+      { id: 'skin',  label: 'Base Skins', icon: '🏰' }
     ];
 
     let bodyHTML = '';
-    if (activeSub === 'unit')  bodyHTML = typeof DeckModule  !== 'undefined' ? DeckModule.render()  : '';
-    if (activeSub === 'bag')   bodyHTML = typeof BagModule   !== 'undefined' ? BagModule.render()   : '';
-    if (activeSub === 'skin')  bodyHTML = typeof SkinModule  !== 'undefined' ? SkinModule.render()  : '';
-    if (activeSub === 'relic') bodyHTML = typeof RelicModule !== 'undefined' ? RelicModule.render() : '';
+    if (activeSubTab === 'unit' && typeof DeckModule !== 'undefined') bodyHTML = DeckModule.render();
+    else if (activeSubTab === 'bag' && typeof BagModule !== 'undefined') bodyHTML = BagModule.render();
+    else if (activeSubTab === 'relic' && typeof RelicModule !== 'undefined') bodyHTML = RelicModule.render();
+    else if (activeSubTab === 'skin' && typeof SkinModule !== 'undefined') bodyHTML = SkinModule.render();
 
     return `
-      <div class="max-w-6xl mx-auto h-full flex flex-col gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <button onclick="UI.switchTab('inventory')"
-                  class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold uppercase tracking-wider border border-slate-700 transition">
-            &lt; Back to Inventory
-          </button>
-          <div class="flex items-center gap-1.5">
-            ${tabs.map(t => `
-              <button onclick="UI.switchTab('${t.id}')"
-                      class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold uppercase tracking-wider border transition ${
-                        activeSub === t.id
-                          ? t.activeCls
-                          : 'bg-slate-900/85 text-slate-400 hover:text-white border-slate-700'
-                      }">
-                ${t.label}
-              </button>
-            `).join('')}
-          </div>
+      <div class="w-full h-full flex flex-col gap-3 min-h-0">
+        <div class="flex items-center gap-2 shrink-0">
+          ${tabs.map(t => `
+            <button onclick="UI.switchTab('${t.id}')"
+                    class="px-4 py-2 rounded-xl font-game text-xs uppercase tracking-wider font-bold border transition flex items-center gap-1.5 ${
+                      activeSubTab === t.id
+                        ? 'bg-sky-600 text-white border-sky-300 shadow-[0_0_16px_rgba(56,189,248,0.45)]'
+                        : 'bg-slate-900/90 text-slate-400 hover:text-white border-slate-700'
+                    }">
+              <span>${t.icon}</span>
+              <span>${t.label}</span>
+            </button>
+          `).join('')}
         </div>
         <div class="flex-1 min-h-0 overflow-hidden">
           ${bodyHTML}
@@ -1275,161 +1017,39 @@ const UI = {
     `;
   },
 
-  renderUpgradeSelectionHub() {
-    return `
-      <div class="max-w-5xl mx-auto h-full flex flex-col gap-5">
-        <div class="shrink-0">
-          <h2 class="font-game text-3xl font-bold uppercase tracking-wider text-white neon-title">Upgrade Lab</h2>
-          <p class="text-xs font-bold text-slate-400 mt-0.5">Enhance Traits, Potential Stat Ranks, Unit Evolution &amp; Base Machines</p>
-        </div>
-
-        <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-5 min-h-0 pb-2">
-          <!-- 1. TRAIT REROLL -->
-          <button onclick="UI.switchTab('trait')"
-                  class="relative overflow-hidden rounded-2xl p-6 text-left border-2 border-fuchsia-400 bg-gradient-to-br from-fuchsia-600/25 via-purple-800/20 to-slate-900 hover:brightness-115 hover:-translate-y-1 transition flex flex-col justify-between shadow-[0_8px_28px_rgba(217,70,239,0.28)]">
-            <div class="flex items-center justify-between relative z-10">
-              <span class="px-3 py-1 rounded-full bg-fuchsia-500/20 border border-fuchsia-400/50 text-fuchsia-200 text-[11px] font-extrabold uppercase">Passives</span>
-              <span class="text-xs font-extrabold text-fuchsia-300">Owned: ${(PlayerState.traitRerolls || 0).toLocaleString()}</span>
-            </div>
-            ${this.renderTileMascot('u_s01', 'w-28 h-28', 'right-3 bottom-8', '0s')}
-            <div class="relative z-10 max-w-[70%]">
-              <div class="font-game text-4xl font-bold italic text-white uppercase">TRAIT REROLL</div>
-              <div class="text-xs font-bold text-fuchsia-100/80 mt-1">Roll powerful Traits from Rare up to Secret Monarch with cosmetic auras.</div>
-            </div>
-          </button>
-
-          <!-- 2. STATS REROLL -->
-          <button onclick="UI.switchTab('stats_reroll')"
-                  class="relative overflow-hidden rounded-2xl p-6 text-left border-2 border-cyan-400 bg-gradient-to-br from-cyan-600/25 via-sky-800/20 to-slate-900 hover:brightness-115 hover:-translate-y-1 transition flex flex-col justify-between shadow-[0_8px_28px_rgba(34,211,238,0.28)]">
-            <div class="flex items-center justify-between relative z-10">
-              <span class="px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 text-[11px] font-extrabold uppercase">Potential D → Z+</span>
-              <span class="text-xs font-extrabold text-cyan-300">Owned: ${(PlayerState.statRerolls || 0).toLocaleString()}</span>
-            </div>
-            ${this.renderTileMascot('u_m01', 'w-28 h-28', 'right-3 bottom-8', '0.25s')}
-            <div class="relative z-10 max-w-[70%]">
-              <div class="font-game text-4xl font-bold italic text-white uppercase">STATS REROLL</div>
-              <div class="text-xs font-bold text-cyan-100/80 mt-1">Reroll HP / ATK / Range Potential Ranks or Swap Stats between 2 units.</div>
-            </div>
-          </button>
-
-          <!-- 3. EVOLUTION -->
-          <button onclick="UI.switchTab('evo')"
-                  class="relative overflow-hidden rounded-2xl p-6 text-left border-2 border-amber-400 bg-gradient-to-br from-amber-600/25 via-orange-800/20 to-slate-900 hover:brightness-115 hover:-translate-y-1 transition flex flex-col justify-between shadow-[0_8px_28px_rgba(251,191,36,0.3)]">
-            <div class="flex items-center justify-between relative z-10">
-              <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-200 text-[11px] font-extrabold uppercase">Awakening</span>
-              <span class="text-xs font-extrabold text-amber-300">Craft &amp; Evolve</span>
-            </div>
-            ${this.renderTileMascot('u_m05', 'w-28 h-28', 'right-3 bottom-8', '0.45s')}
-            <div class="relative z-10 max-w-[70%]">
-              <div class="font-game text-4xl font-bold italic text-white uppercase">EVOLUTION</div>
-              <div class="text-xs font-bold text-amber-100/80 mt-1">Craft Awakening Cores from Challenge Stars &amp; evolve units into Mythical forms.</div>
-            </div>
-          </button>
-
-          <!-- 4. MACHINE -->
-          <button onclick="UI.switchTab('machine')"
-                  class="relative overflow-hidden rounded-2xl p-6 text-left border-2 border-emerald-400 bg-gradient-to-br from-emerald-600/25 via-teal-800/20 to-slate-900 hover:brightness-115 hover:-translate-y-1 transition flex flex-col justify-between shadow-[0_8px_28px_rgba(16,185,129,0.28)]">
-            <div class="flex items-center justify-between relative z-10">
-              <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 text-[11px] font-extrabold uppercase">Base Tech</span>
-              <span class="text-xs font-extrabold text-emerald-300">EXP Upgrades</span>
-            </div>
-            ${this.renderTileMascot('u_m04', 'w-28 h-28', 'right-3 bottom-8', '0.6s')}
-            <div class="relative z-10 max-w-[70%]">
-              <div class="font-game text-4xl font-bold italic text-white uppercase">MACHINE</div>
-              <div class="text-xs font-bold text-emerald-100/80 mt-1">Upgrade Cat Base Health, Wallet Machine Income/Cap, and Max Energy Core.</div>
-            </div>
-          </button>
-        </div>
-      </div>
-    `;
-  },
-
-  renderUpgradeHub(activeSub = 'trait') {
-    const labels = {
-      trait: 'TRAIT REROLL',
-      stats_reroll: 'STATS REROLL',
-      evo: 'EVOLUTION',
-      machine: 'MACHINE UPGRADES'
-    };
+  renderUpgradeHub(activeSubTab) {
+    const tabs = [
+      { id: 'trait',        label: 'Trait Reroll', icon: '🎲' },
+      { id: 'stats_reroll', label: 'Stats Reroll', icon: '📊' },
+      { id: 'evo',          label: 'Evolution',    icon: '⚡' },
+      { id: 'machine',      label: 'Machine',      icon: '⚙️' }
+    ];
 
     let bodyHTML = '';
-    if (activeSub === 'trait')        bodyHTML = typeof TraitModule       !== 'undefined' ? TraitModule.render()       : '';
-    if (activeSub === 'stats_reroll') bodyHTML = typeof StatsRerollModule !== 'undefined' ? StatsRerollModule.render() : '';
-    if (activeSub === 'evo')          bodyHTML = typeof EvoModule         !== 'undefined' ? EvoModule.render()         : '';
-    if (activeSub === 'machine')      bodyHTML = typeof MachineModule     !== 'undefined' ? MachineModule.render()     : '';
+    if (activeSubTab === 'trait' && typeof TraitModule !== 'undefined') bodyHTML = TraitModule.render();
+    else if (activeSubTab === 'stats_reroll' && typeof StatsRerollModule !== 'undefined') bodyHTML = StatsRerollModule.render();
+    else if (activeSubTab === 'evo' && typeof EvoModule !== 'undefined') bodyHTML = EvoModule.render();
+    else if (activeSubTab === 'machine' && typeof MachineModule !== 'undefined') bodyHTML = MachineModule.render();
 
     return `
-      <div class="max-w-6xl mx-auto h-full flex flex-col gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <button onclick="UI.switchTab('upgrade')"
-                  class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold uppercase tracking-wider border border-slate-700 transition">
-            &lt; Back to Upgrade
-          </button>
-          <span class="font-game text-sm uppercase tracking-wider text-fuchsia-300">
-            ${labels[activeSub] || 'UPGRADE'}
-          </span>
+      <div class="w-full h-full flex flex-col gap-3 min-h-0">
+        <div class="flex items-center gap-2 shrink-0">
+          ${tabs.map(t => `
+            <button onclick="UI.switchTab('${t.id}')"
+                    class="px-4 py-2 rounded-xl font-game text-xs uppercase tracking-wider font-bold border transition flex items-center gap-1.5 ${
+                      activeSubTab === t.id
+                        ? 'bg-fuchsia-600 text-white border-fuchsia-300 shadow-[0_0_16px_rgba(217,70,239,0.45)]'
+                        : 'bg-slate-900/90 text-slate-400 hover:text-white border-slate-700'
+                    }">
+              <span>${t.icon}</span>
+              <span>${t.label}</span>
+            </button>
+          `).join('')}
         </div>
         <div class="flex-1 min-h-0 overflow-hidden">
           ${bodyHTML}
         </div>
       </div>
     `;
-  },
-
-  switchTab(tab, force = false) {
-    if (!force && this.currentTab === tab && tab !== 'lobby') return;
-
-    if (this.currentTab === 'battle' && tab !== 'battle' && typeof BattleModule !== 'undefined') {
-      BattleModule.stop();
-    }
-
-    this.currentTab = tab;
-    this.initMenuBg();
-    this.renderHUD();
-
-    const isBattle = tab === 'battle';
-    const headerEl = document.querySelector('header');
-    const mainEl = document.getElementById('app-content');
-    const backBtn = document.getElementById('btn-back-menu');
-    const bgLayer = document.getElementById('menu-bg-layer');
-
-    if (headerEl) headerEl.classList.toggle('hidden', isBattle);
-    if (backBtn) backBtn.classList.toggle('hidden', tab === 'lobby' || isBattle);
-    if (bgLayer && this.menuBgReady) bgLayer.classList.toggle('hidden', isBattle);
-
-    if (mainEl) {
-      mainEl.className = isBattle
-        ? 'flex-1 p-0 overflow-hidden relative z-10'
-        : 'flex-1 p-5 overflow-hidden relative z-10';
-    }
-
-    if (!mainEl) return;
-
-    if (tab === 'lobby') {
-      mainEl.innerHTML = this.renderLobby();
-    } else if (tab === 'inventory') {
-      mainEl.innerHTML = this.renderInventorySelectionHub();
-    } else if (['unit', 'bag', 'skin', 'relic'].includes(tab)) {
-      mainEl.innerHTML = this.renderInventoryHub(tab);
-    } else if (tab === 'upgrade') {
-      mainEl.innerHTML = this.renderUpgradeSelectionHub();
-    } else if (['trait', 'stats_reroll', 'evo', 'machine'].includes(tab)) {
-      mainEl.innerHTML = this.renderUpgradeHub(tab);
-    } else if (tab === 'play') {
-      mainEl.innerHTML = typeof StageModule !== 'undefined' ? StageModule.render() : '';
-    } else if (tab === 'summon') {
-      mainEl.innerHTML = typeof SummonModule !== 'undefined' ? SummonModule.render() : '';
-    } else if (tab === 'shop') {
-      mainEl.innerHTML = typeof ShopModule !== 'undefined' ? ShopModule.render() : '';
-    } else if (tab === 'index') {
-      mainEl.innerHTML = typeof IndexModule !== 'undefined' ? IndexModule.render() : '';
-    } else if (tab === 'battle') {
-      mainEl.innerHTML = typeof BattleModule !== 'undefined' ? BattleModule.render() : '';
-      if (typeof BattleModule !== 'undefined') BattleModule.mountCanvas();
-    }
-  },
-
-  refreshCurrentTab() {
-    this.switchTab(this.currentTab || 'lobby', true);
   }
 };

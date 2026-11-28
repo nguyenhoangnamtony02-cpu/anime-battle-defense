@@ -12,7 +12,7 @@ const EvoModule = {
   cinematic: null, // { phase: 'orbit' | 'flash' | 'reveal', beforeUnit, afterUnit, traitId, evoItem, starIds, oldRanks, newRanks, locked }
   cinematicTimers: [],
 
-  // Craftable Evo Items (currently only Gaku -> Gaku SSJ2)
+  // Craftable Evo Items
   EVO_ITEMS: [
     {
       id: 'evo_gaku_ssj2',
@@ -23,6 +23,17 @@ const EvoModule = {
       craftCost: {
         yen: 3500,
         stars: { star_gold: 4, star_blue: 4, star_rainbow: 2 }
+      }
+    },
+    {
+      id: 'evo_enal_god',
+      name: 'Thunder God Drum Core',
+      rarity: 'Secret',
+      icon: '🥁',
+      desc: '200-Million-Volt Amaru Raijin relic required to evolve Mythical Enal into Secret Enal Thunder God.',
+      craftCost: {
+        yen: 12000,
+        stars: { star_gold: 6, star_purple: 6, star_rainbow: 5 }
       }
     }
   ],
@@ -98,6 +109,16 @@ const EvoModule = {
         yen: 5000,
         exp: 10000,
         stars: { star_gold: 3, star_blue: 3 }
+      };
+    }
+
+    if (unit.id === 'u_m03') {
+      return {
+        evoItemId: 'evo_enal_god',
+        evoItemQty: 1,
+        yen: 25000,
+        exp: 50000,
+        stars: { star_gold: 5, star_purple: 5, star_rainbow: 4 }
       };
     }
 

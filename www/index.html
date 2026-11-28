@@ -538,8 +538,8 @@
       <!-- Modules render here -->
     </main>
 
-    <!-- TITLE / LOADING SPLASH SCREEN OVERLAY -->
-    <div id="title-screen-overlay" class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-between overflow-hidden"></div>
+    <!-- TITLE / LOADING SPLASH SCREEN OVERLAY (Starts hidden until TitleScreen renders) -->
+    <div id="title-screen-overlay" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-between overflow-hidden"></div>
 
     <!-- SETTINGS & SAVE IMPORT/EXPORT MODAL -->
     <div id="settings-modal-root"></div>
@@ -548,6 +548,18 @@
     <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col items-end gap-2 pointer-events-none max-w-xs w-full"></div>
 
   </div>
+
+  <!-- ON-SCREEN SCRIPT ERROR DIAGNOSTIC BANNER -->
+  <div id="debug-error-box" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[200] max-w-xl w-[92%] bg-rose-950/95 border-2 border-rose-400 rounded-2xl p-4 text-xs font-mono text-rose-100 shadow-2xl"></div>
+  <script>
+    window.addEventListener('error', function (e) {
+      const box = document.getElementById('debug-error-box');
+      if (!box) return;
+      box.classList.remove('hidden');
+      const file = e.filename ? e.filename.split('/').pop() : 'unknown';
+      box.innerHTML += `<div class="mb-1">❌ <b>${file}</b> (dòng ${e.lineno}): ${e.message}</div>`;
+    });
+  </script>
 
   <!-- PORTRAIT ROTATE HINT (Only shown when holding phone vertically) -->
   <div id="portrait-rotate-hint" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] px-4 py-2 rounded-full bg-slate-950/90 border border-sky-400/70 text-sky-200 text-xs font-extrabold tracking-wide shadow-xl whitespace-nowrap pointer-events-none">
@@ -638,6 +650,41 @@
   <script src="battle.js"></script>
   <script src="ui.js"></script>
   <script src="main.js"></script>
+
+  <!-- AUTO MODULE HEALTH CHECK (Báo đích danh file JS nào bị lỗi nếu có) -->
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      const checks = [
+        ['data.js', typeof DataHelper !== 'undefined'],
+        ['deck.js', typeof DeckModule !== 'undefined'],
+        ['bag.js', typeof BagModule !== 'undefined'],
+        ['skin.js', typeof SkinModule !== 'undefined'],
+        ['relic.js', typeof RelicModule !== 'undefined'],
+        ['trait.js', typeof TraitModule !== 'undefined'],
+        ['stats_reroll.js', typeof StatsRerollModule !== 'undefined'],
+        ['evo.js', typeof EvoModule !== 'undefined'],
+        ['machine.js', typeof MachineModule !== 'undefined'],
+        ['story.js', typeof StoryModule !== 'undefined'],
+        ['challenge.js', typeof ChallengeModule !== 'undefined'],
+        ['legend_stage.js', typeof LegendStageModule !== 'undefined'],
+        ['stage.js', typeof StageModule !== 'undefined'],
+        ['summon.js', typeof SummonModule !== 'undefined'],
+        ['shop.js', typeof ShopModule !== 'undefined'],
+        ['game_index.js', typeof IndexModule !== 'undefined'],
+        ['battle.js', typeof BattleModule !== 'undefined'],
+        ['ui.js', typeof UI !== 'undefined'],
+        ['main.js', typeof App !== 'undefined']
+      ];
+      const broken = checks.filter(c => !c[1]).map(c => c[0]);
+      if (broken.length > 0) {
+        const box = document.getElementById('debug-error-box');
+        if (box) {
+          box.classList.remove('hidden');
+          box.innerHTML += `<div class="mb-1">⚠️ <b>Các file JS chưa load được (kiểm tra dòng 1 có chữ \`\`\`javascript không):</b> ${broken.join(', ')}</div>`;
+        }
+      }
+    });
+  </script>
 
 </body>
 </html>

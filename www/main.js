@@ -1,72 +1,70 @@
-// ... existing code ...
-const PlayerState = {
-  yen: 100,
-  exp: 1000,
-  tokens: 0,
-  traitRerolls: 0,
-  statRerolls: 0,
-  skippedTraits: [],
-  skippedStatRanks: [],
-  energy: 50,
-  maxEnergy: 50,
-  lastEnergyTick: Date.now(),
-  equippedBase: 'free_base',
-  unlockedBases: ['free_base'],
-  relics: {},
-  relicInventory: [],
-  legendPity: { m1: 0, m2: 0, m3: 0 },
-  machineUpgrades: { baseHp: 1, wallet: 1, energy: 1 },
-  stars: {
-    star_green: 0,
-    star_blue: 0,
-    star_red: 0,
-    star_purple: 0,
-    star_gold: 0,
-    star_rainbow: 0
-  },
-  evoItems: {},
-  challengeProgress: { c30m: -1, c24h: -1, c7d: -1 },
-  battleItems: {
-    gold_hunter: 0,
-    max_lv: 0,
-    speed_3x: 0,
-    energy_refill: 0
-  },
-  claimedUserRanks: [],
-  maxTeamSlots: 5,
-  deck: ['u_gaku_start'],
-  inventory: [
-    {
-      uid: 'u_gaku_start',
-      unitId: 'u_c04',
-      level: 1,
-      plusLv: 0,
-      traitId: 't_none',
-      isEvo: false,
-      statRanks: { hp: 'C', atk: 'C', range: 'C' }
+/* File: main.js
+   Application Entry Point: Resets old test save once, loads player save & enables Auto-Save */
+
+const App = {
+  RESET_MARKER_KEY: 'tbd_newbie_reset_v1',
+
+  init() {
+    console.log('[THE BATTLE DEFENSE] Initializing modules...');
+
+    const modules = [
+      typeof DeckModule !== 'undefined' ? DeckModule : null,
+      typeof TraitModule !== 'undefined' ? TraitModule : null,
+      typeof StatsRerollModule !== 'undefined' ? StatsRerollModule : null,
+      typeof EvoModule !== 'undefined' ? EvoModule : null,
+      typeof StoryModule !== 'undefined' ? StoryModule : null,
+      typeof ChallengeModule !== 'undefined' ? ChallengeModule : null,
+      typeof LegendStageModule !== 'undefined' ? LegendStageModule : null,
+      typeof StageModule !== 'undefined' ? StageModule : null,
+      typeof SummonModule !== 'undefined' ? SummonModule : null,
+      typeof ShopModule !== 'undefined' ? ShopModule : null,
+      typeof IndexModule !== 'undefined' ? IndexModule : null,
+      typeof BattleModule !== 'undefined' ? BattleModule : null
+    ];
+
+    try {
+      // One-time wipe of old test saves so every device starts fresh as Newbie
+      try {
+        if (localStorage.getItem(this.RESET_MARKER_KEY) !== 'done') {
+          localStorage.removeItem('animebattle_save_v1');
+          localStorage.removeItem('animebattle_save_v2');
+          localStorage.setItem(this.RESET_MARKER_KEY, 'done');
+        }
+      } catch (e) {}
+
+      // Load saved player progress (if any) before initializing UI/Modules
+      if (typeof SaveManager !== 'undefined' && typeof SaveManager.loadFromStorage === 'function') {
+        SaveManager.loadFromStorage();
+      }
+
+      if (typeof DataHelper !== 'undefined' && typeof DataHelper.syncEnergy === 'function') {
+        DataHelper.syncEnergy();
+      }
+      modules.forEach(mod => {
+        if (mod && typeof mod.init === 'function') {
+          mod.init();
+        }
+      });
+      if (typeof UI !== 'undefined' && typeof UI.init === 'function') {
+        UI.init();
+      }
+
+      // Enable Auto-Save for normal progression
+      if (typeof SaveManager !== 'undefined' && typeof SaveManager.enableAutoSave === 'function') {
+        SaveManager.saveToStorage();
+        SaveManager.enableAutoSave();
+      }
+    } catch (err) {
+      console.error('[THE BATTLE DEFENSE] Init Error:', err);
+      const box = document.getElementById('debug-error-box');
+      if (box) {
+        box.classList.remove('hidden');
+        box.innerHTML += `<div class="mb-1">❌ <b>App.init Error:</b> ${err.message}</div>`;
+      }
     }
-  ],
-  storyProgress: {
-    clearedStages: [],
-    medals: {},
-    fullGoldMaps: []
-  },
-  pity: {
-    legend: 0,
-    mythic: 0,
-    secret: 0
-  },
-  battleSettings: {
-    speed2x: false,
-    speed3x: false,
-    richCat: false,
-    goldHunter: false,
-    locked: false
-  },
-  indexData: {
-    discoveredEnemies: [],
-    discoveredBosses: [],
-    claimedRewards: []
   }
 };
-// ... existing code ...
+
+window.addEventListener('DOMContentLoaded', () => {
+  App.init();
+});

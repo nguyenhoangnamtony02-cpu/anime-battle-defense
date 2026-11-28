@@ -57,6 +57,7 @@ const BattleModule = {
   // Dedicated 3x3 VFX configs for Mythical, Secret units & all 9 Bosses (assets/vfx/vfx_{id}.png/.webp/.jpg)
   VFX_CONFIG: {
     u_s01: { mode: 'sky_drop',     color: '#c084fc', accent: '#f97316', size: 245, duration: 0.95, shake: 11 },
+    u_s02: { mode: 'sky_strike',   color: '#facc15', accent: '#38bdf8', size: 295, duration: 0.88, shake: 12 },
     u_m01: { mode: 'beam',         color: '#e879f9', accent: '#fdf4ff', size: 165, duration: 0.70, shake: 6  },
     u_m02: { mode: 'ground_erupt', color: '#ef4444', accent: '#09090b', size: 230, duration: 0.80, shake: 7  },
     u_m03: { mode: 'sky_strike',   color: '#38bdf8', accent: '#fef08a', size: 250, duration: 0.76, shake: 8  },
@@ -96,6 +97,7 @@ const BattleModule = {
 
   UNIT_EFFECTS: {
     u_s01: [{ type: 'burn', chance: 0.85, duration: 3.5, dpsRatio: 0.25 }, { type: 'knockback', chance: 0.75, force: 340 }],
+    u_s02: [{ type: 'stun', chance: 0.85, duration: 1.8 }, { type: 'burn', chance: 0.80, duration: 3.5, dpsRatio: 0.24 }, { type: 'knockback', chance: 0.70, force: 320 }],
     u_m01: [{ type: 'bleed', chance: 0.75, duration: 3.2, dpsRatio: 0.24 }, { type: 'slow', chance: 0.55, duration: 2.8 }],
     u_m02: [{ type: 'burn', chance: 0.90, duration: 4.0, dpsRatio: 0.28 }, { type: 'slow', chance: 0.60, duration: 3.0 }],
     u_m03: [{ type: 'stun', chance: 0.70, duration: 1.4 }, { type: 'slow', chance: 0.65, duration: 2.8 }],
@@ -1655,6 +1657,7 @@ const BattleModule = {
 
     const custom = {
       u_s01: { primary: '#a855f7', secondary: '#fb923c', core: '#fef08a', ring: '#e879f9', bolts: true,  isSecret: true  },
+      u_s02: { primary: '#facc15', secondary: '#38bdf8', core: '#ffffff', ring: '#fde047', bolts: true,  isSecret: true  },
       u_m01: { primary: '#d946ef', secondary: '#a855f7', core: '#fdf4ff', ring: '#f0abfc', bolts: false, isSecret: false },
       u_m02: { primary: '#dc2626', secondary: '#18181b', core: '#fca5a5', ring: '#ef4444', bolts: false, isSecret: false },
       u_m03: { primary: '#38bdf8', secondary: '#facc15', core: '#ffffff', ring: '#7dd3fc', bolts: true,  isSecret: false },
@@ -2581,6 +2584,17 @@ const BattleModule = {
                   class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-game text-xs uppercase font-bold border border-slate-600">
             ${isChallenge ? 'Back to Challenge' : isLegend ? 'Back to Legend' : 'Stage Select'}
           </button>
+          ${!isWin ? `
+            <button onclick="BattleModule.reviveBattle()"
+                    ${PlayerState.yen < 50 ? 'disabled' : ''}
+                    class="px-5 py-2.5 rounded-xl font-game text-xs uppercase font-bold border transition ${
+                      PlayerState.yen >= 50
+                        ? 'bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 text-white border-emerald-300 shadow-[0_0_18px_rgba(16,185,129,0.55)]'
+                        : 'bg-slate-900/90 text-slate-500 border-slate-700 cursor-not-allowed'
+                    }">
+              ⚡ REVIVE NOW (50 YEN)
+            </button>
+          ` : ''}
           ${canReplay ? `
             <button onclick="BattleModule.retryStage()"
                     class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-game text-xs uppercase font-bold border border-sky-300">
@@ -2597,6 +2611,56 @@ const BattleModule = {
       </div>
     `;
     el.classList.remove('hidden');
+  },
+
+  reviveBattle() {
+    if (this.resultState !== 'defeat') return;
+    if (PlayerState.yen < 50) {
+      UI.showToast('Not enough YEN! Need 50 YEN to revive.', 'error');
+      return;
+    }
+
+    PlayerState.yen -= 50;
+    UI.renderHUD();
+
+    // Restore Cat Base HP to 100% and clear defeat state
+    this.catBaseHp = this.catBaseMaxHp;
+    this.resultState = null;
+    this.baseExplosion = null;
+    this.paused = false;
+
+    // Upgrade Wallet immediately to MAX Level and fill YEN to full cap
+    this.walletLv = this.MAX_WALLET_LV;
+    this.battleYen = this.getWalletCap(this.MAX_WALLET_LV);
+
+    // Knock all surviving enemies & bosses back to the Enemy Base while keeping their remaining HP
+    this.enemies.forEach((e, idx) => {
+      if (e.hp <= 0) return;
+      e.x = this.ENEMY_BASE_X - 56 - Math.min(idx * 18, 120);
+      e.kbVel = 0;
+      e.kbAir = 0;
+      e.kbAirVel = 0;
+      e.animState = 'run';
+      e.atkAnimTimer = 0;
+      e.atkTimer = 0.6;
+    });
+
+    // Clear active explosion debris & smoke
+    this.smokePuffs = [];
+    this.debris = [];
+    this.shockwaves = [];
+    this.vfxEffects = [];
+
+    const overlay = document.getElementById('battle-result-overlay');
+    if (overlay) {
+      overlay.classList.add('hidden');
+      overlay.innerHTML = '';
+    }
+
+    this.triggerShake(12, 0.35);
+    this.spawnBattleCatsSmoke(this.CAT_BASE_X + 30, this.GROUND_Y - 100, 2.2, '#34d399');
+    this.addFloat(this.CAT_BASE_X + 40, this.GROUND_Y - 145, 'REVIVED • MAX WALLET!', '#34d399');
+    this.syncControlsDOM();
   },
 
   exitToStory() {

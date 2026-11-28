@@ -1,6 +1,6 @@
 /* File: data.js
    Complete Database + Zero-Flash Auto PNG/3x3 Sheet Asset Loader
-   Includes Unit Stat Ranks (D -> Z+), Stats Rerolls & Machine Upgrades. */
+   Includes Unit Stat Ranks (D -> Z+), Stats Rerolls, Machine Upgrades & Battle Boosters. */
 
 // 1. RARITY CONFIGURATION
 const RARITY_CONFIG = {
@@ -30,13 +30,13 @@ const RARITY_TOKEN_REWARD = {
 const STAR_LIST = [
   { id: 'star_green',   name: 'Green Star',   rarity: 'Common',   color: '#4ade80' },
   { id: 'star_blue',    name: 'Blue Star',    rarity: 'Rare',     color: '#38bdf8' },
-  { id: 'star_red',     name: 'Red Star',     rarity: 'Epic',     color: '#f87171' },
+  { id: 'star_red',    name: 'Red Star',     rarity: 'Epic',     color: '#f87171' },
   { id: 'star_purple',  name: 'Purple Star',  rarity: 'Legend',   color: '#c084fc' },
   { id: 'star_gold',    name: 'Gold Star',    rarity: 'Mythical', color: '#facc15' },
   { id: 'star_rainbow', name: 'Rainbow Star', rarity: 'Secret',   color: '#f472b6' }
 ];
 
-// 1A-2. RELIC RARITY ROLL TABLE & RELIC LIST (1% Drop / 30 Pity from Legend Stage)
+// 1A-2. RELIC RARITY ROLL TABLE & RELIC LIST
 const RELIC_RARITY_TABLE = [
   { rarity: 'Common',   rate: 38.0,  mult: 0.50 },
   { rarity: 'Rare',     rate: 28.0,  mult: 0.75 },
@@ -96,7 +96,7 @@ const RELIC_LIST = [
   }
 ];
 
-// 1A-3. BASE SKIN LIST (Shared by Skin Inventory & Index)
+// 1A-3. BASE SKIN LIST
 const BASE_LIST = [
   {
     id: 'free_base',
@@ -136,7 +136,7 @@ const BASE_LIST = [
   }
 ];
 
-// 1B. STAT RANK CONFIGURATION (Potential Grades for HP / ATK / Range)
+// 1B. STAT RANK CONFIGURATION
 const STAT_RANK_LIST = [
   { rank: 'D',   mult: 0.95, rate: 15.0, color: '#94a3b8', bg: 'rgba(148, 163, 184, 0.16)', label: '-5%' },
   { rank: 'C',   mult: 1.00, rate: 28.0, color: '#cbd5e1', bg: 'rgba(203, 213, 225, 0.16)', label: '+0%' },
@@ -149,9 +149,9 @@ const STAT_RANK_LIST = [
   { rank: 'Z+',  mult: 1.40, rate: 0.3,  color: '#ef4444', bg: 'rgba(239, 68, 68, 0.26)',   label: '+40%' }
 ];
 
-// 2. UNIT LIST (45 Units — Spawn Cooldown scaled by rarity)
+// 2. UNIT LIST (47 Units including Enal Thunder God u_s02)
 const UNIT_LIST = [
-  // --- COMMON (3.5s - 4.5s) ---
+  // --- COMMON ---
   { id: 'u_c01', name: 'Laffy',           rarity: 'Common',   hp: 320,   atk: 45,    range: 70,  cost: 100,  cooldown: 3.8,  speed: 12, type: 'Single', canEvo: false, img: '' },
   { id: 'u_c02', name: 'Naroto',          rarity: 'Common',   hp: 290,   atk: 52,    range: 60,  cost: 110,  cooldown: 3.6,  speed: 15, type: 'Single', canEvo: false, img: '' },
   { id: 'u_c03', name: 'Ichiko',          rarity: 'Common',   hp: 340,   atk: 58,    range: 75,  cost: 130,  cooldown: 4.2,  speed: 13, type: 'AoE',    canEvo: false, img: '' },
@@ -163,7 +163,7 @@ const UNIT_LIST = [
   { id: 'u_c09', name: 'Song Jin-Wu',     rarity: 'Common',   hp: 260,   atk: 48,    range: 60,  cost: 90,   cooldown: 3.5,  speed: 16, type: 'Single', canEvo: false, img: '' },
   { id: 'u_c10', name: 'Gan',             rarity: 'Common',   hp: 300,   atk: 55,    range: 65,  cost: 115,  cooldown: 3.8,  speed: 15, type: 'Single', canEvo: false, img: '' },
 
-  // --- RARE (6.0s - 7.5s) ---
+  // --- RARE ---
   { id: 'u_r01', name: 'Klain',           rarity: 'Rare',     hp: 680,   atk: 120,   range: 75,  cost: 220,  cooldown: 6.4,  speed: 13, type: 'Single', canEvo: false, img: '' },
   { id: 'u_r02', name: 'Rozo',            rarity: 'Rare',     hp: 820,   atk: 150,   range: 85,  cost: 260,  cooldown: 7.0,  speed: 12, type: 'AoE',    canEvo: false, img: '' },
   { id: 'u_r03', name: 'Sazuke',          rarity: 'Rare',     hp: 720,   atk: 165,   range: 110, cost: 270,  cooldown: 6.8,  speed: 16, type: 'Single', canEvo: false, img: '' },
@@ -178,7 +178,7 @@ const UNIT_LIST = [
   { id: 'u_r12', name: 'Eran',            rarity: 'Rare',     hp: 740,   atk: 148,   range: 95,  cost: 250,  cooldown: 6.6,  speed: 17, type: 'Single', canEvo: false, img: '' },
   { id: 'u_r13', name: 'Nishoki Nishio',  rarity: 'Rare',     hp: 780,   atk: 135,   range: 70,  cost: 230,  cooldown: 6.3,  speed: 16, type: 'Single', canEvo: false, img: '' },
 
-  // --- EPIC (10.0s - 12.0s) ---
+  // --- EPIC ---
   { id: 'u_e01', name: 'Pikollo',         rarity: 'Epic',     hp: 2350,  atk: 460,   range: 180, cost: 450,  cooldown: 11.5, speed: 13, type: 'AoE',    canEvo: false, img: '' },
   { id: 'u_e02', name: 'Kakoshi',         rarity: 'Epic',     hp: 2050,  atk: 510,   range: 150, cost: 470,  cooldown: 11.0, speed: 17, type: 'Single', canEvo: false, img: '' },
   { id: 'u_e03', name: 'Aze',             rarity: 'Epic',     hp: 2200,  atk: 545,   range: 165, cost: 490,  cooldown: 11.6, speed: 15, type: 'AoE',    canEvo: false, img: '' },
@@ -191,7 +191,7 @@ const UNIT_LIST = [
   { id: 'u_e10', name: 'Rukio',           rarity: 'Epic',     hp: 2100,  atk: 485,   range: 175, cost: 460,  cooldown: 12.0, speed: 14, type: 'AoE',    canEvo: false, img: '' },
   { id: 'u_e11', name: 'Nanomi',          rarity: 'Epic',     hp: 2500,  atk: 560,   range: 80,  cost: 480,  cooldown: 11.4, speed: 14, type: 'Single', canEvo: false, img: '' },
 
-  // --- LEGEND (16.0s - 19.0s) ---
+  // --- LEGEND ---
   { id: 'u_l01', name: 'Rok Lee',         rarity: 'Legend',   hp: 5200,  atk: 1350,  range: 70,  cost: 720,  cooldown: 16.5, speed: 24, type: 'Single', canEvo: false, img: '' },
   { id: 'u_l02', name: 'Deo',             rarity: 'Legend',   hp: 5800,  atk: 1520,  range: 120, cost: 800,  cooldown: 19.0, speed: 16, type: 'AoE',    canEvo: false, img: '' },
   { id: 'u_l03', name: 'Crokodile',       rarity: 'Legend',   hp: 5500,  atk: 1420,  range: 190, cost: 760,  cooldown: 18.0, speed: 13, type: 'AoE',    canEvo: false, img: '' },
@@ -199,18 +199,19 @@ const UNIT_LIST = [
   { id: 'u_l05', name: 'Lavi',            rarity: 'Legend',   hp: 4950,  atk: 1640,  range: 95,  cost: 750,  cooldown: 16.0, speed: 26, type: 'AoE',    canEvo: false, img: '' },
   { id: 'u_l06', name: 'Tomioko',         rarity: 'Legend',   hp: 6200,  atk: 1440,  range: 110, cost: 790,  cooldown: 17.0, speed: 17, type: 'Tank',   canEvo: false, img: '' },
 
-  // --- MYTHICAL (60.0s) ---
+  // --- MYTHICAL ---
   { id: 'u_m01', name: 'Friezo',          rarity: 'Mythical', hp: 15500, atk: 4100,  range: 240, cost: 1250, cooldown: 60.0, speed: 17, type: 'AoE',    canEvo: false, img: '' },
   { id: 'u_m02', name: 'Itachy',          rarity: 'Mythical', hp: 14200, atk: 4550,  range: 220, cost: 1300, cooldown: 60.0, speed: 19, type: 'AoE',    canEvo: false, img: '' },
-  { id: 'u_m03', name: 'Enal',            rarity: 'Mythical', hp: 14600, atk: 4380,  range: 260, cost: 1280, cooldown: 60.0, speed: 21, type: 'AoE',    canEvo: false, img: '' },
+  { id: 'u_m03', name: 'Enal',            rarity: 'Mythical', hp: 14600, atk: 4380,  range: 260, cost: 1280, cooldown: 60.0, speed: 21, type: 'AoE',    canEvo: true,  evoTargetId: 'u_s02', img: '' },
   { id: 'u_m04', name: 'All Mite',        rarity: 'Mythical', hp: 21000, atk: 3900,  range: 110, cost: 1350, cooldown: 60.0, speed: 18, type: 'Tank',   canEvo: false, img: '' },
   { id: 'u_m05', name: 'Gaku SSJ2',       rarity: 'Mythical', hp: 16800, atk: 4650,  range: 245, cost: 1320, cooldown: 60.0, speed: 21, type: 'AoE',    canEvo: false, evoOnly: true, img: '' },
 
-  // --- SECRET (120.0s) ---
-  { id: 'u_s01', name: 'Birus',           rarity: 'Secret',   hp: 45000, atk: 12500, range: 280, cost: 2200, cooldown: 120.0, speed: 20, type: 'AoE',    canEvo: false, img: '' }
+  // --- SECRET ---
+  { id: 'u_s01', name: 'Birus',            rarity: 'Secret',   hp: 45000, atk: 12500, range: 280, cost: 2200, cooldown: 120.0, speed: 20, type: 'AoE',    canEvo: false, img: '' },
+  { id: 'u_s02', name: 'Enal Thunder God', rarity: 'Secret',   hp: 42000, atk: 13400, range: 300, cost: 2150, cooldown: 120.0, speed: 23, type: 'AoE',    canEvo: false, evoOnly: true, img: '' }
 ];
 
-// 3. ENEMY LIST (16 Enemies)
+// 3. ENEMY LIST
 const ENEMY_LIST = [
   { id: 'e_m1_01', name: 'Bandit',        map: 'Map 1: New Sea',      hp: 140,  atk: 18,  range: 45,  speed: 12, rewardYen: 20,  rewardExp: 15,  img: '' },
   { id: 'e_m1_02', name: 'Elite Bandit',  map: 'Map 1: New Sea',      hp: 280,  atk: 34,  range: 50,  speed: 13, rewardYen: 38,  rewardExp: 28,  img: '' },
@@ -230,7 +231,7 @@ const ENEMY_LIST = [
   { id: 'e_m3_06', name: 'Yellow',        map: 'Map 3: Earth',        hp: 2950, atk: 295, range: 130, speed: 18, rewardYen: 360, rewardExp: 285, img: '' }
 ];
 
-// 4. BOSS LIST (9 Bosses)
+// 4. BOSS LIST
 const BOSS_LIST = [
   { id: 'b_m1_01', name: 'Bandit Boss Higuma', map: 'Map 1: New Sea',      hp: 4500,  atk: 145,  range: 80,  speed: 10, isRaid: false, rewardYen: 550,  rewardExp: 420,  img: '' },
   { id: 'b_m1_02', name: 'Evida',              map: 'Map 1: New Sea',      hp: 7200,  atk: 210,  range: 95,  speed: 9,  isRaid: false, rewardYen: 820,  rewardExp: 650,  img: '' },
@@ -258,95 +259,95 @@ const TRAIT_LIST = [
   { id: 't_range2',    name: 'Range II',     tier: 'Epic',     rate: 5,    hpMult: 1.0,  atkMult: 1.0,  rangeMult: 1.30, cdMult: 1.0,  speedMult: 1.0,  expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#c084fc', desc: '+30% Attack Range' },
   { id: 't_cd2',       name: 'Cooldown II',  tier: 'Epic',     rate: 5,    hpMult: 1.0,  atkMult: 1.0,  rangeMult: 1.0,  cdMult: 0.80, speedMult: 1.0,  expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#c084fc', desc: '-20% Cooldown' },
   { id: 't_smart2',    name: 'Smart II',     tier: 'Epic',     rate: 5,    hpMult: 1.0,  atkMult: 1.0,  rangeMult: 1.0,  cdMult: 1.0,  speedMult: 1.0,  expMult: 0.70, yenMult: 1.0, maxSpawn: null, color: '#c084fc', desc: '-30% Upgrade EXP Cost' },
-  { id: 't_hunter',    name: 'Hunter',       tier: 'Legend',   rate: 1.4,  hpMult: 1.0,  atkMult: 1.15, rangeMult: 1.0,  cdMult: 1.0,  speedMult: 1.0,  expMult: 1.0,  yenMult: 1.5, maxSpawn: null, color: '#facc15', desc: 'x1.5 Yen from Enemies, +15% ATK' },
-  { id: 't_speed3',    name: 'Speed III',    tier: 'Legend',   rate: 1.4,  hpMult: 1.0,  atkMult: 1.0,  rangeMult: 1.0,  cdMult: 1.0,  speedMult: 1.50, expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#facc15', desc: '+50% Movement Speed' },
-  { id: 't_strong3',   name: 'Strong III',   tier: 'Legend',   rate: 1.4,  hpMult: 1.0,  atkMult: 1.50, rangeMult: 1.0,  cdMult: 1.0,  speedMult: 1.0,  expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#facc15', desc: '+50% ATK Power' },
-  { id: 't_health3',   name: 'Health III',   tier: 'Legend',   rate: 1.4,  hpMult: 1.50, atkMult: 1.0,  rangeMult: 1.0,  cdMult: 1.0,  speedMult: 1.0,  expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#facc15', desc: '+50% Max HP' },
-  { id: 't_range3',    name: 'Range III',    tier: 'Legend',   rate: 1.4,  hpMult: 1.0,  atkMult: 1.0,  rangeMult: 1.45, cdMult: 1.0,  speedMult: 1.0,  expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#facc15', desc: '+45% Attack Range' },
-  { id: 't_cd3',       name: 'Cooldown III', tier: 'Legend',   rate: 1.4,  hpMult: 1.0,  atkMult: 1.0,  rangeMult: 1.0,  cdMult: 0.70, speedMult: 1.0,  expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#facc15', desc: '-30% Cooldown' },
-  { id: 't_smart3',    name: 'Smart III',    tier: 'Legend',   rate: 1.4,  hpMult: 1.0,  atkMult: 1.0,  rangeMult: 1.0,  cdMult: 1.0,  speedMult: 1.0,  expMult: 0.50, yenMult: 1.0, maxSpawn: null, color: '#facc15', desc: '-50% Upgrade EXP Cost' },
-  { id: 't_prodigy',   name: 'Prodigy',      tier: 'Mythical', rate: 0.45, hpMult: 1.45, atkMult: 1.60, rangeMult: 1.25, cdMult: 0.85, speedMult: 1.25, expMult: 0.70, yenMult: 1.2, maxSpawn: null, color: '#fb923c', desc: '+60% ATK, +45% HP, +25% Range & Speed, -15% CD' },
-  { id: 't_solar',     name: 'Solar',        tier: 'Mythical', rate: 0.35, hpMult: 1.50, atkMult: 1.85, rangeMult: 1.30, cdMult: 0.80, speedMult: 1.30, expMult: 1.0,  yenMult: 1.3, maxSpawn: null, color: '#f97316', desc: '+85% ATK, +50% HP, +30% Range & Speed, -20% CD' },
-  { id: 't_lunar',     name: 'Lunar',        tier: 'Mythical', rate: 0.35, hpMult: 1.75, atkMult: 1.65, rangeMult: 1.45, cdMult: 0.72, speedMult: 1.25, expMult: 1.0,  yenMult: 1.3, maxSpawn: null, color: '#818cf8', desc: '+75% HP, +65% ATK, +45% Range, -28% CD' },
-  { id: 't_monarch',   name: 'Monarch',      tier: 'Secret',   rate: 0.15, hpMult: 2.50, atkMult: 3.00, rangeMult: 1.40, cdMult: 0.75, speedMult: 1.35, expMult: 1.0,  yenMult: 2.0, maxSpawn: 1,    color: '#ef4444', desc: '+200% ATK, +150% HP, +40% Range, -25% CD (Max 1 Spawn)' }
+  { id: 't_speed3',    name: 'Speed III',    tier: 'Legend',   rate: 2.0,  hpMult: 1.0,  atkMult: 1.0,  rangeMult: 1.0,  cdMult: 1.0,  speedMult: 1.50, expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#facc15', desc: '+50% Movement Speed' },
+  { id: 't_strong3',   name: 'Strong III',   tier: 'Legend',   rate: 2.0,  hpMult: 1.0,  atkMult: 1.50, rangeMult: 1.0,  cdMult: 1.0,  speedMult: 1.0,  expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#facc15', desc: '+50% ATK Power' },
+  { id: 't_health3',   name: 'Health III',   tier: 'Legend',   rate: 2.0,  hpMult: 1.50, atkMult: 1.0,  rangeMult: 1.0,  cdMult: 1.0,  speedMult: 1.0,  expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#facc15', desc: '+50% Max HP' },
+  { id: 't_range3',    name: 'Range III',    tier: 'Legend',   rate: 1.5,  hpMult: 1.0,  atkMult: 1.0,  rangeMult: 1.50, cdMult: 1.0,  speedMult: 1.0,  expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#facc15', desc: '+50% Attack Range' },
+  { id: 't_cd3',       name: 'Cooldown III', tier: 'Legend',   rate: 1.0,  hpMult: 1.0,  atkMult: 1.0,  rangeMult: 1.0,  cdMult: 0.70, speedMult: 1.0,  expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#facc15', desc: '-30% Cooldown' },
+  { id: 't_smart3',    name: 'Smart III',    tier: 'Legend',   rate: 0.6,  hpMult: 1.0,  atkMult: 1.0,  rangeMult: 1.0,  cdMult: 1.0,  speedMult: 1.0,  expMult: 0.50, yenMult: 1.0, maxSpawn: null, color: '#facc15', desc: '-50% Upgrade EXP Cost' },
+  { id: 't_greed',     name: 'Greed',        tier: 'Legend',   rate: 0.5,  hpMult: 1.0,  atkMult: 1.0,  rangeMult: 1.0,  cdMult: 1.0,  speedMult: 1.0,  expMult: 1.0,  yenMult: 2.0, maxSpawn: null, color: '#facc15', desc: 'x2 Yen dropped on defeat' },
+  { id: 't_prodigy',   name: 'Prodigy',      tier: 'Mythical', rate: 0.15, hpMult: 1.65, atkMult: 1.65, rangeMult: 1.25, cdMult: 0.75, speedMult: 1.20, expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#fb923c', desc: '+65% HP & ATK, +25% Range, -25% CD' },
+  { id: 't_solar',     name: 'Solar',        tier: 'Mythical', rate: 0.10, hpMult: 1.80, atkMult: 2.10, rangeMult: 1.30, cdMult: 0.70, speedMult: 1.25, expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#f97316', desc: '+110% ATK, +80% HP, +30% Range, -30% CD' },
+  { id: 't_lunar',     name: 'Lunar',        tier: 'Mythical', rate: 0.10, hpMult: 2.20, atkMult: 1.85, rangeMult: 1.40, cdMult: 0.65, speedMult: 1.35, expMult: 1.0,  yenMult: 1.0, maxSpawn: null, color: '#818cf8', desc: '+120% HP, +85% ATK, +40% Range, -35% CD' },
+  { id: 't_monarch',   name: 'Monarch',      tier: 'Secret',   rate: 0.05, hpMult: 3.50, atkMult: 3.50, rangeMult: 1.50, cdMult: 0.50, speedMult: 1.40, expMult: 1.0,  yenMult: 1.0, maxSpawn: 1,    color: '#ef4444', desc: '+250% HP & ATK, -50% CD (Max 1 Spawn)' }
 ];
 
-// 6. PLAYER STATE
+// 6. PLAYER STATE (Clean Newbie Default: Gaku Lv.1, 100 YEN, 1,000 EXP)
 const PlayerState = {
-  yen: 1000000,
-  exp: 1000000,
+  yen: 100,
+  exp: 1000,
   tokens: 0,
-  traitRerolls: 100,
-  statRerolls: 100,
   energy: 50,
   maxEnergy: 50,
-  lastEnergyTs: Date.now(),
+  lastEnergyUpdate: Date.now(),
+  traitRerolls: 0,
+  statRerolls: 0,
+  stars: {
+    star_green: 0,
+    star_blue: 0,
+    star_red: 0,
+    star_purple: 0,
+    star_gold: 0,
+    star_rainbow: 0
+  },
+  evoItems: {},
+  battleItems: {
+    gold_hunter: 0,
+    max_lv: 0,
+    speed_3x: 0,
+    energy_refill: 0
+  },
+  expShopState: {
+    bucket: -1,
+    purchased: {}
+  },
   maxTeamSlots: 5,
-  skippedTraits: [],
-  skippedStatRanks: [],
-
+  deck: ['inv_starter_c04'],
+  inventory: [
+    {
+      uid: 'inv_starter_c04',
+      unitId: 'u_c04',
+      level: 1,
+      plusLv: 0,
+      traitId: 't_none',
+      isEvo: false,
+      statRanks: { hp: 'C', atk: 'C', range: 'C' }
+    }
+  ],
+  skippedTraits: ['t_monarch', 't_solar', 't_lunar', 't_prodigy'],
+  skippedStatRanks: ['SSS', 'Z+'],
   machineUpgrades: {
     baseHp: 1,
     wallet: 1,
     energy: 1
   },
-
-  inventory: [
-    { uid: 'inv_1', unitId: 'u_s01', level: 1, plusLv: 0, traitId: 't_none', isEvo: false, statRanks: { hp: 'A', atk: 'S', range: 'B' } },
-    { uid: 'inv_2', unitId: 'u_m02', level: 1, plusLv: 0, traitId: 't_none', isEvo: false, statRanks: { hp: 'B', atk: 'A', range: 'C' } },
-    { uid: 'inv_3', unitId: 'u_l05', level: 1, plusLv: 0, traitId: 't_none', isEvo: false, statRanks: { hp: 'C', atk: 'B', range: 'C' } },
-    { uid: 'inv_4', unitId: 'u_e03', level: 1, plusLv: 0, traitId: 't_none', isEvo: false, statRanks: { hp: 'C', atk: 'C', range: 'B' } },
-    { uid: 'inv_5', unitId: 'u_r02', level: 1, plusLv: 0, traitId: 't_none', isEvo: false, statRanks: { hp: 'C', atk: 'C', range: 'C' } },
-    { uid: 'inv_6', unitId: 'u_c04', level: 10, plusLv: 5, traitId: 't_strong1', isEvo: false, statRanks: { hp: 'A', atk: 'S', range: 'B' } }
-  ],
-
-  deck: ['inv_1', 'inv_2', 'inv_3', 'inv_4', 'inv_5'],
-
-  pity: {
-    legend: 0,
-    mythic: 0,
-    secret: 0
-  },
-
   storyProgress: {
     clearedStages: [],
-    medals: {}, // { 'm1_1': 1 (Bronze) | 2 (Silver) | 3 (Gold) }
-    fullGoldMaps: [] // Map IDs that granted permanent +50 Max Energy
+    medals: {},
+    fullGoldMaps: []
   },
-
-  unlockedBases: ['free_base'],
-  equippedBase: 'free_base',
-
-  relics: {}, // Discovery & count map { rel_m1: qty, ... }
-  relicInventory: [], // Owned Relic instances: [{ ruid, relicId, rarity, equippedUnitUid }]
-  equippedRelic: null,
-  legendPity: { m1: 0, m2: 0, m3: 0 },
-
-  evoItems: {
-    evo_gaku_ssj2: 2
-  },
-
-  stars: {
-    star_green: 20,
-    star_blue: 20,
-    star_red: 20,
-    star_purple: 20,
-    star_gold: 20,
-    star_rainbow: 20
-  },
-
   challengeProgress: {
     c30m: -1,
     c24h: -1,
     c7d: -1
   },
-
+  relics: {},
+  relicInventory: [],
+  unlockedBases: ['free_base'],
+  equippedBase: 'free_base',
+  claimedUserRanks: [],
+  pity: {
+    legend: 0,
+    mythic: 0,
+    secret: 0
+  },
   battleSettings: {
     speed2x: false,
+    speed3x: false,
     richCat: false,
+    goldHunter: false,
     locked: false
   },
-
   indexData: {
     discoveredEnemies: [],
     discoveredBosses: [],
@@ -354,62 +355,67 @@ const PlayerState = {
   }
 };
 
-// 7. DATA HELPER
+// 7. DATA HELPER FUNCTIONS
 const DataHelper = {
-  getRarity: (rarity) => RARITY_CONFIG[rarity] || RARITY_CONFIG.Common,
-  getUnit:   (id) => UNIT_LIST.find(u => u.id === id),
-  getEnemy:  (id) => ENEMY_LIST.find(e => e.id === id),
-  getBoss:   (id) => BOSS_LIST.find(b => b.id === id),
-  getTrait:  (id) => TRAIT_LIST.find(t => t.id === id) || TRAIT_LIST[0],
-  getRelic:  (id) => RELIC_LIST.find(r => r.id === id) || null,
-  getBase:   (id) => BASE_LIST.find(b => b.id === id) || null,
-  getStatRank: (rankCode) => STAT_RANK_LIST.find(s => s.rank === rankCode) || STAT_RANK_LIST[1],
+  getUnit(id) {
+    return UNIT_LIST.find(u => u.id === id);
+  },
+  getEnemy(id) {
+    return ENEMY_LIST.find(e => e.id === id);
+  },
+  getBoss(id) {
+    return BOSS_LIST.find(b => b.id === id);
+  },
+  getRelic(id) {
+    return RELIC_LIST.find(r => r.id === id);
+  },
+  getTrait(id) {
+    return TRAIT_LIST.find(t => t.id === id) || TRAIT_LIST[0];
+  },
+  getRarity(name) {
+    return RARITY_CONFIG[name] || RARITY_CONFIG.Common;
+  },
+  getStatRank(rankCode) {
+    return STAT_RANK_LIST.find(r => r.rank === rankCode) || STAT_RANK_LIST[1];
+  },
 
   rollRelicRarity() {
-    const total = RELIC_RARITY_TABLE.reduce((sum, entry) => sum + entry.rate, 0);
-    let r = Math.random() * total;
+    const total = RELIC_RARITY_TABLE.reduce((s, x) => s + x.rate, 0);
+    let roll = Math.random() * total;
     for (const entry of RELIC_RARITY_TABLE) {
-      r -= entry.rate;
-      if (r <= 0) return entry.rarity;
+      roll -= entry.rate;
+      if (roll <= 0) return entry.rarity;
     }
     return 'Common';
   },
 
-  getRelicRarityMult(rarity) {
-    const entry = RELIC_RARITY_TABLE.find(e => e.rarity === rarity);
-    return entry ? entry.mult : 1.0;
+  addRelicToInventory(relicId, forcedRarity = null) {
+    if (!Array.isArray(PlayerState.relicInventory)) PlayerState.relicInventory = [];
+    if (!PlayerState.relics) PlayerState.relics = {};
+    const rarity = forcedRarity || this.rollRelicRarity();
+    const ruid = 'ruid_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+    const inst = { ruid, relicId, rarity, equippedUnitUid: null };
+    PlayerState.relicInventory.push(inst);
+    PlayerState.relics[relicId] = (PlayerState.relics[relicId] || 0) + 1;
+    return inst;
   },
 
-  getRelicStats(relicId, rarity = 'Common') {
-    const base = this.getRelic(relicId);
-    if (!base) return { hpPct: 0, atkPct: 0, cdPct: 0, hpMult: 1, atkMult: 1, cdMult: 1 };
-    const mult = this.getRelicRarityMult(rarity);
-    const hpPct = Math.round((base.baseHpPct || 0) * mult);
-    const atkPct = Math.round((base.baseAtkPct || 0) * mult);
-    const cdPct = Math.min(45, Math.round((base.baseCdPct || 0) * mult));
+  getRelicStats(relicId, rarity) {
+    const relic = this.getRelic(relicId);
+    if (!relic) return { hpPct: 0, atkPct: 0, cdPct: 0, hpMult: 1, atkMult: 1, cdMult: 1 };
+    const row = RELIC_RARITY_TABLE.find(x => x.rarity === rarity) || RELIC_RARITY_TABLE[2];
+    const m = row.mult;
+    const hpPct = Math.round((relic.baseHpPct || 10) * m);
+    const atkPct = Math.round((relic.baseAtkPct || 10) * m);
+    const cdPct = Math.min(35, Math.round((relic.baseCdPct || 0) * m));
     return {
       hpPct,
       atkPct,
       cdPct,
       hpMult: 1 + hpPct / 100,
       atkMult: 1 + atkPct / 100,
-      cdMult: Math.max(0.55, 1 - cdPct / 100)
+      cdMult: Math.max(0.65, 1 - cdPct / 100)
     };
-  },
-
-  addRelicToInventory(relicId, rarity = null) {
-    if (!PlayerState.relicInventory) PlayerState.relicInventory = [];
-    if (!PlayerState.relics) PlayerState.relics = {};
-    const finalRarity = rarity || this.rollRelicRarity();
-    const entry = {
-      ruid: `rel_${Date.now()}_${Math.floor(Math.random() * 100000)}`,
-      relicId,
-      rarity: finalRarity,
-      equippedUnitUid: null
-    };
-    PlayerState.relicInventory.push(entry);
-    PlayerState.relics[relicId] = (PlayerState.relics[relicId] || 0) + 1;
-    return entry;
   },
 
   getUnitEquippedRelic(unitUid) {
@@ -417,80 +423,93 @@ const DataHelper = {
     return PlayerState.relicInventory.find(r => r.equippedUnitUid === unitUid) || null;
   },
 
-  getEquippedRelicObj() {
-    if (!PlayerState.equippedRelic) return null;
-    if (!PlayerState.relics || (PlayerState.relics[PlayerState.equippedRelic] || 0) <= 0) return null;
-    return this.getRelic(PlayerState.equippedRelic);
-  },
-
   getMachineBonuses() {
     const m = PlayerState.machineUpgrades || { baseHp: 1, wallet: 1, energy: 1 };
-    const hpExtra = Math.max(0, (m.baseHp || 1) - 1);
-    const walletExtra = Math.max(0, (m.wallet || 1) - 1);
-    const energyExtra = Math.max(0, (m.energy || 1) - 1);
+    const baseHpLv = Math.max(1, m.baseHp || 1);
+    const walletLv = Math.max(1, m.wallet || 1);
+    const energyLv = Math.max(1, m.energy || 1);
+
+    const fullGoldCount = Array.isArray(PlayerState.storyProgress?.fullGoldMaps)
+      ? PlayerState.storyProgress.fullGoldMaps.length
+      : 0;
+
     return {
-      baseHpBonus: hpExtra * 500,
-      walletIncomeMult: 1 + walletExtra * 0.08,
-      walletCapBonus: walletExtra * 150,
-      walletCostMult: Math.max(0.5, 1 - walletExtra * 0.02),
-      maxEnergyBonus: energyExtra * 5
+      baseHpLv,
+      walletLv,
+      energyLv,
+      baseHpBonus: (baseHpLv - 1) * 500,
+      walletIncomeMult: 1 + (walletLv - 1) * 0.08,
+      walletCapBonus: (walletLv - 1) * 150,
+      walletCostMult: Math.max(0.60, 1 - (walletLv - 1) * 0.02),
+      maxEnergy: 50 + (energyLv - 1) * 5 + fullGoldCount * 50
     };
   },
 
-  ensureUnitStatRanks(invItem) {
-    if (!invItem) return { hp: 'C', atk: 'C', range: 'C' };
-    if (!invItem.statRanks) {
-      invItem.statRanks = { hp: 'C', atk: 'C', range: 'C' };
+  ENERGY_REGEN_SEC: 45,
+
+  syncEnergy() {
+    const bonus = this.getMachineBonuses();
+    PlayerState.maxEnergy = Math.max(PlayerState.maxEnergy || 50, bonus.maxEnergy);
+    if (typeof PlayerState.energy !== 'number' || Number.isNaN(PlayerState.energy)) {
+      PlayerState.energy = PlayerState.maxEnergy;
     }
-    return invItem.statRanks;
+    const now = Date.now();
+    if (!PlayerState.lastEnergyUpdate) {
+      PlayerState.lastEnergyUpdate = now;
+    }
+
+    if (PlayerState.energy >= PlayerState.maxEnergy) {
+      PlayerState.lastEnergyUpdate = now;
+      return 0;
+    }
+
+    const stepMs = this.ENERGY_REGEN_SEC * 1000;
+    const elapsedMs = Math.max(0, now - PlayerState.lastEnergyUpdate);
+    const gained = Math.floor(elapsedMs / stepMs);
+
+    if (gained > 0) {
+      PlayerState.energy = Math.min(PlayerState.maxEnergy, PlayerState.energy + gained);
+      if (PlayerState.energy >= PlayerState.maxEnergy) {
+        PlayerState.lastEnergyUpdate = now;
+        return 0;
+      }
+      PlayerState.lastEnergyUpdate += gained * stepMs;
+    }
+
+    const remMs = stepMs - (now - PlayerState.lastEnergyUpdate);
+    return Math.max(1, Math.ceil(remMs / 1000));
   },
 
   rollRandomStatRank() {
-    const total = STAT_RANK_LIST.reduce((sum, s) => sum + s.rate, 0);
-    let r = Math.random() * total;
-    for (const s of STAT_RANK_LIST) {
-      r -= s.rate;
-      if (r <= 0) return s;
+    const total = STAT_RANK_LIST.reduce((s, r) => s + r.rate, 0);
+    let roll = Math.random() * total;
+    for (const r of STAT_RANK_LIST) {
+      roll -= r.rate;
+      if (roll <= 0) return r;
     }
     return STAT_RANK_LIST[1];
   },
 
-  // Upgrades a stat rank by +1 tier (e.g. D -> C, A+ -> S, S -> SS, Z+ stays Z+)
   upgradeStatRank(rankCode) {
-    const idx = STAT_RANK_LIST.findIndex(s => s.rank === rankCode);
-    if (idx === -1) return STAT_RANK_LIST[2].rank; // default B if unknown
-    const nextIdx = Math.min(STAT_RANK_LIST.length - 1, idx + 1);
-    return STAT_RANK_LIST[nextIdx].rank;
+    const idx = STAT_RANK_LIST.findIndex(r => r.rank === rankCode);
+    if (idx === -1) return 'B';
+    return STAT_RANK_LIST[Math.min(STAT_RANK_LIST.length - 1, idx + 1)].rank;
+  },
+
+  ensureUnitStatRanks(invItem) {
+    if (!invItem.statRanks) {
+      invItem.statRanks = {
+        hp: this.rollRandomStatRank().rank,
+        atk: this.rollRandomStatRank().rank,
+        range: this.rollRandomStatRank().rank
+      };
+    }
+    return invItem.statRanks;
   },
 
   formatLevel(invItem) {
     const plus = invItem.plusLv || 0;
-    return plus > 0 ? `Lv.${invItem.level} +${plus}` : `Lv.${invItem.level}`;
-  },
-
-  syncEnergy() {
-    const bonus = this.getMachineBonuses();
-    const goldMaps = (PlayerState.storyProgress && Array.isArray(PlayerState.storyProgress.fullGoldMaps))
-      ? PlayerState.storyProgress.fullGoldMaps.length
-      : 0;
-    PlayerState.maxEnergy = 50 + bonus.maxEnergyBonus + goldMaps * 50;
-    const now = Date.now();
-    const intervalMs = 60000;
-    if (PlayerState.energy >= PlayerState.maxEnergy) {
-      PlayerState.lastEnergyTs = now;
-      return 60;
-    }
-    const elapsed = now - PlayerState.lastEnergyTs;
-    const gained = Math.floor(elapsed / intervalMs);
-    if (gained > 0) {
-      PlayerState.energy = Math.min(PlayerState.maxEnergy, PlayerState.energy + gained);
-      PlayerState.lastEnergyTs += gained * intervalMs;
-      if (PlayerState.energy >= PlayerState.maxEnergy) {
-        PlayerState.lastEnergyTs = now;
-      }
-    }
-    const remainMs = intervalMs - (now - PlayerState.lastEnergyTs);
-    return Math.max(1, Math.ceil(remainMs / 1000));
+    return plus > 0 ? `Lv.${invItem.level} (+${plus})` : `Lv.${invItem.level}`;
   },
 
   getUnitStats(invItem) {
@@ -503,22 +522,20 @@ const DataHelper = {
 
     const lvMult = 1 + (invItem.level - 1) * 0.14;
     const plusLv = invItem.plusLv || 0;
-    const plusAtkBonusPct = plusLv * 10;
     const plusAtkMult = 1 + plusLv * 0.10;
     const evoMult = invItem.isEvo ? 1.35 : 1.0;
 
-    // Apply Relic equipped specifically on this Unit (scaled by Relic Rarity)
-    const equippedRelicInst = this.getUnitEquippedRelic(invItem.uid);
-    const relicStats = equippedRelicInst
-      ? this.getRelicStats(equippedRelicInst.relicId, equippedRelicInst.rarity)
+    const eqRel = this.getUnitEquippedRelic(invItem.uid);
+    const relBonus = eqRel
+      ? this.getRelicStats(eqRel.relicId, eqRel.rarity)
       : { hpMult: 1, atkMult: 1, cdMult: 1 };
 
-    const hp = Math.round(base.hp * lvMult * evoMult * (trait.hpMult || 1) * hpRank.mult * relicStats.hpMult);
-    const atk = Math.round(base.atk * lvMult * plusAtkMult * evoMult * (trait.atkMult || 1) * atkRank.mult * relicStats.atkMult);
-    const range = Math.round(base.range * (trait.rangeMult || 1) * rangeRank.mult);
-    const speed = Math.round(base.speed * (trait.speedMult || 1));
-    const cooldown = Math.max(0.8, Number((base.cooldown * (trait.cdMult || 1) * relicStats.cdMult).toFixed(1)));
-    const expToNext = Math.round((100 + invItem.level * 120) * (this.getRarity(base.rarity).order) * (trait.expMult || 1));
+    const hp = Math.round(base.hp * lvMult * evoMult * trait.hpMult * hpRank.mult * relBonus.hpMult);
+    const atk = Math.round(base.atk * lvMult * plusAtkMult * evoMult * trait.atkMult * atkRank.mult * relBonus.atkMult);
+    const range = Math.round(base.range * trait.rangeMult * rangeRank.mult);
+    const cooldown = Number(Math.max(0.8, base.cooldown * trait.cdMult * relBonus.cdMult).toFixed(2));
+    const speed = Math.round(base.speed * trait.speedMult);
+    const expToNext = Math.round(120 * Math.pow(1.38, invItem.level - 1) * trait.expMult);
 
     return {
       hp,
@@ -529,88 +546,62 @@ const DataHelper = {
       speed,
       type: base.type,
       expToNext,
-      plusAtkBonusPct,
+      plusLv,
+      plusAtkBonusPct: plusLv * 10,
       statRanks: ranks,
-      statRankObjs: { hp: hpRank, atk: atkRank, range: rangeRank }
+      statRankObjs: { hp: hpRank, atk: atkRank, range: rangeRank },
+      equippedRelic: eqRel
     };
   }
 };
 
-// 8. ZERO-FLASH AUTO PNG / 3x3 SPRITE SHEET LOADER
+// 8. ZERO-FLASH ASSET LOADER (Auto-detects 3x3 Sprite Sheet vs 1x1 Static Image)
 const AvatarHelper = {
-  sheetStatusCache: {},
-  resolvedSrcCache: {},
-  known3x3Ids: new Set(['u_s01', 'u_m01', 'u_m02', 'u_m03', 'u_m04', 'u_l01']),
+  _sheetCache: {},
 
   getAssetPath(entity, category) {
-    if (entity.img) return entity.img;
-    const folder = category === 'boss' ? 'bosses' : category === 'enemy' ? 'enemies' : 'units';
+    if (entity.img && entity.img.trim() !== '') return entity.img;
+    const folder = category === 'unit' ? 'units' : category === 'enemy' ? 'enemies' : 'bosses';
     return `assets/${folder}/${entity.id}.png`;
   },
 
   isSheet3x3(imgEl, entityId) {
-    if (entityId && this.known3x3Ids.has(entityId)) {
-      this.sheetStatusCache[entityId] = true;
-      return true;
-    }
-    if (entityId && this.sheetStatusCache[entityId] !== undefined) {
-      return this.sheetStatusCache[entityId];
+    if (entityId && this._sheetCache[entityId] !== undefined) {
+      return this._sheetCache[entityId];
     }
     if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return false;
-    const src = (imgEl.currentSrc || imgEl.src || '').toLowerCase();
-    if (src.startsWith('data:image/svg')) return false;
-    const inSheets = src.includes('/sheets/') || src.includes('assets/sheets/');
-    const aspect = imgEl.naturalWidth / imgEl.naturalHeight;
-    const bigGrid = (imgEl.naturalWidth > 280 || imgEl.naturalHeight > 280) && aspect >= 0.6 && aspect <= 1.65;
-    const result = inSheets || bigGrid;
-    if (entityId) this.sheetStatusCache[entityId] = result;
-    return result;
+    const ratio = imgEl.naturalWidth / imgEl.naturalHeight;
+    const isSquare = Math.abs(ratio - 1) < 0.08;
+    const res = isSquare && imgEl.naturalWidth >= 420 && imgEl.naturalHeight >= 420;
+    if (entityId) this._sheetCache[entityId] = res;
+    return res;
   },
 
-  handleImgLoad(imgEl, entityId) {
-    if (!imgEl) return;
-    if (entityId) {
-      this.resolvedSrcCache[entityId] = imgEl.currentSrc || imgEl.src;
+  onSpriteLoad(imgEl, entityId) {
+    if (this.isSheet3x3(imgEl, entityId)) {
+      imgEl.className = 'sprite-3x3-img-idle';
     }
-    const is3x3 = this.isSheet3x3(imgEl, entityId);
-    if (is3x3) {
-      imgEl.classList.remove('w-full', 'h-full', 'object-contain', 'cat-animated');
-      imgEl.classList.add('sprite-3x3-img-idle');
-    } else {
-      imgEl.classList.remove('sprite-3x3-img-idle');
-      imgEl.classList.add('w-full', 'h-full', 'object-contain', 'cat-animated');
-    }
-    imgEl.style.visibility = 'visible';
   },
 
-  handleImgError(imgEl, entityId, category) {
-    if (!imgEl) return;
-    const step = imgEl.dataset.step || 'sheet';
-    const entity = category === 'boss'
-      ? DataHelper.getBoss(entityId)
-      : category === 'enemy'
-        ? DataHelper.getEnemy(entityId)
-        : DataHelper.getUnit(entityId);
-
-    if (step === 'sheet') {
-      imgEl.dataset.step = 'asset';
-      imgEl.src = entity ? this.getAssetPath(entity, category) : '';
-      return;
-    }
-
-    imgEl.onerror = null;
-    if (entityId) this.sheetStatusCache[entityId] = false;
-    imgEl.classList.remove('sprite-3x3-img-idle');
-    imgEl.classList.add('w-full', 'h-full', 'object-contain', 'cat-animated');
-    imgEl.src = this.buildSVG(entity || { id: entityId, name: 'Cat', rarity: 'Common' }, category);
-    imgEl.style.visibility = 'visible';
+  buildSVG(entity, category) {
+    const rarityColor = category === 'unit'
+      ? DataHelper.getRarity(entity.rarity).color
+      : category === 'boss' ? '#ef4444' : '#f97316';
+    const initial = (entity.name || '?').slice(0, 2).toUpperCase();
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <rect x="6" y="6" width="108" height="108" rx="22" fill="#0f172a" stroke="${rarityColor}" stroke-width="5"/>
+      <circle cx="60" cy="48" r="22" fill="${rarityColor}" opacity="0.25"/>
+      <text x="60" y="68" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-weight="900" font-size="34">${initial}</text>
+    </svg>`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   },
 
   getTraitCosmeticClass(traitId) {
-    if (traitId === 't_prodigy') return 'trait-cosmetic-prodigy';
-    if (traitId === 't_solar')   return 'trait-cosmetic-solar';
-    if (traitId === 't_lunar')   return 'trait-cosmetic-lunar';
+    if (!traitId || traitId === 't_none') return '';
     if (traitId === 't_monarch') return 'trait-cosmetic-monarch';
+    if (traitId === 't_lunar')   return 'trait-cosmetic-lunar';
+    if (traitId === 't_solar')   return 'trait-cosmetic-solar';
+    if (traitId === 't_prodigy') return 'trait-cosmetic-prodigy';
     return '';
   },
 
@@ -625,53 +616,14 @@ const AvatarHelper = {
   },
 
   buildTraitIconSVG(traitId) {
-    let body = '';
-    if (traitId === 't_monarch') {
-      body = `
-        <path d="M18 76 L14 38 L36 52 L60 22 L84 52 L106 38 L102 76 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="4" stroke-linejoin="round"/>
-        <rect x="20" y="76" width="80" height="16" rx="5" fill="#b91c1c" stroke="#7f1d1d" stroke-width="4"/>
-        <circle cx="60" cy="18" r="7" fill="#ef4444" stroke="#fecaca" stroke-width="2.5"/>
-        <polygon points="60,52 68,62 60,72 52,62" fill="#fca5a5"/>
-      `;
-    } else if (traitId === 't_lunar') {
-      body = `
-        <defs>
-          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="50%" stop-color="#c084fc"/>
-            <stop offset="100%" stop-color="#fde047"/>
-          </linearGradient>
-        </defs>
-        <path d="M76 16 A44 44 0 1 0 98 86 A34 34 0 1 1 76 16 Z" fill="url(#lg)" stroke="#4c1d95" stroke-width="3.5" stroke-linejoin="round"/>
-      `;
-    } else if (traitId === 't_solar') {
-      body = `
-        <defs>
-          <radialGradient id="sg" cx="40%" cy="40%" r="65%">
-            <stop offset="0%" stop-color="#fef08a"/>
-            <stop offset="55%" stop-color="#f97316"/>
-            <stop offset="100%" stop-color="#a855f7"/>
-          </radialGradient>
-        </defs>
-        <polygon points="60,6 70,30 96,18 86,44 114,54 88,68 102,94 74,84 60,114 46,84 18,94 32,68 6,54 34,44 24,18 50,30" fill="#fb923c" stroke="#9a3412" stroke-width="3" stroke-linejoin="round"/>
-        <circle cx="60" cy="60" r="28" fill="url(#sg)" stroke="#fff7ed" stroke-width="3"/>
-      `;
-    } else {
-      body = `
-        <defs>
-          <linearGradient id="pg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#e879f9"/>
-            <stop offset="50%" stop-color="#38bdf8"/>
-            <stop offset="100%" stop-color="#facc15"/>
-          </linearGradient>
-        </defs>
-        <polygon points="60,24 108,48 60,72 12,48" fill="url(#pg)" stroke="#312e81" stroke-width="3.5" stroke-linejoin="round"/>
-        <path d="M32 58 V82 Q60 96 88 82 V58" fill="#7c3aed" stroke="#312e81" stroke-width="3.5"/>
-        <path d="M96 54 V88" stroke="#facc15" stroke-width="4" stroke-linecap="round"/>
-        <circle cx="96" cy="92" r="6" fill="#38bdf8"/>
-      `;
-    }
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${body}</svg>`;
+    const col = traitId === 't_monarch' ? '#ef4444'
+      : traitId === 't_lunar' ? '#818cf8'
+      : traitId === 't_solar' ? '#f97316'
+      : '#fb923c';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+      <polygon points="32,4 58,32 32,60 6,32" fill="#090d16" stroke="${col}" stroke-width="4"/>
+      <circle cx="32" cy="32" r="12" fill="${col}"/>
+    </svg>`;
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   },
 
@@ -679,111 +631,46 @@ const AvatarHelper = {
     if (!this.hasTraitIcon(traitId)) return '';
     const src = this.getTraitIconPath(traitId);
     const fallback = this.buildTraitIconSVG(traitId);
-    return `<img src="${src}" onerror="this.onerror=null;this.src='${fallback}'" class="object-contain inline-block shrink-0 ${sizeClass} ${extraClass}" alt="${traitId}" />`;
+    return `<img src="${src}" onerror="this.onerror=null;this.src='${fallback}'" class="${sizeClass} object-contain shrink-0 ${extraClass}" alt="${traitId}" />`;
   },
 
-  handleCurrencyImgError(imgEl, key) {
-    if (!imgEl) return;
-    const exts = ['png', 'webp', 'jpg', 'jpeg'];
-    const idx = parseInt(imgEl.dataset.extIdx || '0', 10) + 1;
-    if (idx < exts.length) {
-      imgEl.dataset.extIdx = String(idx);
-      imgEl.src = `assets/currencies/${key}.${exts[idx]}`;
-    } else {
-      imgEl.onerror = null;
-      imgEl.style.display = 'none';
-      if (imgEl.nextElementSibling) {
-        imgEl.nextElementSibling.style.display = 'inline-flex';
-      }
-    }
+  renderCurrencyIcon(iconKey, sizeClass = 'w-5 h-5', fallbackEmoji = '🪙') {
+    const src = `assets/currencies/${iconKey}.png`;
+    return `<span class="inline-flex items-center justify-center shrink-0">
+      <img src="${src}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" class="${sizeClass} object-contain" alt="${iconKey}" />
+      <span style="display:none" class="leading-none">${fallbackEmoji}</span>
+    </span>`;
   },
 
-  renderCurrencyIcon(key, sizeClass = 'w-5 h-5', fallbackHtml = '') {
-    return `<span class="inline-flex items-center justify-center shrink-0 ${sizeClass}"><img src="assets/currencies/${key}.png" data-ext-idx="0" onerror="AvatarHelper.handleCurrencyImgError(this, '${key}')" class="w-full h-full object-contain" alt="${key}" /><span style="display:none" class="w-full h-full items-center justify-center">${fallbackHtml}</span></span>`;
-  },
-
-  handleRelicImgError(imgEl, relicId) {
-    if (!imgEl) return;
-    const exts = ['png', 'webp', 'jpg', 'jpeg'];
-    const idx = parseInt(imgEl.dataset.extIdx || '0', 10) + 1;
-    if (idx < exts.length) {
-      imgEl.dataset.extIdx = String(idx);
-      imgEl.src = `assets/relics/${relicId}.${exts[idx]}`;
-    } else {
-      imgEl.onerror = null;
-      imgEl.style.display = 'none';
-      if (imgEl.nextElementSibling) {
-        imgEl.nextElementSibling.style.display = 'inline-flex';
-      }
-    }
-  },
-
-  renderRelicIcon(relic, sizeClass = 'w-14 h-14') {
+  renderRelicIcon(relic, sizeClass = 'w-12 h-12') {
     if (!relic) return '';
-    return `<span class="inline-flex items-center justify-center shrink-0 ${sizeClass}"><img src="assets/relics/${relic.id}.png" data-ext-idx="0" onerror="AvatarHelper.handleRelicImgError(this, '${relic.id}')" class="w-full h-full object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.55)]" alt="${relic.name}" /><span style="display:none" class="w-full h-full items-center justify-center text-3xl">${relic.icon || '🏺'}</span></span>`;
+    const src = `assets/relics/${relic.id}.png`;
+    const fallback = relic.icon || '🏺';
+    return `<span class="inline-flex items-center justify-center shrink-0">
+      <img src="${src}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" class="${sizeClass} object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]" alt="${relic.name}" />
+      <span style="display:none" class="text-3xl leading-none">${fallback}</span>
+    </span>`;
   },
 
-  handleEvoImgError(imgEl, itemId) {
-    if (!imgEl) return;
-    const exts = ['png', 'webp', 'jpg', 'jpeg'];
-    const idx = parseInt(imgEl.dataset.extIdx || '0', 10) + 1;
-    if (idx < exts.length) {
-      imgEl.dataset.extIdx = String(idx);
-      imgEl.src = `assets/evo/${itemId}.${exts[idx]}`;
-    } else {
-      imgEl.onerror = null;
-      imgEl.style.display = 'none';
-      if (imgEl.nextElementSibling) {
-        imgEl.nextElementSibling.style.display = 'inline-flex';
-      }
-    }
-  },
-
-  renderEvoItemIcon(item, sizeClass = 'w-12 h-12', fallbackTextClass = 'text-2xl') {
+  renderEvoItemIcon(item, sizeClass = 'w-12 h-12', fallbackClass = 'text-3xl') {
     if (!item) return '';
-    return `<span class="inline-flex items-center justify-center shrink-0 ${sizeClass}"><img src="assets/evo/${item.id}.png" data-ext-idx="0" onerror="AvatarHelper.handleEvoImgError(this, '${item.id}')" class="w-full h-full object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.55)]" alt="${item.name}" /><span style="display:none" class="w-full h-full items-center justify-center ${fallbackTextClass}">${item.icon || '💎'}</span></span>`;
+    const src = `assets/evo/${item.id}.png`;
+    const fallback = item.icon || '⚡';
+    return `<span class="inline-flex items-center justify-center shrink-0">
+      <img src="${src}" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'" class="${sizeClass} object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.6)]" alt="${item.name}" />
+      <span style="display:none" class="${fallbackClass} leading-none">${fallback}</span>
+    </span>`;
   },
 
-  buildSVG(entity, category) {
-    const color = category === 'boss'
-      ? '#ef4444'
-      : category === 'enemy'
-        ? '#f97316'
-        : DataHelper.getRarity(entity.rarity).color;
-    const initial = (entity.name || '?').slice(0, 2).toUpperCase();
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <rect width="120" height="120" rx="22" fill="#0f172a"/>
-      <polygon points="32,48 26,18 52,36" fill="${color}"/>
-      <polygon points="88,48 94,18 68,36" fill="${color}"/>
-      <circle cx="60" cy="64" r="34" fill="#1e293b" stroke="${color}" stroke-width="4"/>
-      <text x="60" y="72" text-anchor="middle" font-family="sans-serif" font-weight="900" font-size="24" fill="#ffffff">${initial}</text>
-    </svg>`;
-    return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
-  },
-
-  renderImg(entity, category = 'unit', sizeClass = 'w-16 h-16', traitId = 't_none') {
-    if (!entity) return '';
+  renderImg(entity, category, sizeClass = 'w-16 h-16', traitId = null) {
+    const src = this.getAssetPath(entity, category);
+    const fallback = this.buildSVG(entity, category);
     const cosmetic = this.getTraitCosmeticClass(traitId);
-    const cachedSrc = this.resolvedSrcCache[entity.id];
-    const cachedIs3x3 = this.sheetStatusCache[entity.id];
+    const known3x3 = this._sheetCache[entity.id] === true;
+    const imgCls = known3x3 ? 'sprite-3x3-img-idle' : 'w-full h-full object-contain';
 
-    const src = cachedSrc || `assets/sheets/${entity.id}.png`;
-    const step = cachedSrc ? 'done' : 'sheet';
-    const imgClass = cachedIs3x3 === true
-      ? 'sprite-3x3-img-idle'
-      : 'w-full h-full object-contain cat-animated';
-    const visStyle = cachedIs3x3 !== undefined ? 'visibility:visible;' : 'visibility:hidden;';
-
-    return `
-      <div class="relative overflow-hidden inline-flex items-center justify-center ${sizeClass} ${cosmetic}">
-        <img src="${src}"
-             data-step="${step}"
-             style="${visStyle}"
-             class="${imgClass}"
-             onload="AvatarHelper.handleImgLoad(this, '${entity.id}')"
-             onerror="AvatarHelper.handleImgError(this, '${entity.id}', '${category}')"
-             alt="${entity.name}" />
-      </div>
-    `;
+    return `<div class="${sizeClass} relative overflow-hidden flex items-center justify-center shrink-0 ${cosmetic}">
+      <img src="${src}" onload="AvatarHelper.onSpriteLoad(this,'${entity.id}')" onerror="this.onerror=null;this.src='${fallback}'" class="${imgCls}" alt="${entity.name}" />
+    </div>`;
   }
 };

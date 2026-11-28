@@ -6,6 +6,11 @@ const StoryModule = {
   selectedMapId: 'm1',
   selectedStageNum: 1,
 
+  init() {
+    this.ensureBattleItems();
+    console.log('[StoryModule] Ready');
+  },
+
   STAGES_PER_MAP: 30,
 
   MEDAL_INFO: {
