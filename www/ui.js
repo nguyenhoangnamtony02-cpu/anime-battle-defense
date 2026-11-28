@@ -1,6 +1,7 @@
 /* File: ui.js
    Neon Battle Defense Main Menu, Glowing HUD (User Rank, Energy, YEN, EXP),
-   User Rank Milestone System (50 -> 5200) & Inventory / Upgrade Hubs */
+   User Rank Milestone System (50 -> 5200), Title Screen Mailbox (Update Notes),
+   Save Manager + Dev Test Mode (Unlock All & Infinite) */
 
 const UserRank = {
   modalOpen: false,
@@ -129,9 +130,6 @@ const UserRank = {
     return this.MILESTONES.find(m => !PlayerState.claimedUserRanks.includes(m.rank)) || null;
   },
 
-  // Click on User Rank pill:
-  // - If claimable rewards exist ('!' badge), claim immediately (+1 Full Energy Refill bonus on every reward)
-  // - Otherwise open the User Rank Target & Upcoming Rewards modal
   onPillClick() {
     const claimable = this.getClaimableList();
     if (claimable.length > 0) {
@@ -160,7 +158,6 @@ const UserRank = {
       PlayerState.battleItems.energy_refill = (PlayerState.battleItems.energy_refill || 0) + m.amount;
     }
 
-    // Bonus +1 Full Energy Refill on every User Rank reward claimed
     if (m.type !== 'energy') {
       PlayerState.battleItems.energy_refill = (PlayerState.battleItems.energy_refill || 0) + 1;
     }
@@ -210,7 +207,6 @@ const UserRank = {
            class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
         <div class="cutscene-pop bg-slate-900 border-2 border-amber-400/75 rounded-3xl p-5 max-w-xl w-full shadow-[0_0_50px_rgba(250,204,21,0.3)] flex flex-col gap-4 max-h-[85vh]">
 
-          <!-- Header -->
           <div class="flex items-center justify-between gap-3 shrink-0">
             <div>
               <div class="text-[11px] font-extrabold uppercase tracking-widest text-amber-300">Account Progression</div>
@@ -223,7 +219,6 @@ const UserRank = {
             </button>
           </div>
 
-          <!-- Next Milestone Target Box -->
           ${next ? `
             <div class="neon-box rounded-2xl p-4 border border-amber-400/50 flex flex-col gap-2 shrink-0">
               <div class="flex items-center justify-between text-xs font-extrabold">
@@ -249,7 +244,6 @@ const UserRank = {
             </div>
           `}
 
-          <!-- Upcoming Milestones List -->
           <div class="flex-1 overflow-y-auto pr-1 flex flex-col gap-2">
             <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
               Upcoming Rewards (${claimedCount}/${this.MILESTONES.length} Claimed)
@@ -278,6 +272,175 @@ const UserRank = {
                 </div>
               `;
             }).join('')}
+          </div>
+
+        </div>
+      </div>
+    `;
+  }
+};
+
+/* ============================================================================
+   MAILBOX / UPDATE LOG SYSTEM (Shown on Title / Loading Screen)
+   Add new entries at the TOP of UPDATES whenever you release a new update!
+   ============================================================================ */
+const MailboxManager = {
+  READ_KEY: 'THE_BATTLE_DEFENSE_LAST_READ_MAIL',
+  modalOpen: false,
+  iconSrc: '',
+
+  UPDATES: [
+    {
+      id: 'v1.1.0',
+      version: 'Update v1.1',
+      date: 'NEW',
+      badge: 'LATEST',
+      title: 'Mobile Fullscreen, Unit UI & Auto-Update',
+      notes: [
+        'Added Title Screen Mailbox to view upcoming patch notes & update logs.',
+        'Redesigned Unit Inventory layout: Equipped Team + Unit List on the left, full-height Unit Data on the right (no scrolling needed).',
+        'Fixed Summon x10 result popup layout so all 10 recruited units display cleanly on phones.',
+        'Enabled True Edge-to-Edge Fullscreen & Auto-Scale Viewport for all mobile devices.',
+        'Added Settings → Dev Test Mode (Unlock All & Infinite) for rapid bug testing.'
+      ]
+    },
+    {
+      id: 'v1.0.0',
+      version: 'Update v1.0',
+      date: 'LAUNCH',
+      badge: 'RELEASE',
+      title: 'The Battle Defense Official Release',
+      notes: [
+        '46 Anime Cat Units from Common to Secret with 3×3 animated sprites & VFX.',
+        'Story Mode (3 Maps • 90 Stages), Timed Challenge Mode & Extreme Legend Stages.',
+        'Trait Reroll, Potential Stat Ranks (D → Z+), Evolution, Machine Upgrades & Relics.',
+        'Local Auto-Save + Export / Import Save Code & JSON Backup in Settings.'
+      ]
+    }
+  ],
+
+  probeIcon() {
+    const candidates = [
+      'assets/ui/mailbox.png',
+      'assets/ui/mail.png',
+      'assets/ui/mailbox.webp',
+      'assets/icons/mailbox.png',
+      'assets/icons/mail.png',
+      'assets/mailbox.png',
+      'assets/mail.png',
+      'assets/currencies/mailbox.png'
+    ];
+    let idx = 0;
+    const img = new Image();
+    img.onload = () => {
+      this.iconSrc = candidates[idx];
+      const el = document.getElementById('title-mailbox-icon');
+      const fb = document.getElementById('title-mailbox-fallback');
+      if (el) {
+        el.src = this.iconSrc;
+        el.classList.remove('hidden');
+      }
+      if (fb) fb.classList.add('hidden');
+    };
+    img.onerror = () => {
+      idx++;
+      if (idx < candidates.length) img.src = candidates[idx];
+    };
+    img.src = candidates[0];
+  },
+
+  hasUnread() {
+    try {
+      const latestId = this.UPDATES[0]?.id || '';
+      return localStorage.getItem(this.READ_KEY) !== latestId;
+    } catch (e) {
+      return true;
+    }
+  },
+
+  markAllRead() {
+    try {
+      const latestId = this.UPDATES[0]?.id || '';
+      localStorage.setItem(this.READ_KEY, latestId);
+    } catch (e) {}
+    const dot = document.getElementById('title-mailbox-badge');
+    if (dot) dot.classList.add('hidden');
+  },
+
+  openModal() {
+    this.modalOpen = true;
+    this.markAllRead();
+    this.renderModal();
+  },
+
+  closeModal() {
+    this.modalOpen = false;
+    const el = document.getElementById('mailbox-modal');
+    if (el) el.remove();
+  },
+
+  renderModal() {
+    let el = document.getElementById('mailbox-modal');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'mailbox-modal';
+      (document.getElementById('game-stage') || document.body).appendChild(el);
+    }
+
+    el.innerHTML = `
+      <div onclick="if (event.target === this) MailboxManager.closeModal()"
+           class="fixed inset-0 z-[80] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="cutscene-pop bg-slate-900 border-2 border-amber-400/80 rounded-3xl p-5 max-w-2xl w-full shadow-[0_0_50px_rgba(250,204,21,0.35)] flex flex-col gap-4 max-h-[90%]">
+
+          <!-- Header -->
+          <div class="flex items-center justify-between gap-3 shrink-0 pb-3 border-b border-slate-800">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-slate-950 border border-amber-400/60 flex items-center justify-center p-1.5 shrink-0">
+                ${this.iconSrc
+                  ? `<img src="${this.iconSrc}" class="w-full h-full object-contain" alt="Mail" />`
+                  : `<span class="text-2xl">📬</span>`
+                }
+              </div>
+              <div>
+                <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Developer Notices</div>
+                <h3 class="font-game text-2xl font-bold italic uppercase text-white">MAILBOX &amp; UPDATES</h3>
+              </div>
+            </div>
+            <button onclick="MailboxManager.closeModal()"
+                    class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold uppercase border border-slate-600 transition">
+              Close
+            </button>
+          </div>
+
+          <!-- Patch Notes List -->
+          <div class="flex-1 min-h-0 overflow-y-auto pr-1 flex flex-col gap-3">
+            ${this.UPDATES.map((u, idx) => `
+              <div class="neon-box rounded-2xl p-4 border ${idx === 0 ? 'border-amber-400/65 bg-amber-500/5' : 'border-slate-700/80'} flex flex-col gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold uppercase ${
+                      idx === 0
+                        ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950'
+                        : 'bg-slate-800 text-slate-300 border border-slate-700'
+                    }">
+                      ${u.version}
+                    </span>
+                    <span class="font-game text-base font-bold text-white">${u.title}</span>
+                  </div>
+                  <span class="text-[10px] font-extrabold uppercase tracking-wider ${idx === 0 ? 'text-amber-300' : 'text-slate-400'}">
+                    ${u.date}
+                  </span>
+                </div>
+                <ul class="flex flex-col gap-1.5 pl-1 mt-1">
+                  ${u.notes.map(line => `
+                    <li class="text-xs font-bold text-slate-200 flex items-start gap-2 leading-relaxed">
+                      <span class="text-sky-400 shrink-0 mt-0.5">✦</span>
+                      <span>${line}</span>
+                    </li>
+                  `).join('')}
+                </ul>
+              </div>
+            `).join('')}
           </div>
 
         </div>
@@ -340,6 +503,131 @@ const SaveManager = {
       console.warn('[SaveManager] Load failed:', e);
       return false;
     }
+  },
+
+  // DEV / BUG-TEST MODE: Unlock all units, stages, medals, skins, relics, index + infinite resources
+  unlockAllForTesting() {
+    if (typeof PlayerState === 'undefined') return;
+
+    // 1. Infinite Currencies & Rerolls
+    PlayerState.yen = 999999999;
+    PlayerState.exp = 999999999;
+    PlayerState.tokens = 999999;
+    PlayerState.traitRerolls = 99999;
+    PlayerState.statRerolls = 99999;
+
+    // 2. Infinite Battle Boosters & Energy Refills
+    PlayerState.battleItems = {
+      gold_hunter: 999,
+      max_lv: 999,
+      speed_3x: 999,
+      energy_refill: 999
+    };
+
+    // 3. Infinite 6 Challenge Stars & Evo Materials
+    PlayerState.stars = {
+      star_green: 999,
+      star_blue: 999,
+      star_red: 999,
+      star_purple: 999,
+      star_gold: 999,
+      star_rainbow: 999
+    };
+    PlayerState.evoItems = {
+      ...(PlayerState.evoItems || {}),
+      evo_gaku_ssj2: 99
+    };
+
+    // 4. Unlock ALL Units in UNIT_LIST (keep existing ones, add all missing ones at Lv.10)
+    if (typeof UNIT_LIST !== 'undefined') {
+      const ownedIds = new Set(PlayerState.inventory.map(i => i.unitId));
+      UNIT_LIST.forEach((u, idx) => {
+        if (!ownedIds.has(u.id)) {
+          PlayerState.inventory.push({
+            uid: `dev_${u.id}_${idx}`,
+            unitId: u.id,
+            level: 10,
+            plusLv: 0,
+            traitId: 't_none',
+            isEvo: false,
+            statRanks: { hp: 'S', atk: 'S', range: 'S' }
+          });
+        }
+      });
+    }
+
+    // 5. Clear ALL 90 Story Stages + Full Gold Medals (unlocks all Maps, Legend Stages & Challenges)
+    const clearedStages = [];
+    const medals = {};
+    ['m1', 'm2', 'm3'].forEach(mapId => {
+      for (let s = 1; s <= 30; s++) {
+        const key = `${mapId}_${s}`;
+        clearedStages.push(key);
+        medals[key] = 3; // Gold Medal
+      }
+    });
+    PlayerState.storyProgress = {
+      clearedStages,
+      medals,
+      fullGoldMaps: ['m1', 'm2', 'm3']
+    };
+
+    // 6. Unlock ALL 4 Base Skins
+    PlayerState.unlockedBases = ['free_base', 'base_1', 'base_2', 'base_3'];
+
+    // 7. Unlock ALL 3 Relics in Astral rarity
+    if (!Array.isArray(PlayerState.relicInventory)) PlayerState.relicInventory = [];
+    if (!PlayerState.relics) PlayerState.relics = {};
+    if (typeof RELIC_LIST !== 'undefined') {
+      RELIC_LIST.forEach((rel, idx) => {
+        const hasAstral = PlayerState.relicInventory.some(r => r.relicId === rel.id && r.rarity === 'Astral');
+        if (!hasAstral) {
+          PlayerState.relicInventory.push({
+            ruid: `dev_rel_${rel.id}_${idx}`,
+            relicId: rel.id,
+            rarity: 'Astral',
+            equippedUnitUid: null
+          });
+        }
+        PlayerState.relics[rel.id] = Math.max(PlayerState.relics[rel.id] || 0, 1);
+      });
+    }
+
+    // 8. Max ALL Machine Upgrades (Lv.20)
+    PlayerState.machineUpgrades = { baseHp: 20, wallet: 20, energy: 20 };
+
+    // 9. Discover ALL Enemies & Bosses in Index
+    if (!PlayerState.indexData) {
+      PlayerState.indexData = { discoveredEnemies: [], discoveredBosses: [], claimedRewards: [] };
+    }
+    if (typeof ENEMY_LIST !== 'undefined') {
+      PlayerState.indexData.discoveredEnemies = ENEMY_LIST.map(e => e.id);
+    }
+    if (typeof BOSS_LIST !== 'undefined') {
+      PlayerState.indexData.discoveredBosses = BOSS_LIST.map(b => b.id);
+    }
+
+    // 10. Sync & Refill Huge Energy
+    if (typeof DataHelper !== 'undefined' && DataHelper.syncEnergy) {
+      DataHelper.syncEnergy();
+    }
+    PlayerState.maxEnergy = Math.max(PlayerState.maxEnergy || 50, 9999);
+    PlayerState.energy = 9999;
+
+    this.saveToLocal();
+    UI.renderHUD();
+    if (!TitleScreen.visible) {
+      UI.refreshCurrentTab();
+    }
+    UI.showToast('TEST MODE: Unlocked ALL Units, Stages, Skins, Relics & Infinite Resources!', 'success', 3000);
+    this.closeSettingsModal();
+  },
+
+  resetSaveToFresh() {
+    try {
+      localStorage.removeItem(this.STORAGE_KEY);
+    } catch (e) {}
+    location.reload();
   },
 
   getSaveCode() {
@@ -469,7 +757,7 @@ const SaveManager = {
     root.innerHTML = `
       <div onclick="if (event.target === this) SaveManager.closeSettingsModal()"
            class="fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="cutscene-pop bg-slate-900 border-2 border-sky-400/75 rounded-3xl p-5 max-w-lg w-full shadow-[0_0_50px_rgba(14,165,233,0.35)] flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+        <div class="cutscene-pop bg-slate-900 border-2 border-sky-400/75 rounded-3xl p-5 max-w-lg w-full shadow-[0_0_50px_rgba(14,165,233,0.35)] flex flex-col gap-3.5 max-h-[92%] overflow-y-auto">
 
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -482,26 +770,44 @@ const SaveManager = {
             </button>
           </div>
 
+          <!-- DEV TEST MODE: UNLOCK ALL & INFINITE -->
+          <div class="neon-box rounded-2xl p-3.5 border border-fuchsia-400/65 bg-fuchsia-950/20 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-game text-sm uppercase text-fuchsia-300">🧪 Dev Test Mode (Bug Hunting)</span>
+              <span class="text-[10px] font-bold text-slate-400">1-Click Unlock</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="SaveManager.unlockAllForTesting()"
+                      class="col-span-2 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-600 to-purple-600 hover:brightness-110 text-white font-game text-xs uppercase tracking-wider font-bold border border-fuchsia-300 shadow-[0_0_16px_rgba(217,70,239,0.45)] transition">
+                🔓 UNLOCK ALL &amp; INFINITE
+              </button>
+              <button onclick="SaveManager.resetSaveToFresh()"
+                      class="py-2.5 rounded-xl bg-rose-600/25 hover:bg-rose-600/40 text-rose-200 font-game text-xs uppercase font-bold border border-rose-400/60 transition">
+                🔄 RESET
+              </button>
+            </div>
+          </div>
+
           <!-- IMPORT SAVE SECTION -->
-          <div class="neon-box rounded-2xl p-4 border border-amber-400/50 flex flex-col gap-2.5">
+          <div class="neon-box rounded-2xl p-3.5 border border-amber-400/50 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2">
               <span class="font-game text-sm uppercase text-amber-300">📥 Import Save</span>
-              <label class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/70 text-amber-200 text-[11px] font-extrabold uppercase cursor-pointer transition">
+              <label class="px-3 py-1 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/70 text-amber-200 text-[11px] font-extrabold uppercase cursor-pointer transition">
                 📂 Load .JSON File
                 <input type="file" accept=".json,.txt,application/json" onchange="SaveManager.importFromFile(this)" class="hidden" />
               </label>
             </div>
-            <textarea id="settings-import-box" rows="3"
+            <textarea id="settings-import-box" rows="2"
                       placeholder="Paste your Save Code or JSON here..."
-                      class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl p-2.5 text-xs text-slate-200 font-mono outline-none resize-none select-text"></textarea>
+                      class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl p-2 text-xs text-slate-200 font-mono outline-none resize-none select-text"></textarea>
             <button onclick="SaveManager.importFromText()"
-                    class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 text-white font-game text-xs uppercase tracking-wider font-bold border border-amber-300 shadow-[0_0_16px_rgba(249,115,22,0.4)] transition">
+                    class="w-full py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 text-white font-game text-xs uppercase tracking-wider font-bold border border-amber-300 shadow-[0_0_16px_rgba(249,115,22,0.4)] transition">
               Import Save Data
             </button>
           </div>
 
           <!-- EXPORT / BACKUP SAVE SECTION -->
-          <div class="neon-box rounded-2xl p-4 border border-sky-400/45 flex flex-col gap-2.5">
+          <div class="neon-box rounded-2xl p-3.5 border border-sky-400/45 flex flex-col gap-2">
             <div class="flex items-center justify-between gap-2">
               <span class="font-game text-sm uppercase text-sky-300">📤 Export / Backup Save</span>
               <span class="text-[10px] font-bold text-emerald-400">Auto-Save Active</span>
@@ -510,11 +816,11 @@ const SaveManager = {
                       class="w-full bg-slate-950 border border-slate-800 rounded-xl p-2 text-[10px] text-slate-400 font-mono outline-none resize-none select-all">${currentCode}</textarea>
             <div class="grid grid-cols-2 gap-2.5">
               <button onclick="SaveManager.copySaveCode()"
-                      class="py-2.5 rounded-xl bg-sky-600/30 hover:bg-sky-500/45 border border-sky-400/70 text-sky-200 font-game text-xs uppercase font-bold transition">
+                      class="py-2 rounded-xl bg-sky-600/30 hover:bg-sky-500/45 border border-sky-400/70 text-sky-200 font-game text-xs uppercase font-bold transition">
                 📋 Copy Save Code
               </button>
               <button onclick="SaveManager.downloadSaveFile()"
-                      class="py-2.5 rounded-xl bg-emerald-600/30 hover:bg-emerald-500/45 border border-emerald-400/70 text-emerald-200 font-game text-xs uppercase font-bold transition">
+                      class="py-2 rounded-xl bg-emerald-600/30 hover:bg-emerald-500/45 border border-emerald-400/70 text-emerald-200 font-game text-xs uppercase font-bold transition">
                 ⬇️ Download .JSON
               </button>
             </div>
@@ -536,9 +842,9 @@ const TitleScreen = {
     if (!el) return;
     this.visible = true;
     this.probeTitleBg();
+    MailboxManager.probeIcon();
     this.render();
 
-    // Smooth loading bar transition -> reveal START & SETTINGS
     setTimeout(() => {
       const fill = document.getElementById('title-load-bar');
       if (fill) fill.style.width = '100%';
@@ -598,12 +904,30 @@ const TitleScreen = {
     const el = document.getElementById('title-screen-overlay');
     if (!el) return;
 
+    const unread = MailboxManager.hasUnread();
+
     el.classList.remove('hidden');
     el.innerHTML = `
       <!-- Fullscreen Splash Background Image -->
       <img id="title-screen-bg-img" src="${this.bgSrc}" alt=""
            class="${this.bgSrc ? '' : 'hidden'} absolute inset-0 w-full h-full object-cover object-center" />
       <div class="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/20 to-slate-950/90"></div>
+
+      <!-- TOP-RIGHT MAILBOX / UPDATE NOTICE BUTTON -->
+      <button onclick="MailboxManager.openModal()"
+              title="Update Log &amp; Notices"
+              class="absolute top-5 right-5 z-20 flex flex-col items-center gap-1 p-2.5 rounded-2xl bg-slate-950/80 hover:bg-slate-900 border-2 border-amber-400/80 backdrop-blur-md shadow-[0_6px_24px_rgba(250,204,21,0.4)] hover:scale-105 active:scale-95 transition cursor-pointer">
+        <div class="w-12 h-12 flex items-center justify-center">
+          <img id="title-mailbox-icon" src="${MailboxManager.iconSrc}" alt="Mail"
+               class="${MailboxManager.iconSrc ? '' : 'hidden'} w-full h-full object-contain drop-shadow" />
+          <span id="title-mailbox-fallback" class="${MailboxManager.iconSrc ? 'hidden' : ''} text-3xl leading-none">📬</span>
+        </div>
+        <span class="font-game text-[11px] font-bold uppercase tracking-wider text-amber-300 leading-none">UPDATES</span>
+        <span id="title-mailbox-badge"
+              class="${unread ? '' : 'hidden'} absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-rose-500 border-2 border-amber-200 text-white font-game text-xs font-bold flex items-center justify-center shadow-[0_0_12px_rgba(244,63,94,0.95)] animate-bounce">
+          !
+        </span>
+      </button>
 
       <!-- Top Game Logo -->
       <div class="relative z-10 pt-10 sm:pt-14 px-6 text-center flex flex-col items-center">
@@ -915,7 +1239,7 @@ const UI = {
             </div>
           </div>
 
-          <!-- CENTER: BIG PLAY TILE (Mascots cleanly positioned above title — zero overlap) -->
+          <!-- CENTER: BIG PLAY TILE -->
           <div class="col-span-12 md:col-span-4 flex flex-col min-h-0">
             <div onclick="StageModule.activeMode=null; UI.switchTab('play')" class="menu-tile tile-play flex-1 p-6 min-h-[180px]">
               ${this.renderTileMascot('u_c01', 'w-24 h-24 sm:w-28 sm:h-28', 'left-8 top-14 opacity-95', '0.55s')}
