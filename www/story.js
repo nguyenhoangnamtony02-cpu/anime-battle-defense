@@ -469,17 +469,16 @@ const StoryModule = {
                     <div class="flex items-center justify-between gap-1">
                       <span class="text-xs font-extrabold truncate ${active ? 'text-sky-300' : 'text-slate-200'}">${opt.label}</span>
                       <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded shrink-0 ${
-                        active ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-400'
+                        opt.free
+                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                          : outOfStock
+                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
+                            : 'bg-slate-900 text-amber-300 border border-amber-400/40'
                       }">
-                        ${active ? 'ON' : 'OFF'}
-                      </span>
-                    </div>
-                    <div class="flex items-center justify-between gap-1 mt-0.5">
-                      <span class="text-[9px] font-bold text-slate-400 truncate">${opt.desc}</span>
-                      <span class="text-[9px] font-extrabold shrink-0 ${opt.free ? 'text-emerald-400' : qty > 0 ? 'text-amber-300' : 'text-rose-400'}">
                         ${opt.free ? 'FREE' : `x${qty}`}
                       </span>
                     </div>
+                    <div class="text-[10px] font-bold text-slate-400 truncate mt-0.5">${opt.desc}</div>
                   </div>
                 </button>
               `;
@@ -515,14 +514,16 @@ const StoryModule = {
             </div>
           </div>
 
-          <button onclick="StoryModule.startSelectedStage()"
-                  class="px-5 py-2.5 rounded-xl font-game text-sm uppercase tracking-wider font-bold border transition ${
-                    hasEnoughEnergy
-                      ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 text-white border-amber-300 shadow-[0_0_18px_rgba(249,115,22,0.45)]'
-                      : 'bg-slate-900 text-slate-500 border-slate-700 cursor-not-allowed'
-                  }">
-            PLAY STAGE (${energyCost} ⚡)
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="StoryModule.startSelectedStage()"
+                    class="px-5 py-2.5 rounded-xl font-game text-sm uppercase tracking-wider font-bold border transition ${
+                      hasEnoughEnergy
+                        ? 'bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 text-white border-amber-300 shadow-[0_0_18px_rgba(249,115,22,0.45)]'
+                        : 'bg-slate-900 text-slate-500 border-slate-700 cursor-not-allowed'
+                    }">
+              PLAY STAGE (${energyCost} ⚡)
+            </button>
+          </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2 text-xs font-extrabold">

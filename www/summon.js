@@ -1,7 +1,7 @@
 /* File: summon.js
    Hourly Rotating Banner (3 Random Mythicals Rate-Up every hour),
    Live Pity Progress integrated directly into the Summon Reveal Popup (fits all 10 cards with zero scroll),
-   Cutscenes only for Mythical & Secret pulls */
+   Cutscenes only for Mythical & Secret pulls + SoundFX */
 
 const SummonModule = {
   COST_X1: 100,
@@ -41,7 +41,7 @@ const SummonModule = {
   },
 
   getFeaturedMythicals() {
-    const allMythics = UNIT_LIST.filter(u => u.rarity === 'Mythical' && !u.evoOnly);
+    const allMythics = UNIT_LIST.filter(u => u.rarity === 'Mythical' && !u.evoOnly && !u.secretStageOnly);
     if (allMythics.length <= 3) return allMythics;
 
     let seed = this.getCurrentHourBucket() * 2654435761;
@@ -90,7 +90,7 @@ const SummonModule = {
       PlayerState.pity.legend = 0;
     }
 
-    let pool = UNIT_LIST.filter(u => u.rarity === rarity && !u.evoOnly);
+    let pool = UNIT_LIST.filter(u => u.rarity === rarity && !u.evoOnly && !u.secretStageOnly);
     if (rarity === 'Mythical' && featuredMythics.length > 0) {
       if (Math.random() < 0.80) {
         pool = featuredMythics;
@@ -162,12 +162,14 @@ const SummonModule = {
       const isSecret = this.effectUnit.rarity === 'Secret';
 
       if (isSecret) {
+        if (typeof SoundFX !== 'undefined') SoundFX.play('boss');
         // Phase 1: Pitch-black screen for 2 full seconds
         this.effectPhase = 'blackout';
 
         // Phase 2: Explode, brighten screen & reveal Secret unit with radiant aura
         this.effectTimers.push(setTimeout(() => {
           if (!this.effectUnit) return;
+          if (typeof SoundFX !== 'undefined') SoundFX.play('secret');
           this.effectPhase = 'reveal';
           this.refresh();
         }, 2000));
@@ -177,11 +179,14 @@ const SummonModule = {
           this.unlockCutsceneHint();
         }, 3600));
       } else {
+        if (typeof SoundFX !== 'undefined') SoundFX.play('mythic');
         this.effectPhase = 'reveal';
         this.effectTimers.push(setTimeout(() => {
           this.unlockCutsceneHint();
         }, 2200));
       }
+    } else if (typeof SoundFX !== 'undefined') {
+      SoundFX.play('summon');
     }
 
     UI.renderHUD();
@@ -532,7 +537,7 @@ const SummonModule = {
 
     const tierSectionsHTML = tiers.map(t => {
       const r = DataHelper.getRarity(t.rarity);
-      const pool = UNIT_LIST.filter(u => u.rarity === t.rarity && !u.evoOnly);
+      const pool = UNIT_LIST.filter(u => u.rarity === t.rarity && !u.evoOnly && !u.secretStageOnly);
       if (pool.length === 0) return '';
 
       let entries = [];

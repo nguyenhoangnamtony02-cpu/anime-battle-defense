@@ -1,5 +1,5 @@
 /* File: trait.js
-   3-Column Trait Reroll UI (Left: Trait List w/ Legend+ Skip Toggle,
+   3-Column Trait Reroll UI (Left: Trait List w/ KEEP/SKIP Toggle,
    Center: Selected Rolling Unit + Unit Picker, Right: Trait Info, Current Trait & Roll)
    Includes Mythical/Secret Cutscenes & Cosmetic Aura Effects */
 
@@ -14,6 +14,14 @@ const TraitModule = {
   noticeMsg: '',
 
   init() {
+    // Ensure fresh saves always default all Legend/Mythical/Secret traits to KEEP (never auto-skip)
+    if (!PlayerState.traitSkipInitialized) {
+      PlayerState.skippedTraits = [];
+      PlayerState.traitSkipInitialized = true;
+    } else if (!Array.isArray(PlayerState.skippedTraits)) {
+      PlayerState.skippedTraits = [];
+    }
+
     const sorted = this.getSortedInventory();
     if (sorted.length > 0) {
       this.selectedUid = sorted[0].uid;
@@ -43,21 +51,32 @@ const TraitModule = {
   },
 
   isTraitSkipped(traitId) {
+    if (!Array.isArray(PlayerState.skippedTraits)) PlayerState.skippedTraits = [];
     return PlayerState.skippedTraits.includes(traitId);
   },
 
-  // Click a trait in the Trait List: inspects it, and if Legend+ toggles SKIP
+  // Click a trait row in the Trait List: inspects its details safely without accidentally skipping it
   clickTraitInList(traitId) {
     this.inspectedTraitId = traitId;
-    const trait = DataHelper.getTrait(traitId);
+    this.refresh(true);
+  },
 
-    if (trait && this.isRareTier(trait.tier)) {
-      const idx = PlayerState.skippedTraits.indexOf(traitId);
-      if (idx === -1) {
-        PlayerState.skippedTraits.push(traitId);
-      } else {
-        PlayerState.skippedTraits.splice(idx, 1);
-      }
+  // Toggle KEEP / SKIP for Legend, Mythical & Secret traits (defaults to KEEP)
+  toggleSkipTrait(traitId, evt) {
+    if (evt && typeof evt.stopPropagation === 'function') evt.stopPropagation();
+    const trait = DataHelper.getTrait(traitId);
+    if (!trait || !this.isRareTier(trait.tier)) return;
+
+    if (!Array.isArray(PlayerState.skippedTraits)) PlayerState.skippedTraits = [];
+    const idx = PlayerState.skippedTraits.indexOf(traitId);
+    if (idx === -1) {
+      PlayerState.skippedTraits.push(traitId);
+    } else {
+      PlayerState.skippedTraits.splice(idx, 1);
+    }
+    PlayerState.traitSkipInitialized = true;
+    if (typeof SaveManager !== 'undefined' && typeof SaveManager.saveToStorage === 'function') {
+      SaveManager.saveToStorage();
     }
     this.refresh(true);
   },
@@ -325,7 +344,6 @@ const TraitModule = {
     const rollableTraits = TRAIT_LIST
       .filter(t => t.id !== 't_none')
       .sort((a, b) => (tierOrder[b.tier] || 0) - (tierOrder[a.tier] || 0));
-
     const totalWeight = rollableTraits.reduce((s, t) => s + t.rate, 0);
 
     return `
@@ -334,14 +352,14 @@ const TraitModule = {
 
       <div class="h-full grid grid-cols-12 gap-4 min-h-0">
 
-        <!-- LEFT COLUMN: TRAIT LIST (Click Legend+ traits to toggle SKIP) -->
+        <!-- LEFT COLUMN: TRAIT LIST (Legend, Mythical & Secret default KEEP, click button to toggle SKIP) -->
         <div class="col-span-12 lg:col-span-4 neon-panel neon-panel-purple rounded-2xl p-4 flex flex-col min-h-0">
           <div class="flex items-center justify-between mb-1 shrink-0">
             <div class="font-game text-sm uppercase tracking-wider text-white neon-title">Trait List</div>
-            <span class="text-[10px] font-extrabold text-fuchsia-300 uppercase">Click Legend+ to Skip</span>
+            <span class="text-[10px] font-extrabold text-amber-300 uppercase">Click KEEP/SKIP</span>
           </div>
           <div class="text-[11px] font-bold text-slate-400 mb-3 pb-2 border-b border-fuchsia-400/20 shrink-0">
-            Click any trait to inspect. Legend / Mythical / Secret traits toggle Skip on click.
+            Click a trait to inspect. Click KEEP/SKIP on Legend, Mythical or Secret traits to toggle auto-skip.
           </div>
 
           <div id="trait-list-scroll" class="flex-1 overflow-y-auto pr-1 flex flex-col gap-1.5">
@@ -352,10 +370,10 @@ const TraitModule = {
               const isInspected = this.inspectedTraitId === t.id;
 
               return `
-                <button onclick="TraitModule.clickTraitInList('${t.id}')"
-                        class="w-full text-left px-3 py-2 rounded-xl border transition flex items-center justify-between gap-2 ${
-                          isInspected ? 'bg-slate-800 border-white/60' : 'bg-slate-950/90 border-slate-800 hover:border-slate-600'
-                        }">
+                <div onclick="TraitModule.clickTraitInList('${t.id}')"
+                     class="w-full text-left px-3 py-2 rounded-xl border transition flex items-center justify-between gap-2 cursor-pointer ${
+                       isInspected ? 'bg-slate-800 border-white/60' : 'bg-slate-950/90 border-slate-800 hover:border-slate-600'
+                     }">
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5">
                       ${AvatarHelper.renderTraitIcon(t.id, 'w-5 h-5')}
@@ -370,16 +388,18 @@ const TraitModule = {
                   <div class="flex items-center gap-1.5 shrink-0">
                     <span class="text-[10px] font-extrabold text-slate-400">${pct}%</span>
                     ${isRare ? `
-                      <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase border ${
-                        skipped
-                          ? 'bg-rose-500/20 text-rose-300 border-rose-500/50'
-                          : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
-                      }">
+                      <button type="button"
+                              onclick="TraitModule.toggleSkipTrait('${t.id}', event)"
+                              class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase border transition ${
+                                skipped
+                                  ? 'bg-rose-500/20 text-rose-300 border-rose-500/50 hover:bg-rose-500/35'
+                                  : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50 hover:bg-emerald-500/35'
+                              }">
                         ${skipped ? 'SKIP' : 'KEEP'}
-                      </span>
+                      </button>
                     ` : ''}
                   </div>
-                </button>
+                </div>
               `;
             }).join('')}
           </div>

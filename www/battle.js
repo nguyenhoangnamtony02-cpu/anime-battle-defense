@@ -1,17 +1,19 @@
 /* File: battle.js
-   Full-Screen 2D Battle Gameplay — Smart 3x3 Sprite Sheet + 1x1 Static PNG Engine
-   Includes Animated 3x3 VFX Sheets (slices 9 frames 0->8), Battle Cats Impact Smoke,
-   Enlarged Floating Trait Icons, Base Destruction Explosions (Victory & Defeat),
-   Rarity-Scaled Skill Cooldown & Machine Upgrades (Base HP & Wallet). */
+   Full-Screen 2D Battle Gameplay — Smart 6x3 & 3x3 Sprite Sheet + 1x1 Static PNG Engine
+   Includes Speed-Synced Run Motion (Hop, Forward Lean, Squash & Stretch, Dynamic Shadow & Foot Dust),
+   Smooth Auto-Detect VFX Sheets (1-Row Horizontal Strips Nx1 & Legacy 3x3 with Crossfade) for ALL Units & Bosses,
+   Battle Cats Impact Smoke, Enlarged Floating Trait Icons, Base Destruction Explosions,
+   Rarity-Scaled Skill Cooldown, Machine Upgrades (Base HP & Wallet) & Web Audio SoundFX. */
 
 const BattleModule = {
   active: false,
   paused: false,
   showMenuWarn: false,
-  battleMode: 'story', // 'story' | 'challenge' | 'legend'
+  battleMode: 'story', // 'story' | 'challenge' | 'legend' | 'secret'
   challengeCfg: null,
   legendCfg: null,
   legendBossQueue: [],
+  secretTriggered: false,
   map: null,
   stageNum: 1,
   rafId: null,
@@ -33,16 +35,19 @@ const BattleModule = {
   MAX_WALLET_LV: 8,
   speedMult: 1,
   has3xUnlocked: false,
+  usedMaxLv: false,
   useGoldHunter: false,
 
   allies: [],
   enemies: [],
   floats: [],
   particles: [],
+  runDust: [],
   smokePuffs: [],
   debris: [],
   shockwaves: [],
   vfxEffects: [],
+  tornadoZones: [],
   souls: [],
   cooldowns: {},
   maxCooldowns: {},
@@ -54,26 +59,83 @@ const BattleModule = {
   bgImgCache: {},
   baseImgCache: {},
 
-  // Dedicated 3x3 VFX configs for Mythical, Secret units & all 9 Bosses (assets/vfx/vfx_{id}.png/.webp/.jpg)
-  VFX_CONFIG: {
-    u_s01: { mode: 'sky_drop',     color: '#c084fc', accent: '#f97316', size: 245, duration: 0.95, shake: 11 },
-    u_s02: { mode: 'sky_strike',   color: '#facc15', accent: '#38bdf8', size: 295, duration: 0.88, shake: 12 },
-    u_m01: { mode: 'beam',         color: '#e879f9', accent: '#fdf4ff', size: 165, duration: 0.70, shake: 6  },
-    u_m02: { mode: 'ground_erupt', color: '#ef4444', accent: '#09090b', size: 230, duration: 0.80, shake: 7  },
-    u_m03: { mode: 'sky_strike',   color: '#38bdf8', accent: '#fef08a', size: 250, duration: 0.76, shake: 8  },
-    u_m04: { mode: 'smash_blast',  color: '#facc15', accent: '#f97316', size: 260, duration: 0.76, shake: 11 },
-    u_m05: { mode: 'beam',         color: '#facc15', accent: '#38bdf8', size: 205, duration: 0.78, shake: 9  },
+  // Entity IDs whose source sprite art faces LEFT instead of RIGHT (auto-mirrored in battle)
+  FLIP_SPRITE_IDS: ['u_r11'],
 
-    // Boss VFX (Map 1 -> Map 3)
-    b_m1_01: { mode: 'ground_erupt', color: '#ef4444', accent: '#fb923c', size: 230, duration: 0.74, shake: 7  },
-    b_m1_02: { mode: 'smash_blast',  color: '#ec4899', accent: '#facc15', size: 240, duration: 0.74, shake: 8  },
-    b_m1_03: { mode: 'ground_erupt', color: '#38bdf8', accent: '#e2e8f0', size: 245, duration: 0.76, shake: 8  },
-    b_m2_01: { mode: 'projectile',   color: '#a855f7', accent: '#e2e8f0', size: 215, duration: 0.78, shake: 7  },
-    b_m2_02: { mode: 'ground_erupt', color: '#2563eb', accent: '#67e8f9', size: 255, duration: 0.80, shake: 9  },
-    b_m2_03: { mode: 'sky_strike',   color: '#38bdf8', accent: '#e0f2fe', size: 240, duration: 0.76, shake: 7  },
-    b_m3_01: { mode: 'beam',         color: '#facc15', accent: '#a855f7', size: 170, duration: 0.74, shake: 8  },
-    b_m3_02: { mode: 'beam',         color: '#ec4899', accent: '#a855f7', size: 185, duration: 0.76, shake: 9  },
-    b_m3_03: { mode: 'beam',         color: '#9333ea', accent: '#f472b6', size: 210, duration: 0.84, shake: 11 }
+  // Dedicated VFX configs for ALL Units (Common -> Secret) & ALL Bosses (assets/vfx/vfx_{id}.png/.webp/.jpg)
+  // Auto-detects 1-row horizontal strips (e.g. 6x1, 8x1, 10x1) AND legacy 3x3 grids.
+  VFX_CONFIG: {
+    // --- SECRET ---
+    u_s01: { mode: 'sky_drop',     color: '#c084fc', accent: '#f97316', size: 245, duration: 0.95, shake: 11 },
+    u_s02: { mode: 'sky_strike',   color: '#facc15', accent: '#38bdf8', size: 295, duration: 1.02, shake: 12 },
+
+    // --- MYTHICAL ---
+    u_m01: { mode: 'beam',         color: '#e879f9', accent: '#fdf4ff', size: 165, duration: 0.62, shake: 6  },
+    u_m02: { mode: 'ground_erupt', color: '#ef4444', accent: '#09090b', size: 230, duration: 0.96, shake: 7  },
+    u_m03: { mode: 'sky_strike',   color: '#38bdf8', accent: '#fef08a', size: 250, duration: 0.92, shake: 8  },
+    u_m04: { mode: 'smash_blast',  color: '#facc15', accent: '#f97316', size: 260, duration: 0.92, shake: 11 },
+    u_m05: { mode: 'beam',         color: '#facc15', accent: '#38bdf8', size: 205, duration: 0.66, shake: 9  },
+    u_m06: { mode: 'wave_slash',   color: '#10b981', accent: '#34d399', size: 225, duration: 0.94, shake: 9  },
+
+    // --- LEGEND ---
+    u_l01: { mode: 'ground_erupt', color: '#22c55e', accent: '#ffffff', size: 225, duration: 0.82, shake: 7  },
+    u_l02: { mode: 'smash_blast',  color: '#facc15', accent: '#a855f7', size: 230, duration: 0.84, shake: 8  },
+    u_l03: { mode: 'ground_erupt', color: '#d97706', accent: '#fde68a', size: 230, duration: 0.84, shake: 7  },
+    u_l04: { mode: 'ground_erupt', color: '#38bdf8', accent: '#f97316', size: 235, duration: 0.84, shake: 7  },
+    u_l05: { mode: 'smash_blast',  color: '#2dd4bf', accent: '#ffffff', size: 225, duration: 0.80, shake: 7  },
+    u_l06: { mode: 'ground_erupt', color: '#2563eb', accent: '#7dd3fc', size: 230, duration: 0.84, shake: 6  },
+
+    // --- EPIC ---
+    u_e01: { mode: 'beam',         color: '#facc15', accent: '#a855f7', size: 155, duration: 0.78, shake: 6  },
+    u_e02: { mode: 'smash_blast',  color: '#38bdf8', accent: '#ffffff', size: 205, duration: 0.74, shake: 6  },
+    u_e03: { mode: 'smash_blast',  color: '#f97316', accent: '#ef4444', size: 215, duration: 0.78, shake: 6  },
+    u_e04: { mode: 'smash_blast',  color: '#7e22ce', accent: '#ef4444', size: 210, duration: 0.78, shake: 5  },
+    u_e05: { mode: 'smash_blast',  color: '#e2e8f0', accent: '#ef4444', size: 200, duration: 0.74, shake: 5  },
+    u_e06: { mode: 'wave_slash',   color: '#facc15', accent: '#ffffff', size: 210, duration: 0.72, shake: 6  },
+    u_e07: { mode: 'smash_blast',  color: '#d946ef', accent: '#ef4444', size: 205, duration: 0.76, shake: 5  },
+    u_e08: { mode: 'smash_blast',  color: '#ec4899', accent: '#f472b6', size: 200, duration: 0.76, shake: 5  },
+    u_e09: { mode: 'smash_blast',  color: '#06b6d4', accent: '#6366f1', size: 210, duration: 0.76, shake: 6  },
+    u_e10: { mode: 'smash_blast',  color: '#bae6fd', accent: '#ffffff', size: 210, duration: 0.80, shake: 5  },
+    u_e11: { mode: 'smash_blast',  color: '#facc15', accent: '#38bdf8', size: 205, duration: 0.74, shake: 6  },
+
+    // --- RARE ---
+    u_r01: { mode: 'smash_blast',  color: '#ef4444', accent: '#fb923c', size: 185, duration: 0.72, shake: 4  },
+    u_r02: { mode: 'smash_blast',  color: '#10b981', accent: '#a3e635', size: 195, duration: 0.74, shake: 5  },
+    u_r03: { mode: 'smash_blast',  color: '#38bdf8', accent: '#a855f7', size: 190, duration: 0.72, shake: 5  },
+    u_r04: { mode: 'smash_blast',  color: '#f97316', accent: '#facc15', size: 185, duration: 0.72, shake: 4  },
+    u_r05: { mode: 'smash_blast',  color: '#a855f7', accent: '#e879f9', size: 195, duration: 0.74, shake: 5  },
+    u_r06: { mode: 'ground_erupt', color: '#4f46e5', accent: '#22d3ee', size: 195, duration: 0.76, shake: 4  },
+    u_r07: { mode: 'smash_blast',  color: '#f97316', accent: '#fef08a', size: 205, duration: 0.74, shake: 6  },
+    u_r08: { mode: 'smash_blast',  color: '#7dd3fc', accent: '#f8fafc', size: 190, duration: 0.72, shake: 4  },
+    u_r09: { mode: 'smash_blast',  color: '#dc2626', accent: '#fda4af', size: 190, duration: 0.72, shake: 5  },
+    u_r10: { mode: 'smash_blast',  color: '#38bdf8', accent: '#ffffff', size: 185, duration: 0.68, shake: 4  },
+    u_r11: { mode: 'smash_blast',  color: '#8b5cf6', accent: '#facc15', size: 195, duration: 0.74, shake: 6  },
+    u_r12: { mode: 'smash_blast',  color: '#cbd5e1', accent: '#34d399', size: 190, duration: 0.72, shake: 4  },
+    u_r13: { mode: 'smash_blast',  color: '#e11d48', accent: '#f472b6', size: 185, duration: 0.72, shake: 4  },
+
+    // --- COMMON ---
+    u_c01: { mode: 'smash_blast',  color: '#fef08a', accent: '#ffffff', size: 170, duration: 0.68, shake: 3  },
+    u_c02: { mode: 'smash_blast',  color: '#38bdf8', accent: '#e0f2fe', size: 170, duration: 0.68, shake: 3  },
+    u_c03: { mode: 'wave_slash',   color: '#38bdf8', accent: '#ffffff', size: 180, duration: 0.70, shake: 4  },
+    u_c04: { mode: 'smash_blast',  color: '#fb923c', accent: '#fef08a', size: 175, duration: 0.70, shake: 4  },
+    u_c05: { mode: 'smash_blast',  color: '#ef4444', accent: '#38bdf8', size: 170, duration: 0.68, shake: 4  },
+    u_c06: { mode: 'smash_blast',  color: '#4ade80', accent: '#ffffff', size: 175, duration: 0.70, shake: 4  },
+    u_c07: { mode: 'smash_blast',  color: '#06b6d4', accent: '#e0f2fe', size: 180, duration: 0.72, shake: 3  },
+    u_c08: { mode: 'smash_blast',  color: '#ef4444', accent: '#f97316', size: 180, duration: 0.70, shake: 4  },
+    u_c09: { mode: 'smash_blast',  color: '#a855f7', accent: '#38bdf8', size: 170, duration: 0.68, shake: 3  },
+    u_c10: { mode: 'smash_blast',  color: '#f59e0b', accent: '#fef08a', size: 175, duration: 0.70, shake: 4  },
+
+    // --- BOSS VFX (Map 1 -> Map 3) ---
+    b_m1_01:     { mode: 'ground_erupt', color: '#ef4444', accent: '#fb923c', size: 230, duration: 0.90, shake: 7  },
+    b_m1_02:     { mode: 'smash_blast',  color: '#ec4899', accent: '#facc15', size: 240, duration: 0.90, shake: 8  },
+    b_m1_03:     { mode: 'ground_erupt', color: '#38bdf8', accent: '#e2e8f0', size: 245, duration: 0.92, shake: 8  },
+    b_secret_m1: { mode: 'wave_slash',   color: '#10b981', accent: '#34d399', size: 245, duration: 0.96, shake: 10 },
+    b_m2_01:     { mode: 'projectile',   color: '#a855f7', accent: '#e2e8f0', size: 215, duration: 0.94, shake: 7  },
+    b_m2_02:     { mode: 'ground_erupt', color: '#2563eb', accent: '#67e8f9', size: 255, duration: 0.96, shake: 9  },
+    b_m2_03:     { mode: 'sky_strike',   color: '#38bdf8', accent: '#e0f2fe', size: 240, duration: 0.92, shake: 7  },
+    b_m3_01:     { mode: 'beam',         color: '#facc15', accent: '#a855f7', size: 170, duration: 0.90, shake: 8  },
+    b_m3_02:     { mode: 'beam',         color: '#ec4899', accent: '#a855f7', size: 185, duration: 0.92, shake: 9  },
+    b_m3_03:     { mode: 'beam',         color: '#9333ea', accent: '#f472b6', size: 210, duration: 1.00, shake: 11 }
   },
 
   RARITY_ATK_INTERVAL: {
@@ -103,6 +165,7 @@ const BattleModule = {
     u_m03: [{ type: 'stun', chance: 0.70, duration: 1.4 }, { type: 'slow', chance: 0.65, duration: 2.8 }],
     u_m04: [{ type: 'stun', chance: 0.65, duration: 1.2 }, { type: 'knockback', chance: 0.95, force: 420 }],
     u_m05: [{ type: 'stun', chance: 0.65, duration: 1.3 }, { type: 'knockback', chance: 0.85, force: 360 }],
+    u_m06: [{ type: 'bleed', chance: 0.85, duration: 3.5, dpsRatio: 0.26 }, { type: 'knockback', chance: 0.65, force: 310 }],
 
     u_l01: [{ type: 'knockback', chance: 0.65, force: 290 }, { type: 'stun', chance: 0.35, duration: 0.9 }],
     u_l02: [{ type: 'stun', chance: 0.55, duration: 1.3 }, { type: 'bleed', chance: 0.50, duration: 3.0, dpsRatio: 0.20 }],
@@ -152,6 +215,7 @@ const BattleModule = {
   BOSS_EFFECTS: {
     b_m1_02: [{ type: 'knockback', chance: 0.55, force: 240 }],
     b_m1_03: [{ type: 'bleed', chance: 0.45, duration: 2.5, dpsRatio: 0.14 }, { type: 'knockback', chance: 0.50, force: 240 }],
+    b_secret_m1: [{ type: 'bleed', chance: 0.65, duration: 3.0, dpsRatio: 0.18 }, { type: 'knockback', chance: 0.55, force: 260 }],
     b_m2_02: [{ type: 'bleed', chance: 0.55, duration: 2.8, dpsRatio: 0.15 }],
     b_m2_03: [{ type: 'slow', chance: 0.65, duration: 2.8 }],
     b_m3_01: [{ type: 'stun', chance: 0.35, duration: 0.9 }],
@@ -198,10 +262,18 @@ const BattleModule = {
     const key = entity.id;
     if (this.sheet3x3Cache[key]) return this.sheet3x3Cache[key];
 
-    const record = { img: new Image(), ready: false };
+    const record = { img: new Image(), ready: false, layout: { cols: 3, rows: 3 } };
     record.img.onload = () => {
-      if (record.img.naturalWidth >= 60 && record.img.naturalHeight >= 60) {
+      const nw = record.img.naturalWidth;
+      const nh = record.img.naturalHeight;
+      if (nw >= 60 && nh >= 60) {
         record.ready = true;
+        const ratio = nw / nh;
+        if (Math.abs(ratio - 2.0) < 0.14) {
+          record.layout = { cols: 6, rows: 3 };
+        } else {
+          record.layout = { cols: 3, rows: 3 };
+        }
       }
     };
     record.img.onerror = () => {
@@ -224,6 +296,34 @@ const BattleModule = {
     img.src = AvatarHelper.getTraitIconPath(traitId);
     this.traitIconCache[traitId] = img;
     return img;
+  },
+
+  detectVfxLayout(img, unitId) {
+    const cfg = this.VFX_CONFIG[unitId] || {};
+    if (cfg.cols && cfg.rows) {
+      return {
+        cols: cfg.cols,
+        rows: cfg.rows,
+        frames: cfg.frames || (cfg.cols * cfg.rows)
+      };
+    }
+    if (!img || !img.naturalWidth || !img.naturalHeight) {
+      return { cols: 1, rows: 1, frames: 1 };
+    }
+    const nw = img.naturalWidth;
+    const nh = img.naturalHeight;
+    const ratio = nw / nh;
+
+    // 1-Row Horizontal Strip (e.g. 4x1, 6x1, 8x1, 10x1, 12x1 square frames in a single row)
+    if (ratio >= 1.75) {
+      const cols = Math.max(2, Math.min(24, Math.round(ratio)));
+      return { cols, rows: 1, frames: cols };
+    }
+    // Legacy 3x3 Square VFX Sheet
+    if (Math.abs(ratio - 1.0) < 0.14 && nw >= 240 && nh >= 240) {
+      return { cols: 3, rows: 3, frames: 9 };
+    }
+    return { cols: 1, rows: 1, frames: 1 };
   },
 
   buildFallbackVfxSVG(unitId) {
@@ -307,22 +407,43 @@ const BattleModule = {
     return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
   },
 
+  isHighTierVfxId(unitId) {
+    if (!unitId) return false;
+    return unitId.startsWith('b_') || unitId.startsWith('u_m') || unitId.startsWith('u_s');
+  },
+
   preloadVfxImage(unitId) {
-    if (!this.VFX_CONFIG[unitId]) return null;
+    if (!unitId || !this.VFX_CONFIG[unitId]) return null;
     if (this.vfxImgCache[unitId]) return this.vfxImgCache[unitId];
 
-    const record = { img: new Image(), isSheet3x3: false, isFallback: false };
+    // Boss Secret Mihark shares the exact same VFX file as Mythical Mihark (vfx_u_m06.png)
+    const fileId = unitId === 'b_secret_m1' ? 'u_m06' : unitId;
+    const useSvgFallback = this.isHighTierVfxId(unitId);
+    const record = {
+      img: new Image(),
+      ready: false,
+      cols: 1,
+      rows: 1,
+      frames: 1,
+      isSheet: false,
+      isFallback: false
+    };
     const candidates = [
-      `assets/vfx/vfx_${unitId}.png`,
-      `assets/vfx/vfx_${unitId}.webp`,
-      `assets/vfx/vfx_${unitId}.jpg`,
-      `assets/vfx/vfx_${unitId}.jpeg`
+      `assets/vfx/vfx_${fileId}.png`,
+      `assets/vfx/vfx_${fileId}.webp`,
+      `assets/vfx/vfx_${fileId}.jpg`,
+      `assets/vfx/vfx_${fileId}.jpeg`
     ];
     let idx = 0;
 
     record.img.onload = () => {
-      if (!record.isFallback) {
-        record.isSheet3x3 = true;
+      if (!record.isFallback && record.img.naturalWidth > 0 && record.img.naturalHeight > 0) {
+        const layout = this.detectVfxLayout(record.img, unitId);
+        record.cols = layout.cols;
+        record.rows = layout.rows;
+        record.frames = layout.frames;
+        record.isSheet = layout.frames > 1;
+        record.ready = true;
       }
     };
     record.img.onerror = () => {
@@ -332,8 +453,17 @@ const BattleModule = {
       } else {
         record.img.onerror = null;
         record.isFallback = true;
-        record.isSheet3x3 = false;
-        record.img.src = this.buildFallbackVfxSVG(unitId);
+        record.cols = 1;
+        record.rows = 1;
+        record.frames = 1;
+        record.isSheet = false;
+        if (useSvgFallback) {
+          record.ready = true;
+          record.img.src = this.buildFallbackVfxSVG(unitId);
+        } else {
+          // Common/Rare/Epic/Legend without custom VFX asset yet -> fall back cleanly to Battle Cats smoke
+          record.ready = false;
+        }
       }
     };
     record.img.src = candidates[0];
@@ -409,7 +539,7 @@ const BattleModule = {
   },
 
   startStoryStage(map, stageNum, opts = {}) {
-    this.stop();
+    this.stop(true);
     this.battleMode = 'story';
     this.challengeCfg = null;
     this.legendCfg = null;
@@ -439,6 +569,7 @@ const BattleModule = {
 
     this.has3xUnlocked = useSpeed3x;
     this.speedMult = useSpeed3x ? 3 : (useSpeed2x ? 2 : 1);
+    this.usedMaxLv = useMaxLv;
     this.useGoldHunter = !!opts.useGoldHunter;
     this.walletLv = useMaxLv ? this.MAX_WALLET_LV : 1;
     this.battleYen = useMaxLv ? this.getWalletCap(this.MAX_WALLET_LV) : 320;
@@ -447,10 +578,12 @@ const BattleModule = {
     this.enemies = [];
     this.floats = [];
     this.particles = [];
+    this.runDust = [];
     this.smokePuffs = [];
     this.debris = [];
     this.shockwaves = [];
     this.vfxEffects = [];
+    this.tornadoZones = [];
     this.souls = [];
     this.cooldowns = {};
     this.maxCooldowns = {};
@@ -476,6 +609,7 @@ const BattleModule = {
         this.maxCooldowns[uid] = stats.cooldown;
         this.preloadImage(u, 'unit');
         this.preloadSheet3x3(u);
+        this.preloadVfxImage(u.id);
       }
     });
     ENEMY_LIST.filter(e => e.map === map.name).forEach(e => {
@@ -485,115 +619,28 @@ const BattleModule = {
     if (this.bossEntity) {
       this.preloadImage(this.bossEntity, 'boss');
       this.preloadSheet3x3(this.bossEntity);
+      this.preloadVfxImage(this.bossEntity.id);
     }
     AvatarHelper.SPECIAL_TRAIT_IDS.forEach(tid => this.preloadTraitIcon(tid));
-    Object.keys(this.VFX_CONFIG).forEach(uid => this.preloadVfxImage(uid));
     if (map && map.id) {
       this.preloadMapBg(map.id);
       this.preloadBaseImg(`e_base_${map.id}`);
     }
     this.preloadBaseImg(PlayerState.equippedBase || 'free_base');
 
-    UI.switchTab('battle', true);
-  },
-
-  startChallenge(tier, map, stageNum, bucket) {
-    this.stop();
-    this.battleMode = 'challenge';
-    this.challengeCfg = { tier, bucket };
-    this.legendCfg = null;
-    this.legendBossQueue = [];
-    this.map = map;
-    this.stageNum = stageNum;
-    this.active = true;
-    this.paused = false;
-    this.showMenuWarn = false;
-    this.resultState = null;
-    this.lastReward = null;
-    this.baseExplosion = null;
-
-    const mapIndex = map.id === 'm1' ? 0 : map.id === 'm2' ? 1 : 2;
-    const isBoss = stageNum % 10 === 0;
-    const scale = Math.pow(1.18, mapIndex * 12 + (stageNum - 1));
-    const mBonus = DataHelper.getMachineBonuses();
-    const sc = tier.scaling;
-
-    this.catBaseMaxHp = 3500 + mapIndex * 2500 + mBonus.baseHpBonus;
-    this.catBaseHp = this.catBaseMaxHp;
-    this.enemyBaseMaxHp = Math.round((6500 + stageNum * 1400) * Math.pow(2.6, mapIndex) * (isBoss ? 2.2 : 1) * sc.baseHpMult);
-    this.enemyBaseHp = this.enemyBaseMaxHp;
-
-    this.has3xUnlocked = false;
-    this.useGoldHunter = false;
-    this.speedMult = PlayerState.battleSettings.speed2x ? 2 : 1;
-    this.walletLv = 1;
-    this.battleYen = 320;
-
-    this.allies = [];
-    this.enemies = [];
-    this.floats = [];
-    this.particles = [];
-    this.smokePuffs = [];
-    this.debris = [];
-    this.shockwaves = [];
-    this.vfxEffects = [];
-    this.souls = [];
-    this.cooldowns = {};
-    this.maxCooldowns = {};
-    this.readyFlash = {};
-    this.shakeTimer = 0;
-    this.shakeMag = 0;
-
-    this.elapsed = 0;
-    this.spawnTimer = 3.2;
-    this.waveIndex = 0;
-    this.wavePending = 0;
-    this.waveSubTimer = 0;
-    this.bossSpawned = false;
-    this.bossBannerTimer = 0;
-
-    // Boss appears on normal boss stages OR forced on Hard (24h) & Extreme (Weekly) Challenges
-    if (isBoss && map.bosses[stageNum]) {
-      this.bossEntity = DataHelper.getBoss(map.bosses[stageNum]);
-    } else if (sc.forceBoss) {
-      const bossKey = stageNum <= 10 ? 10 : stageNum <= 20 ? 20 : 30;
-      this.bossEntity = DataHelper.getBoss(map.bosses[bossKey]);
-    } else {
-      this.bossEntity = null;
+    if (typeof QuestModule !== 'undefined') {
+      QuestModule.track('challengesPlayed', 1);
     }
-    this.stageScale = scale;
 
-    PlayerState.deck.forEach(uid => {
-      const inv = PlayerState.inventory.find(i => i.uid === uid);
-      if (inv) {
-        const u = DataHelper.getUnit(inv.unitId);
-        const stats = DataHelper.getUnitStats(inv);
-        this.maxCooldowns[uid] = stats.cooldown;
-        this.preloadImage(u, 'unit');
-        this.preloadSheet3x3(u);
-      }
-    });
-    ENEMY_LIST.filter(e => e.map === map.name).forEach(e => {
-      this.preloadImage(e, 'enemy');
-      this.preloadSheet3x3(e);
-    });
-    if (this.bossEntity) {
-      this.preloadImage(this.bossEntity, 'boss');
-      this.preloadSheet3x3(this.bossEntity);
+    if (typeof MusicManager !== 'undefined') {
+      MusicManager.playMode('challenge', ['battle', 'story']);
     }
-    AvatarHelper.SPECIAL_TRAIT_IDS.forEach(tid => this.preloadTraitIcon(tid));
-    Object.keys(this.VFX_CONFIG).forEach(uid => this.preloadVfxImage(uid));
-    if (map && map.id) {
-      this.preloadMapBg(map.id);
-      this.preloadBaseImg(`e_base_${map.id}`);
-    }
-    this.preloadBaseImg(PlayerState.equippedBase || 'free_base');
 
     UI.switchTab('battle', true);
   },
 
-  startLegendStage(legendCfg, map) {
-    this.stop();
+  startLegendStage(legendCfg, map, opts = {}) {
+    this.stop(true);
     this.battleMode = 'legend';
     this.challengeCfg = null;
     this.legendCfg = legendCfg;
@@ -615,20 +662,27 @@ const BattleModule = {
     this.enemyBaseMaxHp = Math.round((6500 + 30 * 1400) * Math.pow(2.6, mapIndex) * 2.2 * 45.0);
     this.enemyBaseHp = this.enemyBaseMaxHp;
 
-    this.has3xUnlocked = false;
+    const useSpeed3x = !!opts.useSpeed3x;
+    const useSpeed2x = !useSpeed3x && (opts.useSpeed2x !== undefined ? !!opts.useSpeed2x : !!PlayerState.battleSettings.speed2x);
+    const useMaxLv = !!opts.useMaxLv;
+
+    this.has3xUnlocked = useSpeed3x;
+    this.usedMaxLv = useMaxLv;
     this.useGoldHunter = false;
-    this.speedMult = PlayerState.battleSettings.speed2x ? 2 : 1;
-    this.walletLv = 1;
-    this.battleYen = 320;
+    this.speedMult = useSpeed3x ? 3 : (useSpeed2x ? 2 : 1);
+    this.walletLv = useMaxLv ? this.MAX_WALLET_LV : 1;
+    this.battleYen = useMaxLv ? this.getWalletCap(this.MAX_WALLET_LV) : 320;
 
     this.allies = [];
     this.enemies = [];
     this.floats = [];
     this.particles = [];
+    this.runDust = [];
     this.smokePuffs = [];
     this.debris = [];
     this.shockwaves = [];
     this.vfxEffects = [];
+    this.tornadoZones = [];
     this.souls = [];
     this.cooldowns = {};
     this.maxCooldowns = {};
@@ -656,21 +710,197 @@ const BattleModule = {
         this.maxCooldowns[uid] = stats.cooldown;
         this.preloadImage(u, 'unit');
         this.preloadSheet3x3(u);
+        this.preloadVfxImage(u.id);
       }
     });
     this.legendBossQueue.forEach(b => {
       this.preloadImage(b, 'boss');
       this.preloadSheet3x3(b);
+      this.preloadVfxImage(b.id);
     });
     AvatarHelper.SPECIAL_TRAIT_IDS.forEach(tid => this.preloadTraitIcon(tid));
-    Object.keys(this.VFX_CONFIG).forEach(uid => this.preloadVfxImage(uid));
     if (map && map.id) {
       this.preloadMapBg(map.id);
       this.preloadBaseImg(`e_base_${map.id}`);
     }
     this.preloadBaseImg(PlayerState.equippedBase || 'free_base');
 
+    if (typeof MusicManager !== 'undefined') {
+      MusicManager.playMode('legend', ['legend_stage', 'challenge', 'battle', 'story']);
+    }
+
     UI.switchTab('battle', true);
+  },
+
+  // Keeps all active boosters from the previous Stage 30 run & resets all unit cooldowns to 0s immediately.
+  startSecretMiharkStage(map, opts = {}) {
+    this.stop(true);
+    this.battleMode = 'secret';
+    this.challengeCfg = null;
+    this.legendCfg = null;
+    this.legendBossQueue = [];
+    this.secretTriggered = false;
+    this.map = map || StoryModule.maps[0];
+    this.stageNum = 30;
+    this.active = true;
+    this.paused = false;
+    this.showMenuWarn = false;
+    this.resultState = null;
+    this.lastReward = null;
+    this.baseExplosion = null;
+
+    const mBonus = DataHelper.getMachineBonuses();
+    this.catBaseMaxHp = 4500 + mBonus.baseHpBonus;
+    this.catBaseHp = this.catBaseMaxHp;
+    this.enemyBaseMaxHp = 65000;
+    this.enemyBaseHp = this.enemyBaseMaxHp;
+
+    // Preserve boosters from the previous Stage 30 run (3x Speed, 2x Speed, Max Lv, Gold Hunter)
+    const useSpeed3x = !!opts.useSpeed3x;
+    const useSpeed2x = !useSpeed3x && (opts.useSpeed2x !== undefined ? !!opts.useSpeed2x : !!PlayerState.battleSettings.speed2x);
+    const useMaxLv = !!opts.useMaxLv;
+
+    this.has3xUnlocked = useSpeed3x;
+    this.speedMult = opts.speedMult || (useSpeed3x ? 3 : (useSpeed2x ? 2 : 1));
+    this.usedMaxLv = useMaxLv;
+    this.useGoldHunter = !!opts.useGoldHunter;
+    this.walletLv = useMaxLv ? this.MAX_WALLET_LV : 1;
+    this.battleYen = useMaxLv ? this.getWalletCap(this.MAX_WALLET_LV) : 450;
+
+    this.allies = [];
+    this.enemies = [];
+    this.floats = [];
+    this.particles = [];
+    this.runDust = [];
+    this.smokePuffs = [];
+    this.debris = [];
+    this.shockwaves = [];
+    this.vfxEffects = [];
+    this.tornadoZones = [];
+    this.souls = [];
+    this.cooldowns = {};
+    this.maxCooldowns = {};
+    this.readyFlash = {};
+    this.shakeTimer = 0;
+    this.shakeMag = 0;
+
+    this.elapsed = 0;
+    this.spawnTimer = 1.4;
+    this.waveIndex = 0;
+    this.wavePending = 0;
+    this.waveSubTimer = 0;
+    this.bossSpawned = false;
+    this.bossBannerTimer = 2.8;
+    this.bossEntity = DataHelper.getBoss('b_secret_m1') || {
+      id: 'b_secret_m1',
+      name: 'Mihark (Secret)',
+      map: 'Map 1: New Sea',
+      hp: 26000,
+      atk: 380,
+      range: 115,
+      waveRange: 440,
+      speed: 16,
+      isRaid: true,
+      rewardYen: 1800,
+      rewardExp: 1500,
+      img: 'assets/units/u_m06.png'
+    };
+
+    // Reset ALL unit cooldowns to 0s immediately so every unit is ready to deploy!
+    PlayerState.deck.forEach(uid => {
+      const inv = PlayerState.inventory.find(i => i.uid === uid);
+      if (inv) {
+        const u = DataHelper.getUnit(inv.unitId);
+        const stats = DataHelper.getUnitStats(inv);
+        this.cooldowns[uid] = 0;
+        this.maxCooldowns[uid] = stats.cooldown;
+        this.readyFlash[uid] = 0.6;
+        this.preloadImage(u, 'unit');
+        this.preloadSheet3x3(u);
+        this.preloadVfxImage(u.id);
+      }
+    });
+    if (this.bossEntity) {
+      this.preloadImage(this.bossEntity, 'boss');
+      this.preloadSheet3x3(this.bossEntity);
+      this.preloadVfxImage(this.bossEntity.id);
+    }
+    AvatarHelper.SPECIAL_TRAIT_IDS.forEach(tid => this.preloadTraitIcon(tid));
+    if (this.map && this.map.id) {
+      this.preloadMapBg(this.map.id);
+      this.preloadBaseImg(`e_base_${this.map.id}`);
+    }
+    this.preloadBaseImg(PlayerState.equippedBase || 'free_base');
+
+    if (typeof MusicManager !== 'undefined') {
+      MusicManager.playMode('secret', ['secret_mihark', 'mihark', 'legend', 'battle', 'story']);
+    }
+
+    UI.switchTab('battle', true);
+    UI.showToast('⚡ SECRET STAGE TRIGGERED! Boosters kept & All Cooldowns Reset!', 'warn', 3200);
+  },
+
+  grantSecretMiharkReward() {
+    const unit = DataHelper.getUnit('u_m06');
+    if (!unit) return { isSecret: true, yen: 500, exp: 2500 };
+
+    PlayerState.yen += 500;
+    PlayerState.exp += 2500;
+
+    const existing = PlayerState.inventory.find(i => i.unitId === unit.id);
+    let unitDrop = null;
+
+    if (existing) {
+      const maxPlus = typeof UserRank !== 'undefined' ? UserRank.getMaxPlusLevel(unit.rarity) : 100;
+      const curPlus = existing.plusLv || 0;
+      if (curPlus < maxPlus) {
+        existing.plusLv = curPlus + 1;
+        unitDrop = { unit, status: 'PLUS', levelLabel: DataHelper.formatLevel(existing), tokenGain: 0 };
+      } else {
+        const tokenGain = RARITY_TOKEN_REWARD[unit.rarity] || 350;
+        PlayerState.tokens += tokenGain;
+        unitDrop = { unit, status: 'TOKEN', levelLabel: DataHelper.formatLevel(existing), tokenGain };
+      }
+    } else {
+      const newUid = 'inv_' + Date.now() + '_' + Math.floor(Math.random() * 100000);
+      PlayerState.inventory.push({
+        uid: newUid,
+        unitId: unit.id,
+        level: 1,
+        plusLv: 0,
+        traitId: 't_none',
+        isEvo: false
+      });
+      unitDrop = { unit, status: 'NEW', levelLabel: 'Lv.1', tokenGain: 0 };
+    }
+
+    UI.renderHUD();
+    return {
+      isSecret: true,
+      yen: 500,
+      exp: 2500,
+      rerolls: 0,
+      unitDrop
+    };
+  },
+
+  toggleSpeed() {
+    if (this.has3xUnlocked) {
+      this.speedMult = this.speedMult === 1 ? 2 : this.speedMult === 2 ? 3 : 1;
+    } else {
+      this.speedMult = this.speedMult === 1 ? 2 : 1;
+    }
+    if (typeof SoundFX !== 'undefined') SoundFX.play('click');
+    this.syncControlsDOM();
+  },
+
+  toggleFullscreen() {
+    const el = document.documentElement;
+    if (!document.fullscreenElement) {
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+    } else if (document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    }
   },
 
   mountCanvas() {
@@ -678,30 +908,14 @@ const BattleModule = {
     this.rafId = requestAnimationFrame((ts) => this.loop(ts));
   },
 
-  stop() {
+  stop(keepMusic = false) {
     this.active = false;
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
-  },
-
-  toggleSpeed() {
-    if (this.paused || this.resultState || this.baseExplosion) return;
-    if (this.has3xUnlocked) {
-      this.speedMult = this.speedMult === 1 ? 2 : this.speedMult === 2 ? 3 : 1;
-    } else {
-      this.speedMult = this.speedMult === 2 ? 1 : 2;
-    }
-    this.syncControlsDOM();
-  },
-
-  toggleFullscreen() {
-    const docEl = document.documentElement;
-    if (!document.fullscreenElement) {
-      if (docEl.requestFullscreen) docEl.requestFullscreen().catch(() => {});
-    } else if (document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
+    if (!keepMusic && typeof MusicManager !== 'undefined' && (!this.resultState || typeof UI === 'undefined' || UI.currentTab === 'battle')) {
+      MusicManager.playMode('menu');
     }
   },
 
@@ -730,6 +944,7 @@ const BattleModule = {
     if (this.battleYen < cost) return;
     this.battleYen -= cost;
     this.walletLv += 1;
+    if (typeof SoundFX !== 'undefined') SoundFX.play('wallet');
     this.addFloat(this.CAT_BASE_X, this.GROUND_Y - 120, `WALLET LV.${this.walletLv}!`, '#facc15');
     this.syncControlsDOM();
   },
@@ -747,6 +962,7 @@ const BattleModule = {
     if (this.battleYen < stats.cost) return;
 
     if (trait.maxSpawn === 1 && this.allies.some(a => a.uid === uid)) {
+      if (typeof SoundFX !== 'undefined') SoundFX.play('error');
       this.addFloat(this.CAT_BASE_X + 30, this.GROUND_Y - 90, 'MONARCH LIMIT (1)!', '#ef4444');
       return;
     }
@@ -754,6 +970,7 @@ const BattleModule = {
     this.battleYen -= stats.cost;
     this.cooldowns[uid] = stats.cooldown;
     this.maxCooldowns[uid] = stats.cooldown;
+    if (typeof SoundFX !== 'undefined') SoundFX.play('deploy');
 
     const sz = base.rarity === 'Secret'
       ? 156
@@ -765,6 +982,8 @@ const BattleModule = {
             ? 124
             : 118;
     const skillInterval = (this.RARITY_ATK_INTERVAL[base.rarity] || 2.0) * (trait.cdMult || 1);
+
+    this.preloadVfxImage(base.id);
 
     this.allies.push({
       uid: inv.uid,
@@ -781,15 +1000,17 @@ const BattleModule = {
       maxHp: stats.hp,
       atk: stats.atk,
       range: Math.max(52, stats.range * 0.78),
+      waveRange: base.waveRange || 0,
       speed: stats.speed * 3.3,
       atkInterval: Math.max(1.0, skillInterval),
-      atkDuration: base.id === 'u_s01' ? 0.95 : 0.56,
+      atkDuration: base.id === 'u_s01' ? 1.50 : base.id === 'u_m05' ? 0.95 : base.id === 'u_m01' ? 0.90 : 0.58,
       atkTimer: 0.25,
       atkAnimTimer: 0,
       atkHitDone: false,
       type: stats.type,
       size: sz,
-      walkPhase: Math.random() * 3,
+      walkPhase: Math.random() * 6,
+      dustTimer: Math.random() * 0.2,
       animState: 'run',
       kbVel: 0,
       kbAir: 0,
@@ -806,6 +1027,7 @@ const BattleModule = {
       if (!PlayerState.indexData.discoveredBosses.includes(template.id)) {
         PlayerState.indexData.discoveredBosses.push(template.id);
       }
+      this.preloadVfxImage(template.id);
     } else if (!PlayerState.indexData.discoveredEnemies.includes(template.id)) {
       PlayerState.indexData.discoveredEnemies.push(template.id);
     }
@@ -839,15 +1061,17 @@ const BattleModule = {
       maxHp: hp,
       atk,
       range: Math.max(48, template.range * 0.75),
+      waveRange: template.waveRange || 0,
       speed: template.speed * 3.2,
       atkInterval: isBoss ? 1.95 : 1.45,
-      atkDuration: 0.54,
+      atkDuration: 0.56,
       atkTimer: 0.35,
       atkAnimTimer: 0,
       atkHitDone: false,
       rewardYen: template.rewardYen,
       size: sz,
-      walkPhase: Math.random() * 3,
+      walkPhase: Math.random() * 6,
+      dustTimer: Math.random() * 0.2,
       animState: 'run',
       kbVel: 0,
       kbAir: 0,
@@ -860,6 +1084,41 @@ const BattleModule = {
   triggerShake(mag, duration = 0.14) {
     this.shakeMag = Math.max(this.shakeMag, mag);
     this.shakeTimer = Math.max(this.shakeTimer, duration);
+  },
+
+  spawnRunDust(x, isAlly, isBoss = false) {
+    if (this.runDust.length >= 64) return;
+    const dir = isAlly ? -1 : 1;
+    const count = isBoss ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+      this.runDust.push({
+        x: x + dir * (10 + Math.random() * 14),
+        y: this.GROUND_Y - 2 - Math.random() * 5,
+        vx: dir * (22 + Math.random() * 32),
+        vy: -(12 + Math.random() * 20),
+        r: (isBoss ? 7 : 4.2) + Math.random() * 3.2,
+        life: 0.28 + Math.random() * 0.14,
+        maxLife: 0.42
+      });
+    }
+  },
+
+  // Spawn All Mite's lingering 5-second cyclone hazard right where his punch impacts
+  spawnAllMiteTornado(attacker, x) {
+    const clampedX = Math.max(this.CAT_BASE_X + 60, Math.min(this.ENEMY_BASE_X - 20, x));
+    this.tornadoZones.push({
+      x: clampedX,
+      y: this.GROUND_Y,
+      radius: 96,
+      height: 210,
+      life: 5.0,
+      maxLife: 5.0,
+      tickTimer: 0.15,
+      tickInterval: 0.45,
+      dmg: Math.max(15, Math.round(attacker.atk * 0.22)),
+      yenMult: attacker.trait ? (attacker.trait.yenMult || 1) : 1,
+      phase: Math.random() * Math.PI * 2
+    });
   },
 
   spawnSparks(x, y, color, count = 6, speed = 140) {
@@ -931,6 +1190,7 @@ const BattleModule = {
     };
 
     this.triggerShake(16, 1.0);
+    if (typeof SoundFX !== 'undefined') SoundFX.play('baseBoom');
 
     this.shockwaves.push({
       x: bx,
@@ -974,47 +1234,73 @@ const BattleModule = {
     }
   },
 
-  onUnitAttackVfx(attacker, targetX, targetY, isAlly) {
+  onUnitAttackVfx(attacker, targetX, targetY, isAlly, extra = null) {
     const vfxId = isAlly ? attacker.unitId : (attacker.isBoss ? attacker.id : null);
     if (vfxId && this.VFX_CONFIG[vfxId]) {
       const cfg = this.VFX_CONFIG[vfxId];
       const rec = this.preloadVfxImage(vfxId);
-      const dir = isAlly ? 1 : -1;
-      const startX = cfg.mode === 'sky_drop' ? attacker.x + 12 * dir : attacker.x + 36 * dir;
-      const startY = cfg.mode === 'sky_drop' ? attacker.y - 195 : attacker.y - 10;
+      const isHighTier = this.isHighTierVfxId(vfxId);
 
-      this.vfxEffects.push({
-        unitId: vfxId,
-        isAlly,
-        mode: cfg.mode,
-        rec,
-        sx: startX,
-        sy: startY,
-        tx: targetX,
-        ty: targetY,
-        size: cfg.size,
-        color: cfg.color,
-        accent: cfg.accent,
-        life: cfg.duration,
-        maxLife: cfg.duration,
-        impactDone: false
-      });
+      // High-tier units/bosses always play VFX (with SVG fallback).
+      // Common/Rare/Epic/Legend play custom VFX sheet as soon as assets/vfx/vfx_{id}.png is present,
+      // and fall back cleanly to Battle Cats smoke if no custom file exists yet.
+      if (isHighTier || (rec && rec.ready && !rec.isFallback)) {
+        const dir = isAlly ? 1 : -1;
+        const hoverOffset = (isAlly && attacker.unitId === 'u_m01') ? 24 : 0;
+        const startX = cfg.mode === 'sky_drop' ? attacker.x + 18 * dir : attacker.x + 36 * dir;
+        const startY = cfg.mode === 'sky_drop'
+          ? attacker.y - 195
+          : (attacker.y - 10 - hoverOffset);
 
-      if (cfg.shake && cfg.mode !== 'sky_drop') this.triggerShake(cfg.shake, 0.22);
+        // Keep horizontal beams firing straight ahead at chest/hand height (never angling into the ground)
+        const finalTargetY = cfg.mode === 'beam' ? startY : targetY;
+        const syncDt = cfg.mode === 'sky_drop' || cfg.mode === 'beam';
 
-      if (cfg.mode !== 'projectile' && cfg.mode !== 'sky_drop') {
-        this.shockwaves.push({
-          x: targetX,
-          y: targetY,
-          r: 18,
-          maxR: cfg.size * 0.75,
+        this.vfxEffects.push({
+          unitId: vfxId,
+          isAlly,
+          mode: cfg.mode,
+          rec,
+          sx: startX,
+          sy: startY,
+          tx: targetX,
+          ty: finalTargetY,
+          size: cfg.size,
           color: cfg.color,
-          life: 0.36,
-          maxLife: 0.36
+          accent: cfg.accent,
+          life: cfg.duration,
+          maxLife: cfg.duration,
+          syncDt,
+          pendingImpact: extra && extra.pendingImpact ? extra.pendingImpact : null,
+          impactDone: false
         });
-        this.spawnSparks(targetX, targetY, cfg.accent, 14, 210);
+
+        if (cfg.shake && cfg.mode !== 'sky_drop') {
+          this.triggerShake(cfg.shake, isHighTier ? 0.22 : 0.14);
+        }
+
+        if (typeof SoundFX !== 'undefined') {
+          if (cfg.mode === 'wave_slash') SoundFX.play('wave');
+          else if (cfg.mode === 'beam' || cfg.mode === 'sky_strike') SoundFX.play('laser');
+          else SoundFX.play(isHighTier ? 'explosion' : 'hit');
+        }
+
+        if (cfg.mode !== 'projectile' && cfg.mode !== 'sky_drop') {
+          if (isHighTier) {
+            this.shockwaves.push({
+              x: targetX,
+              y: targetY,
+              r: 18,
+              maxR: cfg.size * 0.75,
+              color: cfg.color,
+              life: 0.36,
+              maxLife: 0.36
+            });
+          }
+          this.spawnSparks(targetX, targetY, cfg.accent, isHighTier ? 14 : 6, isHighTier ? 210 : 145);
+        }
+        return;
       }
-      return;
     }
 
     if (isAlly && ['Common', 'Rare', 'Epic', 'Legend'].includes(attacker.rarity)) {
@@ -1026,6 +1312,7 @@ const BattleModule = {
       }[attacker.rarity];
       this.spawnBattleCatsSmoke(targetX, targetY, cfg.scale, cfg.accent);
       this.spawnSparks(targetX, targetY, cfg.accent, 4, 115);
+      if (typeof SoundFX !== 'undefined') SoundFX.play('hit');
       return;
     }
 
@@ -1035,9 +1322,11 @@ const BattleModule = {
       this.spawnBattleCatsSmoke(targetX, targetY, scale, accent);
       this.spawnSparks(targetX, targetY, accent, attacker.isBoss ? 8 : 4, attacker.isBoss ? 155 : 115);
       if (attacker.isBoss) this.triggerShake(4.5, 0.12);
+      if (typeof SoundFX !== 'undefined') SoundFX.play(attacker.isBoss ? 'explosion' : 'hit');
       return;
     }
 
+    if (typeof SoundFX !== 'undefined') SoundFX.play('hit');
     this.spawnSparks(targetX, targetY, '#38bdf8', 6, 130);
   },
 
@@ -1162,18 +1451,40 @@ const BattleModule = {
 
   applyAllyAttackHit(a) {
     const cap = this.getWalletCap(this.walletLv);
-    const targets = this.enemies.filter(e => e.hp > 0 && e.x >= a.x - 15 && e.x - a.x <= a.range + 20);
-    const hitEnemyBase = (this.ENEMY_BASE_X - a.x) <= a.range + 35;
+    // Close-range trigger (a.range) but long-range wave slash (a.waveRange) pierces enemies far behind!
+    const effectiveRange = a.waveRange > 0 ? Math.max(a.range, a.waveRange) : a.range;
+    const targets = this.enemies.filter(e => e.hp > 0 && e.x >= a.x - 15 && e.x - a.x <= effectiveRange + 20);
+    const hitEnemyBase = (this.ENEMY_BASE_X - a.x) <= effectiveRange + 35;
+
+    // Birus (u_s01): launch the sky_drop orb first; deal damage right when the sphere actually hits the ground!
+    if (a.unitId === 'u_s01' && (targets.length > 0 || hitEnemyBase)) {
+      const front = targets.length > 0 ? targets.reduce((p, c) => (p.x < c.x ? p : c)) : null;
+      const dropX = front ? front.x : (this.ENEMY_BASE_X - 35);
+      const dropY = front ? front.y : (this.GROUND_Y - 75);
+      this.onUnitAttackVfx(a, dropX, dropY, true, {
+        pendingImpact: {
+          unitId: a.unitId,
+          atk: a.atk,
+          range: effectiveRange,
+          type: a.type,
+          trait: a.trait
+        }
+      });
+      return;
+    }
+
+    let impactX = null;
 
     if (targets.length > 0) {
       const front = targets.reduce((p, c) => (p.x < c.x ? p : c));
-      const hitList = a.type === 'AoE' ? targets : [front];
-      this.onUnitAttackVfx(a, front.x, front.y, true);
+      const hitList = (a.type === 'AoE' || a.waveRange > 0) ? targets : [front];
+      const vfxTargetX = a.waveRange > 0 ? Math.min(this.ENEMY_BASE_X, a.x + effectiveRange) : front.x;
+      impactX = front.x;
+      this.onUnitAttackVfx(a, vfxTargetX, front.y, true);
 
       hitList.forEach(t => {
         t.hp -= a.atk;
         t.hitFlash = 0.14;
-        t.kbVel = t.isBoss ? 40 : 120;
         this.addFloat(t.x, t.y - t.size * 0.45, `-${a.atk.toLocaleString()}`, '#fbbf24');
         if (t.hp > 0) {
           this.applyStatusEffects(a, t, true);
@@ -1186,11 +1497,13 @@ const BattleModule = {
       });
     }
 
-    // Always damage Enemy Base whenever it is inside attack range (even if enemies are in front of it)
+    // Always damage Enemy Base whenever it is inside attack/wave range
     if (hitEnemyBase && this.enemyBaseHp > 0) {
       this.enemyBaseHp = Math.max(0, this.enemyBaseHp - a.atk);
       if (targets.length === 0) {
-        this.onUnitAttackVfx(a, this.ENEMY_BASE_X - 35, this.GROUND_Y - 75, true);
+        const vfxTargetX = a.waveRange > 0 ? Math.min(this.ENEMY_BASE_X, a.x + effectiveRange) : (this.ENEMY_BASE_X - 35);
+        impactX = this.ENEMY_BASE_X - 45;
+        this.onUnitAttackVfx(a, vfxTargetX, this.GROUND_Y - 75, true);
       } else {
         this.spawnSparks(this.ENEMY_BASE_X - 30, this.GROUND_Y - 85, '#f87171', 5, 130);
       }
@@ -1199,21 +1512,64 @@ const BattleModule = {
         this.triggerBaseExplosion('enemy');
       }
     }
+
+    // All Mite (u_m04): leave behind a 5-second damaging wind tornado at the punch impact spot
+    if (a.unitId === 'u_m04' && impactX !== null) {
+      this.spawnAllMiteTornado(a, impactX);
+    }
+  },
+
+  resolveSkyDropImpact(v) {
+    const imp = v.pendingImpact;
+    if (!imp) return;
+    v.pendingImpact = null;
+
+    const cap = this.getWalletCap(this.walletLv);
+    const blastRadius = Math.max(135, imp.range * 0.58);
+    const pseudoAttacker = {
+      unitId: imp.unitId,
+      atk: imp.atk,
+      trait: imp.trait || { yenMult: 1 }
+    };
+
+    const hitList = this.enemies.filter(e => e.hp > 0 && Math.abs(e.x - v.tx) <= blastRadius);
+    hitList.forEach(t => {
+      t.hp -= imp.atk;
+      t.hitFlash = 0.16;
+      this.addFloat(t.x, t.y - t.size * 0.45, `-${imp.atk.toLocaleString()}`, '#fbbf24');
+      if (t.hp > 0) {
+        this.applyStatusEffects(pseudoAttacker, t, true);
+      } else {
+        const bonusYen = Math.round(t.rewardYen * (pseudoAttacker.trait.yenMult || 1));
+        this.battleYen = Math.min(cap, this.battleYen + bonusYen);
+        this.addFloat(t.x, t.y - t.size * 0.7, `+${bonusYen} YEN`, '#38bdf8');
+        this.spawnSparks(t.x, t.y, '#fb923c', 12, 190);
+      }
+    });
+
+    if (this.enemyBaseHp > 0 && Math.abs(this.ENEMY_BASE_X - v.tx) <= blastRadius + 30) {
+      this.enemyBaseHp = Math.max(0, this.enemyBaseHp - imp.atk);
+      this.addFloat(this.ENEMY_BASE_X - 25, this.GROUND_Y - 125, `-${imp.atk.toLocaleString()}`, '#f87171');
+      if (this.enemyBaseHp <= 0) {
+        this.triggerBaseExplosion('enemy');
+      }
+    }
   },
 
   applyEnemyAttackHit(e) {
-    const targets = this.allies.filter(a => a.hp > 0 && a.x <= e.x + 15 && e.x - a.x <= e.range + 20);
-    const hitCatBase = (e.x - this.CAT_BASE_X) <= e.range + 35;
+    const effectiveRange = e.waveRange > 0 ? Math.max(e.range, e.waveRange) : e.range;
+    const targets = this.allies.filter(a => a.hp > 0 && a.x <= e.x + 15 && e.x - a.x <= effectiveRange + 20);
+    const hitCatBase = (e.x - this.CAT_BASE_X) <= effectiveRange + 35;
 
     if (targets.length > 0) {
       const front = targets.reduce((p, c) => (p.x > c.x ? p : c));
-      const hitList = e.isBoss ? targets : [front];
-      this.onUnitAttackVfx(e, front.x, front.y, false);
+      const hitList = (e.isBoss || e.waveRange > 0) ? targets : [front];
+      const vfxTargetX = e.waveRange > 0 ? Math.max(this.CAT_BASE_X, e.x - effectiveRange) : front.x;
+      this.onUnitAttackVfx(e, vfxTargetX, front.y, false);
 
       hitList.forEach(t => {
         t.hp -= e.atk;
         t.hitFlash = 0.14;
-        t.kbVel = e.isBoss ? -130 : -75;
         this.addFloat(t.x, t.y - t.size * 0.45, `-${e.atk.toLocaleString()}`, '#fb7185');
         if (t.hp > 0) {
           this.applyStatusEffects(e, t, false);
@@ -1238,6 +1594,9 @@ const BattleModule = {
   spawnSoul(ent, isAlly) {
     if (!ent || ent._soulSpawned) return;
     ent._soulSpawned = true;
+    if (!isAlly && typeof QuestModule !== 'undefined') {
+      QuestModule.track('kills', 1);
+    }
     const isBoss = !isAlly && !!ent.isBoss;
     this.souls.push({
       x: ent.x,
@@ -1253,8 +1612,13 @@ const BattleModule = {
     });
   },
 
-  update(dt) {
+  update(dt, rawDt) {
     if (this.paused || this.resultState) return;
+
+    const baseRawDt = typeof rawDt === 'number' ? rawDt : (dt / Math.max(1, this.speedMult || 1));
+    // Keep VFX readable and smooth even at 2x / 3x battle speed
+    const vfxSpeedScale = 1 + (Math.max(1, this.speedMult || 1) - 1) * 0.25;
+    const vfxDt = baseRawDt * vfxSpeedScale;
 
     if (this.shakeTimer > 0) {
       this.shakeTimer = Math.max(0, this.shakeTimer - dt);
@@ -1268,6 +1632,17 @@ const BattleModule = {
       p.y += p.vy * dt;
       p.vy += 320 * dt;
       if (p.life <= 0) this.particles.splice(i, 1);
+    }
+
+    for (let i = this.runDust.length - 1; i >= 0; i--) {
+      const d = this.runDust[i];
+      d.life -= dt;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.vx *= 0.92;
+      d.vy *= 0.92;
+      d.r += 7.5 * dt;
+      if (d.life <= 0) this.runDust.splice(i, 1);
     }
 
     for (let i = this.smokePuffs.length - 1; i >= 0; i--) {
@@ -1307,10 +1682,13 @@ const BattleModule = {
 
     for (let i = this.vfxEffects.length - 1; i >= 0; i--) {
       const v = this.vfxEffects[i];
-      v.life -= dt;
+      v.life -= v.syncDt ? dt : vfxDt;
       const progress = 1 - Math.max(0, v.life / v.maxLife);
       if ((v.mode === 'projectile' || v.mode === 'sky_drop') && !v.impactDone && progress >= 0.65) {
         v.impactDone = true;
+        if (v.pendingImpact) {
+          this.resolveSkyDropImpact(v);
+        }
         this.shockwaves.push({
           x: v.tx,
           y: v.ty,
@@ -1324,6 +1702,44 @@ const BattleModule = {
         this.triggerShake(11, 0.24);
       }
       if (v.life <= 0) this.vfxEffects.splice(i, 1);
+    }
+
+    // Update All Mite's 5-second lingering Tornado Zones
+    for (let i = this.tornadoZones.length - 1; i >= 0; i--) {
+      const z = this.tornadoZones[i];
+      z.life -= dt;
+      z.phase += dt * 11;
+      z.tickTimer -= dt;
+
+      if (z.tickTimer <= 0 && !this.baseExplosion) {
+        z.tickTimer = z.tickInterval;
+        const cap = this.getWalletCap(this.walletLv);
+        const inZone = this.enemies.filter(e => e.hp > 0 && Math.abs(e.x - z.x) <= z.radius);
+
+        inZone.forEach(t => {
+          t.hp -= z.dmg;
+          t.hitFlash = 0.08;
+          t.kbVel = Math.max(t.kbVel, t.isBoss ? 18 : 55);
+          this.addFloat(t.x + (Math.random() - 0.5) * 20, t.y - t.size * 0.45, `-${z.dmg.toLocaleString()}`, '#fde047');
+          this.spawnSparks(t.x, t.y - 10, '#fef08a', 3, 120);
+          if (t.hp <= 0) {
+            const bonusYen = Math.round(t.rewardYen * z.yenMult);
+            this.battleYen = Math.min(cap, this.battleYen + bonusYen);
+            this.addFloat(t.x, t.y - t.size * 0.7, `+${bonusYen} YEN`, '#38bdf8');
+            this.spawnSparks(t.x, t.y, '#fb923c', 10, 175);
+          }
+        });
+
+        if (this.enemyBaseHp > 0 && Math.abs(this.ENEMY_BASE_X - z.x) <= z.radius + 25) {
+          this.enemyBaseHp = Math.max(0, this.enemyBaseHp - z.dmg);
+          this.addFloat(this.ENEMY_BASE_X - 25, this.GROUND_Y - 115, `-${z.dmg.toLocaleString()}`, '#fde047');
+          if (this.enemyBaseHp <= 0) {
+            this.triggerBaseExplosion('enemy');
+          }
+        }
+      }
+
+      if (z.life <= 0) this.tornadoZones.splice(i, 1);
     }
 
     for (let i = this.floats.length - 1; i >= 0; i--) {
@@ -1360,13 +1776,36 @@ const BattleModule = {
       if (be.timer >= be.duration && !be.overlayShown) {
         be.overlayShown = true;
         if (be.side === 'enemy') {
-          this.resultState = 'victory';
-          if (this.battleMode === 'challenge') {
-            this.lastReward = ChallengeModule.onBattleVictory(this.challengeCfg);
-          } else if (this.battleMode === 'legend') {
-            this.lastReward = LegendStageModule.onBattleVictory(this.legendCfg);
-          } else {
+          if (typeof QuestModule !== 'undefined') {
+            QuestModule.track('stagesCleared', 1);
+          }
+          if (this.battleMode === 'story' && this.map && this.map.id === 'm1' && this.stageNum === 30) {
+            // Capture active boosters BEFORE StoryModule.onBattleVictory resets unlocked settings
+            const inheritedOpts = {
+              useSpeed3x: this.has3xUnlocked,
+              useSpeed2x: !this.has3xUnlocked && this.speedMult === 2,
+              speedMult: this.speedMult,
+              useMaxLv: !!this.usedMaxLv,
+              useGoldHunter: !!this.useGoldHunter
+            };
             this.lastReward = StoryModule.onBattleVictory(this.map, this.stageNum, this.useGoldHunter);
+            // 25% chance to immediately enter Secret Mihark Stage with boosters preserved!
+            if (Math.random() < 0.25) {
+              this.startSecretMiharkStage(this.map, inheritedOpts);
+              return true;
+            }
+            this.resultState = 'victory';
+          } else {
+            this.resultState = 'victory';
+            if (this.battleMode === 'challenge') {
+              this.lastReward = ChallengeModule.onBattleVictory(this.challengeCfg);
+            } else if (this.battleMode === 'legend') {
+              this.lastReward = LegendStageModule.onBattleVictory(this.legendCfg);
+            } else if (this.battleMode === 'secret') {
+              this.lastReward = this.grantSecretMiharkReward();
+            } else {
+              this.lastReward = StoryModule.onBattleVictory(this.map, this.stageNum, this.useGoldHunter);
+            }
           }
         } else {
           this.resultState = 'defeat';
@@ -1385,9 +1824,7 @@ const BattleModule = {
     Object.keys(this.cooldowns).forEach(uid => {
       if (this.cooldowns[uid] > 0) {
         this.cooldowns[uid] = Math.max(0, this.cooldowns[uid] - dt);
-        if (this.cooldowns[uid] === 0) {
-          this.readyFlash[uid] = 0.45;
-        }
+        if (this.cooldowns[uid] === 0) this.readyFlash[uid] = 0.45;
       }
     });
     Object.keys(this.readyFlash).forEach(uid => {
@@ -1396,7 +1833,19 @@ const BattleModule = {
       }
     });
 
-    if (this.battleMode === 'legend') {
+    if (this.battleMode === 'secret') {
+      // Secret Stage: ONLY spawn Boss Mihark (zero regular mobs)
+      if (!this.bossSpawned && this.bossEntity) {
+        this.spawnTimer -= dt;
+        if (this.spawnTimer <= 0) {
+          this.bossSpawned = true;
+          this.bossBannerTimer = 2.6;
+          this.spawnEnemy(this.bossEntity, true);
+          this.triggerShake(12, 0.35);
+          if (typeof SoundFX !== 'undefined') SoundFX.play('boss');
+        }
+      }
+    } else if (this.battleMode === 'legend') {
       // Legend Stage: ONLY spawn the 3 Bosses of the current map (no regular mobs)
       this.spawnTimer -= dt;
       if (this.spawnTimer <= 0 && this.legendBossQueue.length > 0) {
@@ -1405,6 +1854,7 @@ const BattleModule = {
         this.bossBannerTimer = 2.4;
         this.spawnEnemy(nextBoss, true);
         this.triggerShake(11, 0.35);
+        if (typeof SoundFX !== 'undefined') SoundFX.play('boss');
         this.spawnTimer = 9.0; // Next boss arrives 9s later
       }
     } else {
@@ -1414,6 +1864,7 @@ const BattleModule = {
         this.bossBannerTimer = 2.4;
         this.spawnEnemy(this.bossEntity, true);
         this.triggerShake(10, 0.35);
+        if (typeof SoundFX !== 'undefined') SoundFX.play('boss');
       }
 
       // Wave-based spawning: wait at start -> 1, 2, 3 mobs -> steady waves with clear breathing room
@@ -1490,13 +1941,14 @@ const BattleModule = {
         a.animState = 'attack';
         a.atkAnimTimer = Math.max(0, a.atkAnimTimer - actDt);
         const progress = 1 - a.atkAnimTimer / a.atkDuration;
-        if (!a.atkHitDone && progress >= 0.45) {
+        const triggerPct = a.unitId === 'u_s01' ? 0.24 : (a.unitId === 'u_m05' || a.unitId === 'u_m01') ? 0.28 : 0.45;
+        if (!a.atkHitDone && progress >= triggerPct) {
           a.atkHitDone = true;
           this.applyAllyAttackHit(a);
         }
       } else if (inRangeEnemy || inRangeBase) {
         a.animState = 'idle';
-        a.walkPhase += actDt * 4.2;
+        a.walkPhase += actDt * 5.2;
         a.atkTimer -= actDt;
         if (a.atkTimer <= 0) {
           a.atkTimer = a.atkInterval;
@@ -1507,7 +1959,17 @@ const BattleModule = {
       } else {
         a.animState = 'run';
         a.x += a.speed * actDt;
-        a.walkPhase += actDt * 6.8;
+        const runRate = Math.max(5.5, Math.min(13.0, a.speed * 0.165));
+        a.walkPhase += actDt * runRate;
+
+        // Grounded step dust puffs synced to movement speed (skip for hovering Frieza)
+        if (a.unitId !== 'u_m01') {
+          a.dustTimer = (a.dustTimer || 0) - actDt;
+          if (a.dustTimer <= 0 && (a.kbAir || 0) <= 1) {
+            this.spawnRunDust(a.x, true, false);
+            a.dustTimer = Math.max(0.18, 22 / Math.max(30, a.speed));
+          }
+        }
       }
 
       if (a.hp <= 0) {
@@ -1516,6 +1978,7 @@ const BattleModule = {
       }
     }
 
+    // Update Enemy & Boss Units
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
       if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
@@ -1553,7 +2016,7 @@ const BattleModule = {
         }
       } else if (inRangeAlly || inRangeBase) {
         e.animState = 'idle';
-        e.walkPhase += actDt * 4.2;
+        e.walkPhase += actDt * 5.2;
         e.atkTimer -= actDt;
         if (e.atkTimer <= 0) {
           e.atkTimer = e.atkInterval;
@@ -1564,7 +2027,15 @@ const BattleModule = {
       } else {
         e.animState = 'run';
         e.x -= e.speed * actDt;
-        e.walkPhase += actDt * 6.8;
+        const runRate = Math.max(5.0, Math.min(13.0, e.speed * 0.165));
+        e.walkPhase += actDt * runRate;
+
+        // Grounded step dust puffs synced to movement speed
+        e.dustTimer = (e.dustTimer || 0) - actDt;
+        if (e.dustTimer <= 0 && (e.kbAir || 0) <= 1) {
+          this.spawnRunDust(e.x, false, !!e.isBoss);
+          e.dustTimer = Math.max(0.20, 24 / Math.max(28, e.speed));
+        }
       }
 
       if (e.hp <= 0) {
@@ -1662,7 +2133,8 @@ const BattleModule = {
       u_m02: { primary: '#dc2626', secondary: '#18181b', core: '#fca5a5', ring: '#ef4444', bolts: false, isSecret: false },
       u_m03: { primary: '#38bdf8', secondary: '#facc15', core: '#ffffff', ring: '#7dd3fc', bolts: true,  isSecret: false },
       u_m04: { primary: '#facc15', secondary: '#f97316', core: '#ffffff', ring: '#fde047', bolts: true,  isSecret: false },
-      u_m05: { primary: '#facc15', secondary: '#38bdf8', core: '#ffffff', ring: '#fde047', bolts: true,  isSecret: false }
+      u_m05: { primary: '#facc15', secondary: '#38bdf8', core: '#ffffff', ring: '#fde047', bolts: true,  isSecret: false },
+      u_m06: { primary: '#10b981', secondary: '#34d399', core: '#ffffff', ring: '#6ee7b7', bolts: false, isSecret: false }
     };
 
     if (custom[ent.unitId]) return custom[ent.unitId];
@@ -1793,6 +2265,20 @@ const BattleModule = {
     ctx.restore();
   },
 
+  drawRunDust(ctx) {
+    if (this.runDust.length === 0) return;
+    ctx.save();
+    this.runDust.forEach(d => {
+      const ratio = Math.max(0, d.life / d.maxLife);
+      ctx.globalAlpha = ratio * 0.42;
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath();
+      ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  },
+
   drawEntity(ctx, ent, isAlly) {
     const sz = ent.size;
     const sheetRec = ent.sheet3x3;
@@ -1801,40 +2287,83 @@ const BattleModule = {
     let flyLift = 0;
     if (isAlly && ent.unitId === 'u_s01' && ent.animState === 'attack' && ent.atkAnimTimer > 0) {
       const p = Math.max(0, Math.min(1, 1 - ent.atkAnimTimer / ent.atkDuration));
-      if (p < 0.28) {
-        flyLift = Math.sin((p / 0.28) * (Math.PI / 2)) * 165;
-      } else if (p < 0.76) {
-        flyLift = 165 + Math.sin(p * 20) * 6;
+      if (p < 0.22) {
+        flyLift = Math.sin((p / 0.22) * (Math.PI / 2)) * 165;
+      } else if (p < 0.82) {
+        flyLift = 165 + Math.sin(p * 18) * 6;
       } else {
-        flyLift = 165 * (1 - (p - 0.76) / 0.24);
+        flyLift = 165 * (1 - (p - 0.82) / 0.18);
       }
+    } else if (isAlly && ent.unitId === 'u_m01') {
+      // Frieza levitates smoothly above the ground
+      flyLift = 24 + Math.sin(this.elapsed * 4.2 + ent.walkPhase) * 6;
     }
-
-    const shadowScale = Math.max(0.38, 1 - flyLift / 260);
-    ctx.fillStyle = `rgba(0, 0, 0, ${0.42 * shadowScale})`;
-    ctx.beginPath();
-    ctx.ellipse(ent.x, this.GROUND_Y - 2, sz * 0.28 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
-    ctx.fill();
 
     const entityId = isAlly ? ent.unitId : ent.id;
     let useImg = mainImg;
-    let is3x3 = false;
+    let layout = { cols: 1, rows: 1 };
 
     if (sheetRec && sheetRec.ready && sheetRec.img.complete && sheetRec.img.naturalWidth > 0) {
       useImg = sheetRec.img;
-      is3x3 = true;
+      layout = sheetRec.layout || { cols: 3, rows: 3 };
     } else if (mainImg && mainImg.complete && mainImg.naturalWidth > 0) {
-      is3x3 = AvatarHelper.isSheet3x3(mainImg, entityId);
+      layout = typeof AvatarHelper.getSheetLayout === 'function'
+        ? AvatarHelper.getSheetLayout(mainImg, entityId)
+        : (AvatarHelper.isSheet3x3(mainImg, entityId) ? { cols: 3, rows: 3 } : { cols: 1, rows: 1 });
     }
 
-    ctx.save();
-    const bob = ent.animState === 'run' && !is3x3 ? Math.abs(Math.sin(ent.walkPhase)) * 7 : 0;
-    const lunge = ent.animState === 'attack' && !is3x3
-      ? Math.sin((1 - ent.atkAnimTimer / ent.atkDuration) * Math.PI) * (isAlly ? 16 : -16)
-      : 0;
+    const isSheet = layout.cols > 1 && layout.rows > 1;
+    const is6x3 = layout.cols === 6 && layout.rows === 3;
+
+    // Grounded chibi stride motion (hop, forward lean & elastic squash/stretch)
+    let bob = 0;
+    let leanRad = 0;
+    let scaleX = 1;
+    let scaleY = 1;
+    let lunge = 0;
+
+    if (ent.animState === 'run') {
+      const strideSin = Math.sin(ent.walkPhase * 1.15);
+      const strideAbs = Math.abs(strideSin);
+      const isHovering = isAlly && ent.unitId === 'u_m01';
+      const hopAmp = isHovering ? 0 : (!isSheet ? 8.5 : (is6x3 ? 2.6 : 4.8));
+      bob = strideAbs * hopAmp;
+      leanRad = isHovering ? 0.06 : (!isSheet ? 0.08 : (is6x3 ? 0.032 : 0.055));
+      const sqAmp = isHovering ? 0 : (!isSheet ? 0.055 : (is6x3 ? 0.020 : 0.036));
+      scaleX = 1 + (0.5 - strideAbs) * sqAmp;
+      scaleY = 1 - (0.5 - strideAbs) * sqAmp;
+    } else if (ent.animState === 'attack' && ent.atkAnimTimer > 0) {
+      const p = Math.max(0, Math.min(1, 1 - ent.atkAnimTimer / ent.atkDuration));
+      const lungeAmp = !isSheet ? 16 : (is6x3 ? 5 : 8);
+      lunge = Math.sin(p * Math.PI) * (isAlly ? lungeAmp : -lungeAmp);
+      if (p < 0.35) {
+        const t = p / 0.35;
+        scaleX = 1 + 0.04 * t;
+        scaleY = 1 - 0.04 * t;
+      } else if (p < 0.6) {
+        const t = (p - 0.35) / 0.25;
+        scaleX = 1.04 - 0.08 * t;
+        scaleY = 0.96 + 0.08 * t;
+      }
+    } else if (ent.animState === 'idle') {
+      const breath = Math.sin(ent.walkPhase * 0.8) * 0.018;
+      scaleX = 1 - breath * 0.6;
+      scaleY = 1 + breath;
+    }
+
     const kbLift = ent.kbAir || 0;
+    const totalLift = bob + flyLift + kbLift;
+    const shadowScale = Math.max(0.36, 1 - totalLift / 230);
+
+    // Dynamic ground shadow anchored on the ground line
+    ctx.fillStyle = `rgba(0, 0, 0, ${0.44 * shadowScale})`;
+    ctx.beginPath();
+    ctx.ellipse(ent.x, this.GROUND_Y - 2, sz * 0.29 * shadowScale, 8 * shadowScale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
     const drawCx = ent.x + lunge;
-    const drawCy = ent.y - bob - flyLift - kbLift;
+    const drawCy = ent.y - totalLift;
+    const footY = drawCy + sz / 2;
 
     const auraStyle = isAlly && ent.animState === 'attack' && ent.atkAnimTimer > 0
       ? this.getSkillAuraStyle(ent)
@@ -1846,8 +2375,11 @@ const BattleModule = {
       this.drawSkillAuraBack(ctx, ent, drawCx, drawCy, sz, atkProgress, auraStyle);
     }
 
-    ctx.translate(drawCx, drawCy);
+    ctx.save();
+    ctx.translate(drawCx, footY);
     if (!isAlly) ctx.scale(-1, 1);
+    if (leanRad !== 0) ctx.rotate(leanRad);
+    if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
 
     if (ent.hitFlash > 0) {
       ctx.filter = 'brightness(2.2)';
@@ -1855,26 +2387,57 @@ const BattleModule = {
       ctx.filter = 'hue-rotate(155deg) saturate(1.35) brightness(1.08)';
     }
 
+    if (this.FLIP_SPRITE_IDS && this.FLIP_SPRITE_IDS.includes(entityId)) {
+      ctx.scale(-1, 1);
+    }
+
     if (useImg && useImg.complete && useImg.naturalWidth > 0) {
-      if (is3x3) {
-        const fw = useImg.naturalWidth / 3;
-        const fh = useImg.naturalHeight / 3;
+      if (isSheet) {
+        const cols = layout.cols;
+        const rows = layout.rows;
+        const fw = useImg.naturalWidth / cols;
+        const fh = useImg.naturalHeight / rows;
         let row = 0;
         let col = 0;
+
         if (ent.animState === 'attack') {
-          row = 2;
-          const p = Math.max(0, Math.min(0.999, 1 - ent.atkAnimTimer / ent.atkDuration));
-          col = Math.min(2, Math.floor(p * 3));
+          row = Math.min(rows - 1, 2);
+          const rawP = Math.max(0, Math.min(0.999, 1 - ent.atkAnimTimer / ent.atkDuration));
+          const curvedP = Math.pow(rawP, 0.88);
+          col = Math.min(cols - 1, Math.floor(curvedP * cols));
         } else if (ent.animState === 'run') {
-          row = 1;
-          col = Math.floor(ent.walkPhase) % 3;
+          row = Math.min(rows - 1, 1);
+          if (cols === 3) {
+            const pingPong = [0, 1, 2, 1];
+            col = pingPong[Math.floor(ent.walkPhase) % 4];
+          } else {
+            col = Math.floor(ent.walkPhase) % cols;
+          }
         } else {
           row = 0;
-          col = Math.floor(ent.walkPhase * 0.7) % 3;
+          if (cols === 3) {
+            const pingPong = [0, 1, 2, 1];
+            col = pingPong[Math.floor(ent.walkPhase * 0.65) % 4];
+          } else {
+            col = Math.floor(ent.walkPhase * 0.85) % cols;
+          }
         }
-        ctx.drawImage(useImg, col * fw, row * fh, fw, fh, -sz / 2, -sz / 2, sz, sz);
+
+        const padX = fw > 24 ? 1 : 0;
+        const padY = fh > 24 ? 1 : 0;
+        ctx.drawImage(
+          useImg,
+          col * fw + padX,
+          row * fh + padY,
+          fw - padX * 2,
+          fh - padY * 2,
+          -sz / 2,
+          -sz,
+          sz,
+          sz
+        );
       } else {
-        ctx.drawImage(useImg, -sz / 2, -sz / 2, sz, sz);
+        ctx.drawImage(useImg, -sz / 2, -sz, sz, sz);
       }
     }
     ctx.restore();
@@ -2061,7 +2624,6 @@ const BattleModule = {
       const padTop = isMulti ? 22 : 32;
       const boxH = barH + (isMulti ? 28 : 44);
 
-      // Outer dark glass frame
       ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = isMulti ? 2.2 : 3;
@@ -2073,25 +2635,21 @@ const BattleModule = {
       ctx.stroke();
       ctx.shadowBlur = 0;
 
-      // Boss Name & Tag
       ctx.fillStyle = '#fca5a5';
       ctx.font = `bold ${isMulti ? 11 : 13}px Fredoka, sans-serif`;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
       ctx.fillText(`☠ BOSS ${isMulti ? `#${idx + 1} ` : ''}• ${boss.name.toUpperCase()}`, bx, by - (isMulti ? 7 : 11));
 
-      // Percentage on top-right
       ctx.fillStyle = '#fef08a';
       ctx.textAlign = 'right';
       ctx.fillText(`${Math.ceil(pct * 100)}%`, bx + barW, by - (isMulti ? 7 : 11));
 
-      // Track background
       ctx.fillStyle = '#1e1b2e';
       ctx.beginPath();
       ctx.roundRect(bx, by, barW, barH, isMulti ? 6 : 8);
       ctx.fill();
 
-      // HP Gradient Fill
       if (pct > 0) {
         const grad = ctx.createLinearGradient(bx, by, bx + barW, by);
         grad.addColorStop(0, '#b91c1c');
@@ -2102,21 +2660,18 @@ const BattleModule = {
         ctx.roundRect(bx, by, Math.max(8, barW * pct), barH, isMulti ? 6 : 8);
         ctx.fill();
 
-        // Top glossy highlight
         ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
         ctx.beginPath();
         ctx.roundRect(bx + 2, by + 2, Math.max(4, barW * pct - 4), barH * 0.38, 5);
         ctx.fill();
       }
 
-      // Inner border
       ctx.strokeStyle = 'rgba(254, 202, 202, 0.55)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.roundRect(bx, by, barW, barH, isMulti ? 6 : 8);
       ctx.stroke();
 
-      // Exact HP Text centered inside the bar
       ctx.fillStyle = '#ffffff';
       ctx.font = `bold ${isMulti ? 12 : 14}px Nunito, sans-serif`;
       ctx.textAlign = 'center';
@@ -2131,28 +2686,77 @@ const BattleModule = {
     ctx.restore();
   },
 
+  // Helper to render a single VFX frame (or blend smoothly between adjacent frames)
+  drawSingleVfxFrame(ctx, img, rec, frameIdx, dx, dy, dw, dh, alpha = 1) {
+    if (!img || !img.complete || img.naturalWidth <= 0 || alpha <= 0.01) return;
+    const cols = rec && rec.cols ? rec.cols : 1;
+    const rows = rec && rec.rows ? rec.rows : 1;
+    const totalFrames = rec && rec.frames ? rec.frames : (cols * rows);
+    const isSheet = rec && rec.isSheet && totalFrames > 1;
+
+    if (!isSheet) {
+      ctx.save();
+      ctx.globalAlpha *= alpha;
+      ctx.drawImage(img, dx, dy, dw, dh);
+      ctx.restore();
+      return;
+    }
+
+    const clamped = Math.max(0, Math.min(totalFrames - 1, frameIdx));
+    const col = clamped % cols;
+    const row = Math.floor(clamped / cols);
+    const sw = img.naturalWidth / cols;
+    const sh = img.naturalHeight / rows;
+    const padX = sw > 24 ? 1 : 0;
+    const padY = sh > 24 ? 1 : 0;
+
+    ctx.save();
+    ctx.globalAlpha *= alpha;
+    ctx.drawImage(
+      img,
+      col * sw + padX,
+      row * sh + padY,
+      sw - padX * 2,
+      sh - padY * 2,
+      dx,
+      dy,
+      dw,
+      dh
+    );
+    ctx.restore();
+  },
+
   drawVfxEffects(ctx) {
     this.vfxEffects.forEach(v => {
-      const progress = Math.max(0, Math.min(0.999, 1 - v.life / v.maxLife));
+      const progress = Math.max(0, Math.min(0.9999, 1 - v.life / v.maxLife));
       const rec = v.rec;
       const img = rec ? rec.img : null;
       const imgReady = img && img.complete && img.naturalWidth > 0;
-      const isSheet = rec && rec.isSheet3x3;
+      const totalFrames = rec && rec.frames ? rec.frames : 1;
+      const isSheet = rec && rec.isSheet && totalFrames > 1;
 
-      const frameIdx = Math.min(8, Math.floor(progress * 9));
-      const col = frameIdx % 3;
-      const row = Math.floor(frameIdx / 3);
-      const sw = isSheet && imgReady ? img.naturalWidth / 3 : (imgReady ? img.naturalWidth : 0);
-      const sh = isSheet && imgReady ? img.naturalHeight / 3 : (imgReady ? img.naturalHeight : 0);
-      const sx = isSheet ? col * sw : 0;
-      const sy = isSheet ? row * sh : 0;
+      const exactFrame = isSheet ? (progress * totalFrames) : 0;
+      const frameIdx = Math.min(totalFrames - 1, Math.floor(exactFrame));
+      const nextFrameIdx = Math.min(totalFrames - 1, frameIdx + 1);
+      const frac = exactFrame - frameIdx;
+      const blendNext = isSheet && nextFrameIdx !== frameIdx
+        ? Math.max(0, Math.min(0.45, (frac - 0.55) / 0.45 * 0.45))
+        : 0;
 
-      const fadeAlpha = progress > 0.85 ? Math.max(0, (1 - progress) / 0.15) : 1;
+      const fadeAlpha = progress > 0.82 ? Math.max(0, (1 - progress) / 0.18) : 1;
+
+      const drawFramed = (dx, dy, dw, dh) => {
+        if (!imgReady) return;
+        this.drawSingleVfxFrame(ctx, img, rec, frameIdx, dx, dy, dw, dh, 1 - blendNext * 0.35);
+        if (blendNext > 0.01) {
+          this.drawSingleVfxFrame(ctx, img, rec, nextFrameIdx, dx, dy, dw, dh, blendNext);
+        }
+      };
 
       ctx.save();
       ctx.globalAlpha = fadeAlpha;
       ctx.shadowColor = v.color;
-      ctx.shadowBlur = 22;
+      ctx.shadowBlur = 18;
 
       if (v.mode === 'sky_drop') {
         let curX = v.sx;
@@ -2178,7 +2782,30 @@ const BattleModule = {
         if (imgReady) {
           ctx.translate(curX, curY);
           if (progress < 0.65) ctx.rotate(progress * 5.0);
-          ctx.drawImage(img, sx, sy, sw, sh, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
+          drawFramed(-drawSz / 2, -drawSz / 2, drawSz, drawSz);
+        }
+      } else if (v.mode === 'wave_slash') {
+        const travelT = Math.min(1, progress / 0.85);
+        const easeOut = 1 - Math.pow(1 - travelT, 2);
+        const curX = v.sx + (v.tx - v.sx) * easeOut;
+        const curY = v.sy + (v.ty - v.sy) * easeOut;
+        const waveScale = 0.72 + travelT * 0.55;
+        const drawW = v.size * waveScale * 1.15;
+        const drawH = v.size * waveScale * 1.25;
+
+        const trailGrad = ctx.createLinearGradient(v.sx, v.sy, curX, curY);
+        trailGrad.addColorStop(0, 'rgba(16, 185, 129, 0)');
+        trailGrad.addColorStop(0.7, 'rgba(16, 185, 129, 0.22)');
+        trailGrad.addColorStop(1, 'rgba(52, 211, 153, 0.45)');
+        ctx.fillStyle = trailGrad;
+        const minX = Math.min(v.sx, curX);
+        const spanW = Math.abs(curX - v.sx);
+        ctx.fillRect(minX, curY - drawH * 0.14, spanW, drawH * 0.28);
+
+        if (imgReady) {
+          ctx.translate(curX, curY);
+          if (!v.isAlly) ctx.scale(-1, 1);
+          drawFramed(-drawW / 2, -drawH / 2, drawW, drawH);
         }
       } else if (v.mode === 'projectile') {
         const travelT = Math.min(1, progress / 0.62);
@@ -2192,21 +2819,19 @@ const BattleModule = {
           ctx.translate(curX, curY);
           if (!v.isAlly) ctx.scale(-1, 1);
           if (progress <= 0.62) ctx.rotate(progress * 4.5);
-          ctx.drawImage(img, sx, sy, sw, sh, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
+          drawFramed(-drawSz / 2, -drawSz / 2, drawSz, drawSz);
         }
       } else if (v.mode === 'beam') {
         const dx = v.tx - v.sx;
         const dy = v.ty - v.sy;
-        const dist = Math.max(120, Math.hypot(dx, dy));
+        const dist = Math.max(180, Math.hypot(dx, dy));
         const ang = Math.atan2(dy, dx);
         const beamH = v.size * (0.85 + Math.sin(progress * Math.PI) * 0.35);
 
         ctx.translate(v.sx, v.sy);
         ctx.rotate(ang);
         if (!v.isAlly) ctx.scale(1, -1);
-        if (imgReady) {
-          ctx.drawImage(img, sx, sy, sw, sh, 0, -beamH / 2, dist + 55, beamH);
-        }
+        drawFramed(0, -beamH / 2, dist + 55, beamH);
       } else if (v.mode === 'sky_strike') {
         const drawW = v.size * 0.95;
         const drawH = v.size * 1.45;
@@ -2214,7 +2839,7 @@ const BattleModule = {
         if (imgReady) {
           ctx.translate(v.tx, v.ty - drawH * 0.28 + dropOffset);
           if (!v.isAlly) ctx.scale(-1, 1);
-          ctx.drawImage(img, sx, sy, sw, sh, -drawW / 2, -drawH / 2, drawW, drawH);
+          drawFramed(-drawW / 2, -drawH / 2, drawW, drawH);
         }
       } else if (v.mode === 'ground_erupt') {
         const grow = 0.78 + Math.sin(progress * Math.PI) * 0.38;
@@ -2222,7 +2847,7 @@ const BattleModule = {
         if (imgReady) {
           ctx.translate(v.tx, v.ty - drawSz * 0.12);
           if (!v.isAlly) ctx.scale(-1, 1);
-          ctx.drawImage(img, sx, sy, sw, sh, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
+          drawFramed(-drawSz / 2, -drawSz / 2, drawSz, drawSz);
         }
       } else {
         const grow = 0.72 + Math.sin(progress * Math.PI) * 0.52;
@@ -2230,8 +2855,79 @@ const BattleModule = {
         if (imgReady) {
           ctx.translate(v.tx, v.ty);
           if (!v.isAlly) ctx.scale(-1, 1);
-          ctx.drawImage(img, sx, sy, sw, sh, -drawSz / 2, -drawSz / 2, drawSz, drawSz);
+          drawFramed(-drawSz / 2, -drawSz / 2, drawSz, drawSz);
         }
+      }
+
+      ctx.restore();
+    });
+  },
+
+  drawTornadoZones(ctx) {
+    if (this.tornadoZones.length === 0) return;
+
+    this.tornadoZones.forEach(z => {
+      const fadeIn = Math.min(1, (z.maxLife - z.life) / 0.25);
+      const fadeOut = Math.min(1, z.life / 0.6);
+      const alpha = Math.max(0, Math.min(fadeIn, fadeOut));
+      const layers = 11;
+
+      ctx.save();
+      ctx.globalAlpha = alpha;
+
+      // Ground vortex ring
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.75)';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(z.x, z.y - 2, z.radius * 0.72, 13, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Inner bright cyclone glow column
+      const colGrad = ctx.createLinearGradient(z.x, z.y, z.x, z.y - z.height);
+      colGrad.addColorStop(0, 'rgba(250, 204, 21, 0.28)');
+      colGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.22)');
+      colGrad.addColorStop(1, 'rgba(253, 224, 71, 0.04)');
+      ctx.fillStyle = colGrad;
+      ctx.beginPath();
+      ctx.moveTo(z.x - z.radius * 0.32, z.y);
+      ctx.lineTo(z.x + z.radius * 0.32, z.y);
+      ctx.lineTo(z.x + z.radius * 0.92, z.y - z.height);
+      ctx.lineTo(z.x - z.radius * 0.92, z.y - z.height);
+      ctx.closePath();
+      ctx.fill();
+
+      // Layered spinning funnel wind rings (narrow at base -> wide at top)
+      for (let i = 0; i < layers; i++) {
+        const t = i / (layers - 1);
+        const ry = z.y - 8 - t * (z.height - 16);
+        const rx = z.radius * (0.28 + t * 0.66);
+        const sway = Math.sin(z.phase + i * 0.95) * (5 + t * 14);
+        const tilt = Math.cos(z.phase * 0.7 + i) * 0.06;
+
+        ctx.save();
+        ctx.translate(z.x + sway, ry);
+        ctx.rotate(tilt);
+        ctx.strokeStyle = i % 2 === 0 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(250, 204, 21, 0.82)';
+        ctx.lineWidth = 3.2 - t * 0.8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, 7 + t * 11, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Rising wind-spark streaks around funnel
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.9)';
+      ctx.lineWidth = 2.2;
+      for (let k = 0; k < 5; k++) {
+        const prog = ((this.elapsed * 2.2 + k * 0.2) % 1);
+        const ang = z.phase * 1.3 + k * 1.25;
+        const rad = z.radius * (0.3 + prog * 0.65);
+        const sx = z.x + Math.cos(ang) * rad;
+        const sy = z.y - prog * z.height;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx - Math.sin(ang) * 14, sy - 14);
+        ctx.stroke();
       }
 
       ctx.restore();
@@ -2316,7 +3012,6 @@ const BattleModule = {
       const dy = (H - dh) / 2;
       ctx.drawImage(bgRec.img, dx, dy, dw, dh);
 
-      // Subtle bottom dark fade so the battle HUD cards stay crisp and readable
       const groundShade = ctx.createLinearGradient(0, this.GROUND_Y - 12, 0, H);
       groundShade.addColorStop(0, 'rgba(2, 6, 23, 0)');
       groundShade.addColorStop(0.25, 'rgba(2, 6, 23, 0.42)');
@@ -2350,6 +3045,7 @@ const BattleModule = {
     this.drawBase(ctx, this.CAT_BASE_X, false, this.catBaseHp, this.catBaseMaxHp);
     this.drawBase(ctx, this.ENEMY_BASE_X, true, this.enemyBaseHp, this.enemyBaseMaxHp);
 
+    this.drawRunDust(ctx);
     this.enemies.forEach(e => this.drawEntity(ctx, e, false));
     this.allies.forEach(a => this.drawEntity(ctx, a, true));
     this.drawSouls(ctx);
@@ -2366,6 +3062,7 @@ const BattleModule = {
     });
 
     this.drawVfxEffects(ctx);
+    this.drawTornadoZones(ctx);
     this.drawBattleCatsSmoke(ctx);
 
     this.debris.forEach(d => {
@@ -2424,11 +3121,13 @@ const BattleModule = {
   syncControlsDOM() {
     const yenEl = document.getElementById('battle-yen-display');
     if (yenEl) {
-      yenEl.textContent = `${Math.floor(this.battleYen).toLocaleString()} / ${this.getWalletCap(this.walletLv).toLocaleString()}`;
+      const yenTxt = `${Math.floor(this.battleYen).toLocaleString()} / ${this.getWalletCap(this.walletLv).toLocaleString()}`;
+      if (yenEl.textContent !== yenTxt) yenEl.textContent = yenTxt;
     }
 
     const speedBtn = document.getElementById('btn-battle-speed');
-    if (speedBtn) {
+    if (speedBtn && speedBtn.dataset.lastSpeed !== String(this.speedMult)) {
+      speedBtn.dataset.lastSpeed = String(this.speedMult);
       speedBtn.textContent = `${this.speedMult}x SPEED`;
       speedBtn.className = this.speedMult === 3
         ? 'px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-fuchsia-500 to-rose-500 text-white font-game text-xs font-bold border border-fuchsia-200 shadow-[0_0_14px_rgba(236,72,153,0.65)] transition'
@@ -2442,10 +3141,14 @@ const BattleModule = {
       const isMax = this.walletLv >= this.MAX_WALLET_LV;
       const cost = this.getWalletUpgradeCost(this.walletLv);
       const canAfford = !isMax && this.battleYen >= cost;
-      walletBtn.disabled = !canAfford;
-      walletBtn.innerHTML = isMax
-        ? `<div class="text-[10px] font-extrabold text-amber-300 uppercase">WALLET MAX</div><div class="font-game text-sm text-white">LV.${this.walletLv}</div>`
-        : `<div class="text-[10px] font-extrabold text-amber-300 uppercase">WALLET LV.${this.walletLv}</div><div class="font-game text-sm ${canAfford ? 'text-white' : 'text-slate-400'}">${cost} YEN</div>`;
+      const walletStateKey = `${this.walletLv}_${isMax ? 1 : 0}_${canAfford ? 1 : 0}_${cost}`;
+      if (walletBtn.dataset.lastState !== walletStateKey) {
+        walletBtn.dataset.lastState = walletStateKey;
+        walletBtn.disabled = !canAfford;
+        walletBtn.innerHTML = isMax
+          ? `<div class="text-[10px] font-extrabold text-amber-300 uppercase pointer-events-none">WALLET MAX</div><div class="font-game text-sm text-white pointer-events-none">LV.${this.walletLv}</div>`
+          : `<div class="text-[10px] font-extrabold text-amber-300 uppercase pointer-events-none">WALLET LV.${this.walletLv}</div><div class="font-game text-sm pointer-events-none ${canAfford ? 'text-white' : 'text-slate-400'}">${cost} YEN</div>`;
+      }
     }
 
     PlayerState.deck.forEach(uid => {
@@ -2479,12 +3182,13 @@ const BattleModule = {
     if (!el) return;
 
     const isWin = this.resultState === 'victory';
+    if (typeof SoundFX !== 'undefined') SoundFX.play(isWin ? 'victory' : 'defeat');
     const isChallenge = this.battleMode === 'challenge';
     const isLegend = this.battleMode === 'legend';
+    const isSecret = this.battleMode === 'secret';
     const r = this.lastReward;
-    const hasNext = !isChallenge && !isLegend && isWin && this.stageNum < StoryModule.STAGES_PER_MAP;
-    const canReplay = !(isChallenge && isWin);
-
+    const hasNext = !isChallenge && !isLegend && !isSecret && isWin && this.stageNum < StoryModule.STAGES_PER_MAP;
+    const canReplay = !(isChallenge && isWin) && !isSecret;
     const starsHTML = (isWin && r && Array.isArray(r.rolledStars) && r.rolledStars.length > 0)
       ? `
         <div class="mb-4 pt-2 border-t border-slate-800">
@@ -2531,7 +3235,14 @@ const BattleModule = {
       ? (() => {
           const relRarity = r.relicDrop.rolledRarity || 'Common';
           const rr = DataHelper.getRarity(relRarity);
-          const rs = r.relicDrop.stats || DataHelper.getRelicStats(r.relicDrop.id, relRarity);
+          const rs = r.relicDrop.stats || (
+            typeof DataHelper.getRelicStats === 'function'
+              ? DataHelper.getRelicStats(r.relicDrop.id, relRarity)
+              : { hpPct: 10, atkPct: 10, cdPct: 0 }
+          );
+          const relicIconHTML = (typeof AvatarHelper !== 'undefined' && typeof AvatarHelper.renderRelicIcon === 'function')
+            ? AvatarHelper.renderRelicIcon(r.relicDrop, 'w-12 h-12')
+            : `<span class="text-3xl">${r.relicDrop.icon || '🏺'}</span>`;
           return `
             <div class="mb-4 pt-2 border-t border-purple-500/40 flex flex-col items-center gap-2">
               <div class="text-[10px] font-extrabold uppercase tracking-wider text-purple-300">
@@ -2539,7 +3250,7 @@ const BattleModule = {
               </div>
               <div class="px-4 py-2.5 rounded-2xl bg-slate-950 border-2 flex items-center gap-3 shadow-lg"
                    style="border-color: ${rr.border}; box-shadow: 0 0 22px ${rr.border}55">
-                ${AvatarHelper.renderRelicIcon(r.relicDrop, 'w-12 h-12')}
+                ${relicIconHTML}
                 <div class="text-left">
                   <span class="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase"
                         style="background: ${rr.bg}; color: ${rr.color}; border: 1px solid ${rr.border}">
@@ -2556,10 +3267,39 @@ const BattleModule = {
         })()
       : '';
 
+    const secretUnitHTML = (isWin && isSecret && r && r.unitDrop)
+      ? (() => {
+          const ud = r.unitDrop;
+          const ur = DataHelper.getRarity(ud.unit.rarity);
+          let badgeTxt = 'NEW MYTHICAL UNIT!';
+          if (ud.status === 'PLUS') badgeTxt = `DUPLICATE +1 (${ud.levelLabel})`;
+          else if (ud.status === 'TOKEN') badgeTxt = `MAX +100 • +${ud.tokenGain} TOKENS`;
+          return `
+            <div class="mb-4 pt-2 border-t border-emerald-400/45 flex flex-col items-center gap-2">
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                ⚔ SECRET STAGE CLEAR REWARD ⚔
+              </div>
+              <div class="px-4 py-2.5 rounded-2xl bg-slate-950 border-2 flex items-center gap-3 shadow-lg"
+                   style="border-color: ${ur.border}; box-shadow: 0 0 24px ${ur.border}66">
+                ${AvatarHelper.renderImg(ud.unit, 'unit', 'w-14 h-14')}
+                <div class="text-left">
+                  <span class="px-2 py-0.5 rounded text-[9px] font-extrabold uppercase"
+                        style="background: ${ur.bg}; color: ${ur.color}; border: 1px solid ${ur.border}">
+                    ${ud.unit.rarity}
+                  </span>
+                  <div class="text-sm font-extrabold text-white mt-0.5">${ud.unit.name}</div>
+                  <div class="text-[10px] font-extrabold text-emerald-300">${badgeTxt}</div>
+                </div>
+              </div>
+            </div>
+          `;
+        })()
+      : '';
+
     el.innerHTML = `
       <div class="bg-slate-900 border-2 ${isWin ? 'border-amber-400' : 'border-rose-500'} rounded-3xl p-6 max-w-md w-full text-center shadow-2xl cutscene-pop">
         <div class="text-xs font-extrabold uppercase tracking-[0.25em] ${isWin ? 'text-amber-300' : 'text-rose-400'} mb-1">
-          ${isChallenge && this.challengeCfg ? `${this.challengeCfg.tier.title} • ` : isLegend && this.legendCfg ? `${this.legendCfg.title} • ` : ''}${this.map ? this.map.name : 'Story'}${isLegend ? '' : ` • Stage ${this.stageNum}`}
+          ${isSecret ? 'SECRET STAGE • MIHARK' : isChallenge && this.challengeCfg ? `${this.challengeCfg.tier.title} • ` : isLegend && this.legendCfg ? `${this.legendCfg.title} • ` : ''}${isSecret ? '' : `${this.map ? this.map.name : 'Story'}${isLegend ? '' : ` • Stage ${this.stageNum}`}`}
         </div>
         <h2 class="font-game text-4xl font-bold italic uppercase ${isWin ? 'text-amber-300' : 'text-rose-400'} mb-3">
           ${isWin ? 'VICTORY!' : 'DEFEAT'}
@@ -2576,6 +3316,7 @@ const BattleModule = {
           ${starsHTML}
           ${medalHTML}
           ${relicHTML}
+          ${secretUnitHTML}
         ` : `
           <p class="text-xs font-bold text-slate-300 mb-5">Your Cat Base was destroyed! Upgrade your team and try again.</p>
         `}
@@ -2623,17 +3364,19 @@ const BattleModule = {
     PlayerState.yen -= 50;
     UI.renderHUD();
 
-    // Restore Cat Base HP to 100% and clear defeat state
     this.catBaseHp = this.catBaseMaxHp;
     this.resultState = null;
     this.baseExplosion = null;
     this.paused = false;
 
-    // Upgrade Wallet immediately to MAX Level and fill YEN to full cap
     this.walletLv = this.MAX_WALLET_LV;
     this.battleYen = this.getWalletCap(this.MAX_WALLET_LV);
 
-    // Knock all surviving enemies & bosses back to the Enemy Base while keeping their remaining HP
+    PlayerState.deck.forEach(uid => {
+      this.cooldowns[uid] = 0;
+      this.readyFlash[uid] = 0.6;
+    });
+
     this.enemies.forEach((e, idx) => {
       if (e.hp <= 0) return;
       e.x = this.ENEMY_BASE_X - 56 - Math.min(idx * 18, 120);
@@ -2645,12 +3388,12 @@ const BattleModule = {
       e.atkTimer = 0.6;
     });
 
-    // Clear active explosion debris & smoke
+    this.runDust = [];
     this.smokePuffs = [];
     this.debris = [];
     this.shockwaves = [];
     this.vfxEffects = [];
-
+    this.tornadoZones = [];
     const overlay = document.getElementById('battle-result-overlay');
     if (overlay) {
       overlay.classList.add('hidden');
@@ -2658,8 +3401,9 @@ const BattleModule = {
     }
 
     this.triggerShake(12, 0.35);
+    if (typeof SoundFX !== 'undefined') SoundFX.play('revive');
     this.spawnBattleCatsSmoke(this.CAT_BASE_X + 30, this.GROUND_Y - 100, 2.2, '#34d399');
-    this.addFloat(this.CAT_BASE_X + 40, this.GROUND_Y - 145, 'REVIVED • MAX WALLET!', '#34d399');
+    this.addFloat(this.CAT_BASE_X + 40, this.GROUND_Y - 145, 'REVIVED • MAX WALLET & 0s CD!', '#34d399');
     this.syncControlsDOM();
   },
 
@@ -2697,15 +3441,25 @@ const BattleModule = {
 
   loop(ts) {
     if (!this.active) return;
-    const rawDt = this.lastTs ? Math.min(0.05, (ts - this.lastTs) / 1000) : 0.016;
-    this.lastTs = ts;
+    try {
+      const rawDt = this.lastTs ? Math.min(0.05, (ts - this.lastTs) / 1000) : 0.016;
+      this.lastTs = ts;
 
-    const dt = rawDt * (this.speedMult || 1);
-    this.update(dt);
-    this.draw();
-    this.syncControlsDOM();
+      const dt = rawDt * (this.speedMult || 1);
+      const restarted = this.update(dt, rawDt);
+      if (restarted) return;
+      this.draw();
+      this.syncControlsDOM();
 
-    this.rafId = requestAnimationFrame((nextTs) => this.loop(nextTs));
+      this.rafId = requestAnimationFrame((nextTs) => this.loop(nextTs));
+    } catch (err) {
+      console.error('[BattleModule.loop Error]', err);
+      const box = document.getElementById('debug-error-box');
+      if (box) {
+        box.classList.remove('hidden');
+        box.innerHTML += `<div class="mb-1">❌ <b>Battle Error:</b> ${err && err.message ? err.message : err}</div>`;
+      }
+    }
   },
 
   render() {
@@ -2718,13 +3472,13 @@ const BattleModule = {
 
       return `
         <button id="deploy-btn-${uid}"
-                onclick="BattleModule.deployUnit('${uid}')"
+                onpointerdown="event.preventDefault(); BattleModule.deployUnit('${uid}')"
                 class="relative h-20 sm:h-24 rounded-2xl bg-slate-900 border-2 overflow-hidden flex flex-col items-center justify-between p-1.5 transition hover:brightness-110 active:scale-95"
                 style="border-color: ${r.border}">
-          <div class="w-full flex-1 flex items-center justify-center overflow-hidden">
+          <div class="w-full flex-1 flex items-center justify-center overflow-hidden pointer-events-none">
             ${AvatarHelper.renderImg(u, 'unit', 'w-14 h-14 sm:w-16 sm:h-16', inv.traitId)}
           </div>
-          <div class="w-full flex items-center justify-between px-1 text-[10px] font-extrabold bg-slate-950/85 rounded-lg py-0.5">
+          <div class="w-full flex items-center justify-between px-1 text-[10px] font-extrabold bg-slate-950/85 rounded-lg py-0.5 pointer-events-none">
             <span class="text-white truncate max-w-[65%]">${u.name}</span>
             <span class="text-amber-300">${stats.cost}</span>
           </div>
@@ -2747,7 +3501,7 @@ const BattleModule = {
               Menu
             </button>
             <div class="px-3 py-1 rounded-xl bg-slate-900/75 border border-slate-700/70 backdrop-blur-sm font-game text-sm sm:text-base font-bold text-white">
-              ${this.battleMode === 'challenge' && this.challengeCfg ? `<span class="text-cyan-300">[${this.challengeCfg.tier.difficultyLabel}]</span> ` : this.battleMode === 'legend' ? `<span class="text-purple-300">[LEGEND]</span> ` : ''}${this.map ? this.map.name : 'Story'} <span class="text-amber-300">${this.battleMode === 'legend' ? '• 3-Boss Rush' : `• Stage ${this.stageNum}`}</span>
+              ${this.battleMode === 'secret' ? `<span class="text-emerald-300">[SECRET STAGE]</span> Mihark Duel` : `${this.battleMode === 'challenge' && this.challengeCfg ? `<span class="text-cyan-300">[${this.challengeCfg.tier.difficultyLabel}]</span> ` : this.battleMode === 'legend' ? `<span class="text-purple-300">[LEGEND]</span> ` : ''}${this.map ? this.map.name : 'Story'} <span class="text-amber-300">${this.battleMode === 'legend' ? '• 3-Boss Rush' : `• Stage ${this.stageNum}`}</span>`}
             </div>
           </div>
 
@@ -2756,12 +3510,12 @@ const BattleModule = {
               <span class="text-[10px] font-extrabold uppercase text-amber-300">YEN:</span>
               <span id="battle-yen-display" class="font-game text-sm font-bold text-white">0 / 1,000</span>
             </div>
-            <button id="btn-battle-speed" onclick="BattleModule.toggleSpeed()"
+            <button id="btn-battle-speed" onpointerdown="event.preventDefault(); BattleModule.toggleSpeed()"
                     class="px-3.5 py-1.5 rounded-xl bg-slate-900/80 text-slate-200 font-game text-xs font-bold border border-slate-600 backdrop-blur-sm transition">
               1x SPEED
             </button>
             <button onclick="BattleModule.toggleFullscreen()"
-                    class="px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-700 text-slate-200 font-game text-xs font-bold border border-slate-600 backdrop-blur-sm transition">
+                    class="px-3.5 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-700 text-slate-200 font-game text-xs font-bold border border-slate-600 backdrop-blur-sm transition">
               ⛶
             </button>
           </div>
@@ -2769,10 +3523,10 @@ const BattleModule = {
 
         <div class="absolute bottom-3 inset-x-4 z-10 pointer-events-none">
           <div class="max-w-5xl mx-auto grid grid-cols-6 gap-2.5 items-stretch pointer-events-auto">
-            <button id="btn-wallet-upgrade" onclick="BattleModule.upgradeWallet()"
+            <button id="btn-wallet-upgrade" onpointerdown="event.preventDefault(); BattleModule.upgradeWallet()"
                     class="h-20 sm:h-24 rounded-2xl bg-gradient-to-b from-amber-600/45 to-slate-900/90 border-2 border-amber-400/80 hover:brightness-115 disabled:opacity-50 backdrop-blur-sm flex flex-col items-center justify-center p-2 text-center transition">
-              <div class="text-[10px] font-extrabold text-amber-300 uppercase">WALLET LV.1</div>
-              <div class="font-game text-sm text-white">180 YEN</div>
+              <div class="text-[10px] font-extrabold text-amber-300 uppercase pointer-events-none">WALLET LV.1</div>
+              <div class="font-game text-sm text-white pointer-events-none">180 YEN</div>
             </button>
             ${deckButtons}
           </div>

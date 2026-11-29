@@ -1,5 +1,5 @@
 /* File: data.js
-   Complete Database + Zero-Flash Auto PNG/3x3 Sheet Asset Loader
+   Complete Database + Zero-Flash Auto PNG / 3x3 / 6x3 Sheet Asset Loader
    Includes Unit Stat Ranks (D -> Z+), Stats Rerolls, Machine Upgrades & Battle Boosters. */
 
 // 1. RARITY CONFIGURATION
@@ -555,9 +555,12 @@ const DataHelper = {
   }
 };
 
-// 8. ZERO-FLASH ASSET LOADER (Auto-detects 3x3 Sprite Sheet vs 1x1 Static Image)
+// 8. ZERO-FLASH ASSET LOADER (Auto-detects 6x3 & 3x3 Sprite Sheets vs 1x1 Static Image)
 const AvatarHelper = {
   _sheetCache: {},
+  // Units whose PNGs should always be sliced as 6x3 or 3x3 sprite sheets regardless of aspect ratio
+  FORCE_SHEET_6X3_IDS: [],
+  FORCE_SHEET_3X3_IDS: [],
 
   getAssetPath(entity, category) {
     if (entity.img && entity.img.trim() !== '') return entity.img;
@@ -565,20 +568,58 @@ const AvatarHelper = {
     return `assets/${folder}/${entity.id}.png`;
   },
 
-  isSheet3x3(imgEl, entityId) {
-    if (entityId && this._sheetCache[entityId] !== undefined) {
-      return this._sheetCache[entityId];
+  getSheetLayout(imgEl, entityId) {
+    // Never slice SVG fallback placeholders
+    if (imgEl && imgEl.src && imgEl.src.startsWith('data:image/svg')) {
+      return { cols: 1, rows: 1, type: '1x1' };
     }
-    if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) return false;
-    const ratio = imgEl.naturalWidth / imgEl.naturalHeight;
-    const isSquare = Math.abs(ratio - 1) < 0.08;
-    const res = isSquare && imgEl.naturalWidth >= 420 && imgEl.naturalHeight >= 420;
-    if (entityId) this._sheetCache[entityId] = res;
-    return res;
+    if (entityId && this.FORCE_SHEET_6X3_IDS.includes(entityId)) {
+      this._sheetCache[entityId] = '6x3';
+      return { cols: 6, rows: 3, type: '6x3' };
+    }
+    if (entityId && this.FORCE_SHEET_3X3_IDS.includes(entityId)) {
+      this._sheetCache[entityId] = '3x3';
+      return { cols: 3, rows: 3, type: '3x3' };
+    }
+    if (entityId && this._sheetCache[entityId]) {
+      const cached = this._sheetCache[entityId];
+      if (cached === '6x3') return { cols: 6, rows: 3, type: '6x3' };
+      if (cached === '3x3') return { cols: 3, rows: 3, type: '3x3' };
+      return { cols: 1, rows: 1, type: '1x1' };
+    }
+    if (!imgEl || !imgEl.naturalWidth || !imgEl.naturalHeight) {
+      return { cols: 1, rows: 1, type: '1x1' };
+    }
+
+    const nw = imgEl.naturalWidth;
+    const nh = imgEl.naturalHeight;
+    const ratio = nw / nh;
+
+    // 6x3 Sprite Sheet (6 cols x 3 rows of 1:1 square frames => 2:1 landscape aspect ratio)
+    if (Math.abs(ratio - 2.0) < 0.14 && nw >= 480 && nh >= 240) {
+      if (entityId) this._sheetCache[entityId] = '6x3';
+      return { cols: 6, rows: 3, type: '6x3' };
+    }
+
+    // Legacy 3x3 Sprite Sheet (3 cols x 3 rows of 1:1 square frames => 1:1 square aspect ratio)
+    if (Math.abs(ratio - 1.0) < 0.08 && nw >= 420 && nh >= 420) {
+      if (entityId) this._sheetCache[entityId] = '3x3';
+      return { cols: 3, rows: 3, type: '3x3' };
+    }
+
+    if (entityId) this._sheetCache[entityId] = '1x1';
+    return { cols: 1, rows: 1, type: '1x1' };
+  },
+
+  isSheet3x3(imgEl, entityId) {
+    return this.getSheetLayout(imgEl, entityId).type === '3x3';
   },
 
   onSpriteLoad(imgEl, entityId) {
-    if (this.isSheet3x3(imgEl, entityId)) {
+    const layout = this.getSheetLayout(imgEl, entityId);
+    if (layout.type === '6x3') {
+      imgEl.className = 'sprite-6x3-img-idle';
+    } else if (layout.type === '3x3') {
       imgEl.className = 'sprite-3x3-img-idle';
     }
   },
@@ -666,11 +707,17 @@ const AvatarHelper = {
     const src = this.getAssetPath(entity, category);
     const fallback = this.buildSVG(entity, category);
     const cosmetic = this.getTraitCosmeticClass(traitId);
-    const known3x3 = this._sheetCache[entity.id] === true;
-    const imgCls = known3x3 ? 'sprite-3x3-img-idle' : 'w-full h-full object-contain';
+    const cached = this._sheetCache[entity.id];
+    const known6x3 = cached === '6x3' || this.FORCE_SHEET_6X3_IDS.includes(entity.id);
+    const known3x3 = cached === '3x3' || this.FORCE_SHEET_3X3_IDS.includes(entity.id);
+    const imgCls = known6x3
+      ? 'sprite-6x3-img-idle'
+      : known3x3
+        ? 'sprite-3x3-img-idle'
+        : 'w-full h-full object-contain';
 
     return `<div class="${sizeClass} relative overflow-hidden flex items-center justify-center shrink-0 ${cosmetic}">
-      <img src="${src}" onload="AvatarHelper.onSpriteLoad(this,'${entity.id}')" onerror="this.onerror=null;this.src='${fallback}'" class="${imgCls}" alt="${entity.name}" />
+      <img src="${src}" onload="AvatarHelper.onSpriteLoad(this,'${entity.id}')" onerror="this.onerror=null;this.className='w-full h-full object-contain';this.src='${fallback}'" class="${imgCls}" alt="${entity.name}" />
     </div>`;
   }
 };

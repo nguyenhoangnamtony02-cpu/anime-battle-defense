@@ -60,6 +60,7 @@ const DeckModule = {
     if (PlayerState.deck.length === 0) return;
     PlayerState.deck = [];
     this.showNotice('Unequipped all units from your team.');
+    this.refresh();
   },
 
   levelUp(uid) {

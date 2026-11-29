@@ -216,9 +216,11 @@ const IndexModule = {
           <div class="font-game text-xl font-bold text-slate-300">UNDISCOVERED</div>
           <div class="text-xs font-bold text-slate-400 max-w-xs">
             ${this.activeCategory === 'unit'
-              ? (item.evoOnly
-                  ? 'Evolve the base unit in Evolution to unlock this exclusive entry and claim +50 Free YEN!'
-                  : 'Summon this unit to unlock its entry and claim +50 Free YEN!')
+              ? (item.secretStageOnly
+                  ? 'Clear Map 1 • Stage 30 (25% Secret Stage trigger) and defeat Mihark to unlock this exclusive entry and claim +50 Free YEN!'
+                  : item.evoOnly
+                    ? 'Evolve the base unit in Evolution to unlock this exclusive entry and claim +50 Free YEN!'
+                    : 'Summon this unit to unlock its entry and claim +50 Free YEN!')
               : this.activeCategory === 'relic'
                 ? 'Clear Legend Stages (100% drop) to obtain this Relic and claim +50 Free YEN!'
                 : this.activeCategory === 'base'

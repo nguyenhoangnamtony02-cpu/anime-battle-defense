@@ -3,20 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#050918" />
   <title>THE BATTLE DEFENSE - Main Menu</title>
 
-  <!-- External libraries (Tailwind CSS & Google Fonts) -->
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="logo.jpg" />
+  <link rel="apple-touch-icon" href="logo.jpg" />
+
+  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Project stylesheet -->
-  <link rel="stylesheet" href="style.css" />
+  <!-- Game Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
 
-  <!-- Embedded Neon Battle Defense Theme (ensures styles always load offline) -->
   <style>
+    :root {
+      color-scheme: dark;
+    }
+
     * {
       box-sizing: border-box;
-      user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
 
@@ -26,270 +36,174 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      font-family: 'Nunito', sans-serif;
-      background-color: #050918;
+      font-family: 'Nunito', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 20% 15%, #0c1b44 0%, #050918 58%, #020510 100%);
+      color: #f8fafc;
+      user-select: none;
     }
 
     .font-game {
       font-family: 'Fredoka', sans-serif;
     }
 
+    /* Custom slim dark scrollbars */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     ::-webkit-scrollbar-track {
-      background: rgba(15, 23, 42, 0.5);
+      background: rgba(15, 23, 42, 0.55);
       border-radius: 999px;
     }
     ::-webkit-scrollbar-thumb {
-      background: #334155;
+      background: rgba(56, 189, 248, 0.45);
       border-radius: 999px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: #475569;
+      background: rgba(56, 189, 248, 0.75);
     }
 
-    .game-bg {
-      background:
-        radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.35) 0%, transparent 55%),
-        radial-gradient(circle at 15% 85%, rgba(99, 102, 241, 0.25) 0%, transparent 45%),
-        radial-gradient(circle at 85% 85%, rgba(14, 165, 233, 0.25) 0%, transparent 45%),
-        linear-gradient(180deg, #060b1d 0%, #0a1433 55%, #050918 100%);
-    }
-
-    /* Auto-Scale Game Stage: preserves exact desktop 1280x720+ layout on every phone/tablet */
-    #game-stage {
-      position: fixed;
-      top: 0;
-      left: 0;
-      transform-origin: top left;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* Use full horizontal widescreen space cleanly without empty side bars */
-    #app-content > .max-w-5xl,
-    #app-content > .max-w-6xl {
-      max-width: 100% !important;
-      width: 100% !important;
-    }
-
-    /* Fix viewport-height modals inside scaled stage so popups never squish on phones */
-    body.auto-scaled #game-stage .max-h-\[85vh\],
-    body.auto-scaled #game-stage .max-h-\[88vh\],
-    body.auto-scaled #game-stage .max-h-\[90vh\] {
-      max-height: 94% !important;
-    }
-
-    /* Force Tailwind sm/md/lg/xl multi-column rules when scaled on smaller viewports (e.g. iPhone 16 852x393) */
-    body.auto-scaled #game-stage .sm\:inline { display: inline !important; }
-    body.auto-scaled #game-stage .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
-    body.auto-scaled #game-stage .sm\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-    body.auto-scaled #game-stage .sm\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-    body.auto-scaled #game-stage .sm\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
-    body.auto-scaled #game-stage .sm\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)) !important; }
-    body.auto-scaled #game-stage .md\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-    body.auto-scaled #game-stage .md\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-    body.auto-scaled #game-stage .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
-    body.auto-scaled #game-stage .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
-    body.auto-scaled #game-stage .lg\:grid-cols-11 { grid-template-columns: repeat(11, minmax(0, 1fr)) !important; }
-    body.auto-scaled #game-stage .xl\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
-    body.auto-scaled #game-stage .xl\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
-
-    body.auto-scaled #game-stage .md\:col-span-4 { grid-column: span 4 / span 4 !important; }
-    body.auto-scaled #game-stage .lg\:col-span-1 { grid-column: span 1 / span 1 !important; }
-    body.auto-scaled #game-stage .lg\:col-span-3 { grid-column: span 3 / span 3 !important; }
-    body.auto-scaled #game-stage .lg\:col-span-4 { grid-column: span 4 / span 4 !important; }
-    body.auto-scaled #game-stage .lg\:col-span-5 { grid-column: span 5 / span 5 !important; }
-    body.auto-scaled #game-stage .lg\:col-span-6 { grid-column: span 6 / span 6 !important; }
-    body.auto-scaled #game-stage .lg\:col-span-7 { grid-column: span 7 / span 7 !important; }
-    body.auto-scaled #game-stage .lg\:col-span-8 { grid-column: span 8 / span 8 !important; }
-
-    body.auto-scaled #game-stage .sm\:justify-end { justify-content: flex-end !important; }
-    body.auto-scaled #game-stage .sm\:text-2xl { font-size: 1.5rem !important; line-height: 2rem !important; }
-    body.auto-scaled #game-stage .sm\:text-4xl { font-size: 2.25rem !important; line-height: 2.5rem !important; }
-    body.auto-scaled #game-stage .sm\:text-6xl { font-size: 3.75rem !important; line-height: 1 !important; }
-    body.auto-scaled #game-stage .sm\:h-24 { height: 6rem !important; }
-    body.auto-scaled #game-stage .sm\:w-16 { width: 4rem !important; }
-    body.auto-scaled #game-stage .sm\:h-16 { height: 4rem !important; }
-    body.auto-scaled #game-stage .sm\:w-28 { width: 7rem !important; }
-    body.auto-scaled #game-stage .sm\:h-28 { height: 7rem !important; }
-    body.auto-scaled #game-stage .sm\:w-32 { width: 8rem !important; }
-    body.auto-scaled #game-stage .sm\:h-32 { height: 8rem !important; }
-
-    .top-header-glass {
-      background: linear-gradient(90deg, rgba(10, 20, 52, 0.92) 0%, rgba(15, 28, 68, 0.88) 100%);
-      box-shadow: 0 4px 25px rgba(14, 165, 233, 0.18);
-      border-bottom: 1.5px solid rgba(56, 189, 248, 0.35);
-    }
-
-    .team-panel-glow {
-      background: linear-gradient(180deg, rgba(15, 34, 82, 0.78) 0%, rgba(8, 18, 48, 0.9) 100%);
-      border: 2px solid rgba(56, 189, 248, 0.55);
-      box-shadow: 0 0 28px rgba(37, 99, 235, 0.32), inset 0 0 18px rgba(56, 189, 248, 0.12);
-    }
-
-    /* Unified Neon Glass Panels for All Sub-Screens */
+    /* Neon Glass Panels */
     .neon-panel {
-      background: linear-gradient(180deg, rgba(13, 25, 60, 0.86) 0%, rgba(7, 13, 34, 0.94) 100%);
-      border: 1.5px solid rgba(56, 189, 248, 0.42);
-      box-shadow: 0 0 24px rgba(14, 165, 233, 0.18), inset 0 0 18px rgba(56, 189, 248, 0.08);
-      backdrop-filter: blur(8px);
+      background: rgba(8, 15, 38, 0.84);
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 10px 30px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(12px);
     }
     .neon-panel-sky {
-      border-color: rgba(56, 189, 248, 0.52);
-      box-shadow: 0 0 26px rgba(14, 165, 233, 0.22), inset 0 0 16px rgba(56, 189, 248, 0.10);
-    }
-    .neon-panel-purple {
-      border-color: rgba(217, 70, 239, 0.52);
-      box-shadow: 0 0 26px rgba(192, 38, 211, 0.22), inset 0 0 16px rgba(217, 70, 239, 0.10);
+      border-color: rgba(56, 189, 248, 0.45);
+      box-shadow: 0 0 24px rgba(14, 165, 233, 0.16), inset 0 1px 0 rgba(125, 211, 252, 0.12);
     }
     .neon-panel-cyan {
-      border-color: rgba(34, 211, 238, 0.52);
-      box-shadow: 0 0 26px rgba(6, 182, 212, 0.22), inset 0 0 16px rgba(34, 211, 238, 0.10);
-    }
-    .neon-panel-emerald {
-      border-color: rgba(52, 211, 153, 0.52);
-      box-shadow: 0 0 26px rgba(16, 185, 129, 0.22), inset 0 0 16px rgba(52, 211, 153, 0.10);
+      border-color: rgba(34, 211, 238, 0.48);
+      box-shadow: 0 0 24px rgba(6, 182, 212, 0.18), inset 0 1px 0 rgba(103, 232, 249, 0.12);
     }
     .neon-panel-amber {
-      border-color: rgba(251, 191, 36, 0.52);
-      box-shadow: 0 0 26px rgba(245, 158, 11, 0.22), inset 0 0 16px rgba(251, 191, 36, 0.10);
+      border-color: rgba(251, 191, 36, 0.48);
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.18), inset 0 1px 0 rgba(253, 224, 71, 0.12);
+    }
+    .neon-panel-purple {
+      border-color: rgba(192, 132, 252, 0.5);
+      box-shadow: 0 0 24px rgba(168, 85, 247, 0.2), inset 0 1px 0 rgba(232, 121, 249, 0.12);
+    }
+    .neon-panel-emerald {
+      border-color: rgba(52, 211, 153, 0.48);
+      box-shadow: 0 0 24px rgba(16, 185, 129, 0.18), inset 0 1px 0 rgba(110, 231, 183, 0.12);
     }
     .neon-panel-rose {
-      border-color: rgba(251, 113, 133, 0.58);
-      box-shadow: 0 0 26px rgba(244, 63, 94, 0.26), inset 0 0 16px rgba(251, 113, 133, 0.12);
+      border-color: rgba(251, 113, 133, 0.5);
+      box-shadow: 0 0 24px rgba(244, 63, 94, 0.22), inset 0 1px 0 rgba(253, 164, 175, 0.12);
     }
+
     .neon-box {
-      background: rgba(6, 12, 30, 0.84);
-      border: 1px solid rgba(56, 189, 248, 0.26);
-      box-shadow: inset 0 0 12px rgba(15, 23, 42, 0.85);
+      background: rgba(2, 6, 23, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
     }
     .neon-title {
-      text-shadow: 0 0 14px rgba(56, 189, 248, 0.55);
+      text-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
     }
 
+    /* Main Menu Neon Tiles */
     .menu-tile {
       position: relative;
-      border-radius: 20px;
-      border-width: 2.5px;
-      border-style: solid;
-      transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
-      cursor: pointer;
+      border-radius: 1.5rem;
       overflow: hidden;
-      transform: skewX(-4deg);
+      border: 2px solid rgba(255, 255, 255, 0.22);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, filter 0.22s ease;
+      will-change: transform;
+      cursor: pointer;
     }
-
-    .menu-tile > .tile-inner {
-      transform: skewX(4deg);
+    .menu-tile:hover {
+      transform: translateY(-4px) scale(1.012);
+      filter: brightness(1.08);
+    }
+    .menu-tile:active {
+      transform: scale(0.975);
+    }
+    .tile-inner {
+      position: relative;
+      z-index: 2;
       width: 100%;
       height: 100%;
       display: flex;
-      position: relative;
-      z-index: 10;
-    }
-
-    .menu-tile:hover {
-      transform: skewX(-4deg) translateY(-4px) scale(1.01);
-      filter: brightness(1.12);
-    }
-
-    .menu-tile:active {
-      transform: skewX(-4deg) translateY(2px) scale(0.99);
     }
 
     .tile-unit {
-      background: linear-gradient(125deg, #4338ca 0%, #3730a3 45%, #5b21b6 100%);
-      border-color: #818cf8;
-      box-shadow: 0 8px 26px rgba(99, 102, 241, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, #4338ca 0%, #312e81 55%, #1e1b4b 100%);
+      border-color: rgba(129, 140, 248, 0.75);
+      box-shadow: 0 10px 28px rgba(67, 56, 202, 0.35);
     }
-
     .tile-shop {
-      background: linear-gradient(125deg, #059669 0%, #0d9488 55%, #0f766e 100%);
-      border-color: #5eead4;
-      box-shadow: 0 8px 26px rgba(20, 184, 166, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, #059669 0%, #0f766e 55%, #115e59 100%);
+      border-color: rgba(45, 212, 191, 0.75);
+      box-shadow: 0 10px 28px rgba(13, 148, 136, 0.35);
     }
-
     .tile-play {
-      background: linear-gradient(125deg, #facc15 0%, #f97316 52%, #ea580c 100%);
-      border-color: #fef08a;
-      box-shadow: 0 10px 32px rgba(249, 115, 22, 0.55), inset 0 2px 0 rgba(255, 255, 255, 0.55);
+      background: linear-gradient(155deg, #f59e0b 0%, #ea580c 55%, #be123c 100%);
+      border-color: rgba(253, 224, 71, 0.88);
+      box-shadow: 0 14px 36px rgba(234, 88, 12, 0.48);
     }
-
     .tile-upgrade {
-      background: linear-gradient(135deg, #7c3aed 0%, #6d28d9 55%, #4c1d95 100%);
-      border-color: #c084fc;
-      box-shadow: 0 8px 26px rgba(168, 85, 247, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, #9333ea 0%, #6b21a8 55%, #3b0764 100%);
+      border-color: rgba(216, 180, 254, 0.75);
+      box-shadow: 0 10px 28px rgba(147, 51, 234, 0.38);
     }
-
     .tile-summon {
-      background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #0369a1 100%);
-      border-color: #7dd3fc;
-      box-shadow: 0 8px 26px rgba(14, 165, 233, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      background: linear-gradient(135deg, #0284c7 0%, #0369a1 55%, #1e3a8a 100%);
+      border-color: rgba(125, 211, 252, 0.78);
+      box-shadow: 0 10px 28px rgba(2, 132, 199, 0.38);
     }
 
+    /* Lobby Equipped Team Strip */
+    .team-panel-glow {
+      background: rgba(8, 15, 38, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.5);
+      box-shadow: 0 0 26px rgba(14, 165, 233, 0.22);
+      backdrop-filter: blur(10px);
+    }
     .team-slot {
-      border-radius: 14px;
-      background-color: rgba(10, 19, 44, 0.72);
-      border: 2px dashed rgba(96, 165, 250, 0.35);
+      border-radius: 1rem;
+      border: 2px dashed rgba(56, 189, 248, 0.35);
+      background: rgba(2, 6, 23, 0.65);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      transition: all 0.15s ease;
+      min-height: 92px;
+      transition: transform 0.15s ease, border-color 0.15s ease;
     }
-
     .team-slot.filled {
       border-style: solid;
-      background: linear-gradient(180deg, rgba(24, 42, 92, 0.92) 0%, rgba(10, 19, 44, 0.95) 100%);
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(2, 6, 23, 0.95) 100%);
     }
 
+    /* Inventory / Selection Unit Cards */
     .unit-card {
-      border-radius: 14px;
-      background: linear-gradient(180deg, #162038 0%, #0b1120 100%);
-      border: 2px solid #334155;
+      border-radius: 1rem;
+      background: rgba(8, 15, 38, 0.92);
+      border: 2px solid rgba(71, 85, 105, 0.7);
       cursor: pointer;
-      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
-
     .unit-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      filter: brightness(1.08);
     }
-
     .unit-card.selected {
-      box-shadow: 0 0 0 2px #ffffff, 0 8px 22px rgba(56, 189, 248, 0.35);
-      transform: translateY(-2px);
+      box-shadow: 0 0 0 2px #ffffff, 0 0 18px rgba(56, 189, 248, 0.55);
     }
 
-    @keyframes catIdle {
-      0%, 100% { transform: translateY(0) scale(1); }
-      50%      { transform: translateY(-2.5px) scale(1.02, 0.98); }
+    /* 3x3 & 6x3 Sprite Sheet Auto-Slicer (Row 1 Idle Animation) */
+    div:has(> .sprite-3x3-img-idle),
+    div:has(> .sprite-6x3-img-idle) {
+      aspect-ratio: 1 / 1;
     }
-    .cat-animated {
-      animation: catIdle 2.2s ease-in-out infinite;
-    }
-
-    @keyframes menuUnitJump {
-      0%, 100% { transform: translateY(0) scale(1, 1); }
-      18%      { transform: translateY(2px) scale(1.06, 0.92); }
-      48%      { transform: translateY(-14px) scale(0.96, 1.05); }
-      72%      { transform: translateY(1px) scale(1.04, 0.95); }
-      86%      { transform: translateY(-4px) scale(0.99, 1.01); }
-    }
-    .menu-unit-hop {
-      transform-origin: bottom center;
-      animation: menuUnitJump 1.65s ease-in-out infinite;
-      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
-    }
-
-    @keyframes sprite3x3Idle {
-      0%, 100% { transform: translate(0%, 0%); }
-      33.333%  { transform: translate(-33.3333%, 0%); }
-      66.666%  { transform: translate(-66.6666%, 0%); }
+    div.w-full:has(> .sprite-3x3-img-idle),
+    div.w-full:has(> .sprite-6x3-img-idle) {
+      width: auto !important;
+      max-width: 100%;
+      margin-left: auto;
+      margin-right: auto;
     }
     .sprite-3x3-img-idle {
       position: absolute;
@@ -299,255 +213,296 @@
       height: 300% !important;
       max-width: none !important;
       max-height: none !important;
-      object-fit: fill !important;
-      animation: sprite3x3Idle 0.72s steps(1) infinite;
+      object-fit: fill;
+      pointer-events: none;
+      animation: sprite3x3Idle 0.85s steps(3, end) infinite;
+    }
+    @keyframes sprite3x3Idle {
+      0%   { transform: translateX(0%); }
+      100% { transform: translateX(-100%); }
+    }
+    .sprite-6x3-img-idle {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 600% !important;
+      height: 300% !important;
+      max-width: none !important;
+      max-height: none !important;
+      object-fit: fill;
+      pointer-events: none;
+      animation: sprite6x3Idle 0.9s steps(6, end) infinite;
+    }
+    @keyframes sprite6x3Idle {
+      0%   { transform: translateX(0%); }
+      100% { transform: translateX(-100%); }
     }
 
-    @keyframes auraPulse {
-      0%, 100% { transform: scale(1); opacity: 0.85; }
-      50%      { transform: scale(1.05); opacity: 1; }
-    }
-    @keyframes cutscenePop {
-      0%   { transform: scale(0.6); opacity: 0; }
-      60%  { transform: scale(1.08); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    @keyframes summonFlash {
-      0%   { opacity: 0.95; }
-      100% { opacity: 0; }
-    }
-    @keyframes screenShake {
-      0%, 100% { transform: translate(0, 0); }
-      15% { transform: translate(-8px, 6px) rotate(-0.8deg); }
-      30% { transform: translate(8px, -6px) rotate(0.8deg); }
-      45% { transform: translate(-6px, -4px) rotate(-0.5deg); }
-      60% { transform: translate(6px, 4px) rotate(0.5deg); }
-      75% { transform: translate(-3px, 2px); }
-    }
-    @keyframes shockwaveBurst {
-      0%   { transform: scale(0.15); opacity: 1; border-width: 12px; }
-      100% { transform: scale(3.4); opacity: 0; border-width: 1px; }
-    }
-    @keyframes spinRays {
-      0%   { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-    @keyframes sparkFly {
-      0%   { transform: translate(0, 0) scale(1.2); opacity: 1; }
-      100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
-    }
-    @keyframes traitIconBurst {
-      0%   { transform: translate(0, 0) scale(0.25) rotate(0deg); opacity: 0; }
-      15%  { opacity: 1; }
-      70%  { opacity: 0.95; }
-      100% { transform: translate(var(--tx), var(--ty)) scale(var(--sc, 1.1)) rotate(var(--rot, 180deg)); opacity: 0; }
-    }
-    @keyframes traitHeroPop {
-      0%   { transform: scale(0.2) rotate(-14deg); opacity: 0; }
-      55%  { transform: scale(1.18) rotate(5deg); opacity: 1; }
-      100% { transform: scale(1) rotate(0deg); opacity: 1; }
-    }
-
-    .trait-cosmetic-prodigy {
-      filter: drop-shadow(0 0 10px rgba(251, 146, 60, 0.95)) drop-shadow(0 0 22px rgba(250, 204, 21, 0.65));
-      animation: auraPulse 1.4s ease-in-out infinite;
-    }
-    .trait-cosmetic-solar {
-      filter: drop-shadow(0 0 12px rgba(249, 115, 22, 1)) drop-shadow(0 0 26px rgba(239, 68, 68, 0.85));
-      animation: auraPulse 1.15s ease-in-out infinite;
+    /* Mythical & Secret Trait Cosmetic Auras */
+    .trait-cosmetic-monarch {
+      filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.9)) drop-shadow(0 0 16px rgba(168, 85, 247, 0.7));
     }
     .trait-cosmetic-lunar {
-      filter: drop-shadow(0 0 12px rgba(99, 102, 241, 1)) drop-shadow(0 0 26px rgba(56, 189, 248, 0.85));
-      animation: auraPulse 1.3s ease-in-out infinite;
+      filter: drop-shadow(0 0 8px rgba(129, 140, 248, 0.9)) drop-shadow(0 0 15px rgba(56, 189, 248, 0.65));
     }
-    .trait-cosmetic-monarch {
-      filter: drop-shadow(0 0 14px rgba(239, 68, 68, 1)) drop-shadow(0 0 30px rgba(168, 85, 247, 0.95));
-      animation: auraPulse 0.95s ease-in-out infinite;
+    .trait-cosmetic-solar {
+      filter: drop-shadow(0 0 8px rgba(249, 115, 22, 0.9)) drop-shadow(0 0 15px rgba(250, 204, 21, 0.7));
     }
-    .cutscene-pop {
-      animation: cutscenePop 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .cutscene-shake {
-      animation: screenShake 0.55s ease-out;
-    }
-    .shockwave-ring {
-      animation: shockwaveBurst 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    .sunburst-spin {
-      animation: spinRays 12s linear infinite;
-    }
-    .spark-particle {
-      animation: sparkFly 0.9s ease-out forwards;
-    }
-    .trait-burst-icon {
-      animation: traitIconBurst var(--dur, 1.35s) cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s) infinite;
-    }
-    .trait-hero-icon {
-      animation: traitHeroPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-    .summon-flash {
-      animation: summonFlash 0.7s ease-out forwards;
-    }
-    @keyframes toastSlideIn {
-      0%   { transform: translateX(120%); opacity: 0; }
-      100% { transform: translateX(0); opacity: 1; }
-    }
-    .toast-enter {
-      animation: toastSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    .trait-cosmetic-prodigy {
+      filter: drop-shadow(0 0 8px rgba(251, 146, 60, 0.85)) drop-shadow(0 0 14px rgba(232, 121, 249, 0.65));
     }
 
-    /* Evolution Cinematic Animations */
-    @keyframes evoOrbitSpin {
-      0%   { transform: rotate(0deg) scale(1); }
-      70%  { transform: rotate(520deg) scale(0.92); }
-      100% { transform: rotate(900deg) scale(0.08); opacity: 0.2; }
+    /* Chibi Hop Animation on Main Menu & Battle Mode Tiles */
+    @keyframes menuUnitHop {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1, 1); }
+      18%      { transform: translate3d(0, 2px, 0) scale(1.035, 0.96); }
+      46%      { transform: translate3d(0, -10px, 0) scale(0.975, 1.035); }
+      74%      { transform: translate3d(0, 0, 0) scale(1.025, 0.975); }
     }
-    @keyframes evoOrbitCounter {
-      0%   { transform: rotate(0deg); }
-      70%  { transform: rotate(-520deg); }
-      100% { transform: rotate(-900deg); }
+    .menu-unit-hop {
+      animation: menuUnitHop 1.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+      transform-origin: bottom center;
+      will-change: transform;
     }
+
+    /* Smooth UI Entrance, Preloader & Tab Transitions */
+    @keyframes uiFadeSlideUp {
+      0%   { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.975); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .ui-stagger-in {
+      opacity: 0;
+      animation: uiFadeSlideUp 0.46s cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms) forwards;
+      will-change: transform, opacity;
+    }
+
+    @keyframes tabEnter {
+      0%   { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.992); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .tab-enter {
+      animation: tabEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      will-change: transform, opacity;
+    }
+
+    @keyframes titleEnterItem {
+      0%   { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.96); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .title-enter-item {
+      opacity: 0;
+      animation: titleEnterItem 0.55s cubic-bezier(0.22, 1, 0.36, 1) var(--delay, 0ms) forwards;
+      will-change: transform, opacity;
+    }
+
+    @keyframes titleFadeOut {
+      0%   { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.045); }
+    }
+    .title-exit {
+      animation: titleFadeOut 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      pointer-events: none;
+    }
+
+    @keyframes modalBackdropIn {
+      0%   { opacity: 0; }
+      100% { opacity: 1; }
+    }
+    .modal-backdrop-in {
+      animation: modalBackdropIn 0.2s ease-out forwards;
+    }
+
+    @keyframes loadingShimmer {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(220%); }
+    }
+    .loading-shimmer {
+      animation: loadingShimmer 1.35s ease-in-out infinite;
+    }
+
+    /* Toast Enter Animation */
+    @keyframes toastEnter {
+      0%   { opacity: 0; transform: translateX(18px) scale(0.96); }
+      100% { opacity: 1; transform: translateX(0) scale(1); }
+    }
+    .toast-enter {
+      animation: toastEnter 0.18s ease-out forwards;
+    }
+
+    /* Cutscene & Gacha / Trait / Evolution Animations */
+    @keyframes cutscenePop {
+      0%   { opacity: 0; transform: scale(0.84) translateY(14px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .cutscene-pop {
+      animation: cutscenePop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes cutsceneShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-8px, 6px); }
+      30% { transform: translate(8px, -6px); }
+      45% { transform: translate(-6px, -4px); }
+      60% { transform: translate(6px, 4px); }
+      75% { transform: translate(-3px, 2px); }
+    }
+    .cutscene-shake, .evo-stage-shake {
+      animation: cutsceneShake 0.45s ease-out;
+    }
+
+    @keyframes summonFlash {
+      0%   { opacity: 0.92; }
+      100% { opacity: 0; }
+    }
+    .summon-flash, .evo-flash-out, .secret-flash-out {
+      animation: summonFlash 0.65s ease-out forwards;
+    }
+
     @keyframes evoFlashIn {
       0%   { opacity: 0; }
       100% { opacity: 1; }
     }
-    @keyframes evoFlashOut {
-      0%   { opacity: 1; }
-      20%  { opacity: 0.92; }
-      100% { opacity: 0; }
-    }
-    @keyframes evoStageShake {
-      0%, 100% { transform: translate(0, 0); }
-      15% { transform: translate(-7px, 5px); }
-      30% { transform: translate(7px, -5px); }
-      45% { transform: translate(-5px, -3px); }
-      60% { transform: translate(5px, 3px); }
-      75% { transform: translate(-2px, 2px); }
-    }
-    @keyframes evoBoomPop {
-      0%   { transform: translate(-50%, -50%) scale(0.1); opacity: 0; }
-      22%  { transform: translate(-50%, -50%) scale(1.25); opacity: 1; }
-      65%  { transform: translate(-50%, -50%) scale(1.65); opacity: 0.8; }
-      100% { transform: translate(-50%, -50%) scale(2.1); opacity: 0; }
-    }
-    @keyframes evoRevealPop {
-      0%   { transform: scale(0.35); opacity: 0; filter: brightness(3.5); }
-      55%  { transform: scale(1.12); opacity: 1; filter: brightness(1.4); }
-      100% { transform: scale(1); opacity: 1; filter: brightness(1); }
-    }
-    .evo-orbit-ring {
-      animation: evoOrbitSpin 2.05s cubic-bezier(0.45, 0.05, 0.85, 0.35) forwards;
-    }
-    .evo-orbit-item {
-      animation: evoOrbitCounter 2.05s cubic-bezier(0.45, 0.05, 0.85, 0.35) forwards;
-    }
     .evo-flash-in {
-      animation: evoFlashIn 0.38s cubic-bezier(0.4, 0, 1, 1) forwards;
-    }
-    .evo-flash-out {
-      animation: evoFlashOut 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
-    .evo-stage-shake {
-      animation: evoStageShake 0.48s ease-out;
-    }
-    .evo-boom-burst {
-      animation: evoBoomPop var(--dur, 0.85s) cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s) infinite;
-    }
-    .evo-reveal-unit {
-      animation: evoRevealPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: evoFlashIn 0.36s ease-in forwards;
     }
 
-    /* Secret Summon 2s Blackout & Radiant Aura Animations */
-    @keyframes secretVoidCore {
-      0%   { transform: scale(0.15); opacity: 0; }
-      35%  { transform: scale(0.55); opacity: 0.45; }
-      75%  { transform: scale(1.1);  opacity: 0.85; }
-      100% { transform: scale(2.8);  opacity: 1; }
+    @keyframes sunburstSpin {
+      0%   { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
     }
-    @keyframes secretFlashOut {
-      0%   { opacity: 1; }
-      22%  { opacity: 0.95; }
-      100% { opacity: 0; }
+    .sunburst-spin {
+      animation: sunburstSpin 14s linear infinite;
     }
-    @keyframes secretAuraGlow {
-      0%, 100% { transform: scale(0.95) rotate(0deg); opacity: 0.78; }
-      50%      { transform: scale(1.12) rotate(180deg); opacity: 1; }
+
+    @keyframes shockwaveRing {
+      0%   { transform: scale(0.35); opacity: 0.95; }
+      100% { transform: scale(4.2); opacity: 0; }
+    }
+    .shockwave-ring {
+      animation: shockwaveRing 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes sparkFly {
+      0%   { transform: translate(0, 0) scale(1.2); opacity: 1; }
+      100% { transform: translate(var(--tx, 120px), var(--ty, -120px)) scale(0.1); opacity: 0; }
+    }
+    .spark-particle {
+      animation: sparkFly 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes traitBurstIcon {
+      0%   { transform: translate(0, 0) scale(0.25) rotate(0deg); opacity: 0; }
+      15%  { opacity: 1; }
+      100% { transform: translate(var(--tx, 200px), var(--ty, -200px)) scale(var(--sc, 1)) rotate(var(--rot, 180deg)); opacity: 0; }
+    }
+    .trait-burst-icon {
+      animation: traitBurstIcon var(--dur, 1.3s) cubic-bezier(0.16, 1, 0.3, 1) var(--delay, 0s) infinite;
+    }
+
+    @keyframes traitHeroPulse {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50%      { transform: translateY(-6px) scale(1.08); }
+    }
+    .trait-hero-icon {
+      animation: traitHeroPulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes secretVoidPulse {
+      0%   { transform: scale(0.5); opacity: 0.35; }
+      75%  { transform: scale(1.35); opacity: 0.95; }
+      100% { transform: scale(2.8); opacity: 1; }
     }
     .secret-void-core {
-      animation: secretVoidCore 2s cubic-bezier(0.55, 0.05, 0.85, 0.25) forwards;
+      animation: secretVoidPulse 2s ease-in forwards;
     }
-    .secret-flash-out {
-      animation: secretFlashOut 0.95s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+    @keyframes secretAuraSpin {
+      0%   { transform: rotate(0deg) scale(1); }
+      50%  { transform: rotate(180deg) scale(1.08); }
+      100% { transform: rotate(360deg) scale(1); }
     }
     .secret-aura-ring {
-      animation: secretAuraGlow 3.2s linear infinite;
+      animation: secretAuraSpin 4s linear infinite;
+    }
+
+    @keyframes evoOrbitRing {
+      0%   { transform: rotate(0deg) scale(1); }
+      75%  { transform: rotate(420deg) scale(0.72); }
+      100% { transform: rotate(720deg) scale(0.15); opacity: 0.4; }
+    }
+    .evo-orbit-ring {
+      animation: evoOrbitRing 1.9s cubic-bezier(0.45, 0, 0.85, 0.5) forwards;
+    }
+
+    @keyframes evoBoomBurst {
+      0%   { transform: translate(-50%, -50%) scale(0.15); opacity: 0; }
+      25%  { opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(1.85); opacity: 0; }
+    }
+    .evo-boom-burst {
+      animation: evoBoomBurst var(--dur, 1s) ease-out var(--delay, 0s) infinite;
+    }
+
+    @keyframes evoRevealUnit {
+      0%   { opacity: 0; transform: scale(0.55); }
+      65%  { opacity: 1; transform: scale(1.06); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .evo-reveal-unit {
+      animation: evoRevealUnit 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Show portrait rotate hint only on portrait phones */
+    @media (orientation: portrait) and (max-width: 900px) {
+      #portrait-rotate-hint {
+        display: block !important;
+      }
     }
   </style>
 </head>
-<body class="game-bg text-white h-screen w-screen overflow-hidden">
+<body class="w-screen h-screen flex flex-col overflow-hidden relative bg-slate-950 text-slate-100">
 
-  <!-- AUTO-SCALING GAME STAGE (Fits every phone, tablet & PC screen automatically) -->
-  <div id="game-stage" class="game-bg">
+  <!-- OPTIONAL MENU BACKGROUND IMAGE LAYER -->
+  <div id="menu-bg-layer" class="hidden fixed inset-0 z-0 pointer-events-none transition-opacity duration-300">
+    <img id="menu-bg-img" class="w-full h-full object-cover opacity-35" alt="" />
+    <div class="absolute inset-0 bg-gradient-to-b from-slate-950/60 via-slate-950/50 to-slate-950/85"></div>
+  </div>
 
-    <!-- CUSTOM LOBBY & MENU BACKGROUND LAYER -->
-    <div id="menu-bg-layer" class="fixed inset-0 z-0 pointer-events-none hidden">
-      <img id="menu-bg-img" class="w-full h-full object-cover" alt="" />
-      <div class="absolute inset-0 bg-gradient-to-b from-slate-950/55 via-slate-950/45 to-slate-950/70"></div>
+  <!-- TOP NAVIGATION & RESOURCE HUD -->
+  <header class="relative z-20 h-16 px-4 bg-slate-950/85 border-b border-sky-400/30 backdrop-blur-md flex items-center justify-between gap-3 shrink-0 shadow-[0_4px_24px_rgba(2,6,23,0.75)]">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <button id="btn-back-menu" onclick="UI.switchTab('lobby')"
+              class="hidden px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-sky-400/50 text-sky-200 font-game text-xs uppercase tracking-wider font-bold transition shrink-0">
+        MENU
+      </button>
+
+      <button onclick="UI.switchTab('lobby')" class="flex items-center gap-2 text-left shrink-0 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 p-0.5 shadow-[0_0_14px_rgba(56,189,248,0.45)] flex items-center justify-center overflow-hidden">
+          <img src="logo.jpg" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover rounded-[10px]" alt="" />
+          <span class="hidden text-lg">🐱</span>
+        </div>
+        <div class="font-game text-lg sm:text-xl font-bold italic uppercase tracking-wide leading-none hidden sm:block">
+          <span class="text-white">THE BATTLE</span>
+          <span class="text-sky-400 ml-1">DEFENSE</span>
+        </div>
+      </button>
     </div>
 
-    <!-- TOP BAR -->
-    <header class="h-16 top-header-glass px-5 flex items-center justify-between shrink-0 relative z-20">
-      <div class="flex items-center gap-3 shrink-0">
-        <button id="btn-back-menu" onclick="UI.switchTab('lobby')" class="hidden px-3.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-sky-500/20 text-sky-200 text-xs font-extrabold uppercase tracking-wider border border-sky-400/50 transition">
-          Menu
-        </button>
+    <!-- Live Resources Populated by UI.renderHUD() -->
+    <div id="hud-resources" class="flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0"></div>
+  </header>
 
-        <div class="flex items-center gap-2.5 cursor-pointer shrink-0" onclick="UI.switchTab('lobby')">
-          <svg viewBox="0 0 48 48" class="w-10 h-10 drop-shadow-[0_0_8px_rgba(56,189,248,0.8)] shrink-0">
-            <path d="M24 3 L42 10 V24 C42 35 34 42 24 46 C14 42 6 35 6 24 V10 Z" fill="#0f296b" stroke="#38bdf8" stroke-width="2.5"/>
-            <path d="M16 20 L14 12 L21 17 Q24 16 27 17 L34 12 L32 20 Q35 24 33 30 Q24 35 15 30 Q13 24 16 20 Z" fill="#ffffff"/>
-            <circle cx="20" cy="24" r="1.8" fill="#0f172a"/>
-            <circle cx="28" cy="24" r="1.8" fill="#0f172a"/>
-            <path d="M22 27 Q24 29 26 27" fill="none" stroke="#0f172a" stroke-width="1.6" stroke-linecap="round"/>
-          </svg>
-          <div class="font-game text-xl sm:text-2xl font-bold italic tracking-wider uppercase leading-none whitespace-nowrap">
-            <span class="text-white">THE BATTLE</span>
-            <span class="text-sky-400 ml-1">DEFENSE</span>
-          </div>
-        </div>
+  <!-- MAIN APPLICATION VIEWPORT -->
+  <main id="app-content" class="flex-1 p-4 overflow-hidden relative z-10"></main>
 
-        <button id="btn-open-index" onclick="UI.switchTab('index')" class="ml-2 px-4 py-1.5 rounded-xl bg-blue-600/30 hover:bg-blue-500/40 text-amber-300 text-xs font-extrabold uppercase tracking-wider border border-sky-400/70 shadow-[0_0_14px_rgba(56,189,248,0.4)] flex items-center gap-2 transition shrink-0">
-          <svg viewBox="0 0 24 24" class="w-4 h-4 fill-sky-300 shrink-0"><path d="M4 5a2 2 0 0 1 2-2h5v16H6a2 2 0 0 0-2 2V5zm16 0a2 2 0 0 0-2-2h-5v16h5a2 2 0 0 1 2 2V5z"/></svg>
-          Index
-        </button>
+  <!-- FULLSCREEN TITLE / LOADING OVERLAY -->
+  <div id="title-screen-overlay" class="fixed inset-0 z-[100] bg-slate-950 flex flex-col items-center justify-between overflow-hidden"></div>
 
-        <button id="btn-open-settings" onclick="SaveManager.openSettingsModal()" title="Settings &amp; Save Data"
-                class="px-3.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-extrabold uppercase tracking-wider border border-slate-600/80 flex items-center gap-1.5 transition shrink-0">
-          <span>⚙</span>
-          <span class="hidden sm:inline">Settings</span>
-        </button>
-      </div>
+  <!-- SETTINGS & USER RANK MODAL ROOT -->
+  <div id="settings-modal-root"></div>
 
-      <div id="hud-resources" class="flex items-center gap-3 text-sm font-bold shrink-0">
-        <!-- Rendered by ui.js (RANK, ENERGY, YEN & EXP) -->
-      </div>
-    </header>
-
-    <!-- MAIN CONTENT AREA -->
-    <main id="app-content" class="flex-1 p-4 overflow-hidden relative z-10">
-      <!-- Modules render here -->
-    </main>
-
-    <!-- TITLE / LOADING SPLASH SCREEN OVERLAY (Starts hidden until TitleScreen renders) -->
-    <div id="title-screen-overlay" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-between overflow-hidden"></div>
-
-    <!-- SETTINGS & SAVE IMPORT/EXPORT MODAL -->
-    <div id="settings-modal-root"></div>
-
-    <!-- DESKTOP-STYLE BOTTOM-RIGHT TOAST NOTIFICATIONS -->
-    <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col items-end gap-2 pointer-events-none max-w-xs w-full"></div>
-
-  </div>
+  <!-- NON-BLOCKING FAST TOAST CONTAINER -->
+  <div id="toast-container" class="fixed top-20 right-4 z-[150] flex flex-col gap-2 pointer-events-none max-w-sm"></div>
 
   <!-- ON-SCREEN SCRIPT ERROR DIAGNOSTIC BANNER -->
   <div id="debug-error-box" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[200] max-w-xl w-[92%] bg-rose-950/95 border-2 border-rose-400 rounded-2xl p-4 text-xs font-mono text-rose-100 shadow-2xl"></div>
@@ -557,79 +512,16 @@
       if (!box) return;
       box.classList.remove('hidden');
       const file = e.filename ? e.filename.split('/').pop() : 'unknown';
-      box.innerHTML += `<div class="mb-1">❌ <b>${file}</b> (dòng ${e.lineno}): ${e.message}</div>`;
+      box.innerHTML += `<div class="mb-1">❌ <b>${file}</b> (line ${e.lineno}): ${e.message}</div>`;
     });
   </script>
 
   <!-- PORTRAIT ROTATE HINT (Only shown when holding phone vertically) -->
   <div id="portrait-rotate-hint" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] px-4 py-2 rounded-full bg-slate-950/90 border border-sky-400/70 text-sky-200 text-xs font-extrabold tracking-wide shadow-xl whitespace-nowrap pointer-events-none">
-    📱 Xoay ngang điện thoại để chơi toàn màn hình!
+    📱 Rotate your phone horizontally for fullscreen!
   </div>
 
-  <!-- AUTO-SCALE VIEWPORT ENGINE -->
-  <script>
-    (function () {
-      const BASE_W = 1280;
-      const BASE_H = 720;
-
-      function applyAutoScale() {
-        const stage = document.getElementById('game-stage');
-        const hint = document.getElementById('portrait-rotate-hint');
-        if (!stage) return;
-
-        const vw = window.innerWidth;
-        const vh = window.innerHeight;
-        const isPortrait = vh > vw;
-
-        if (hint) {
-          hint.classList.toggle('hidden', !isPortrait);
-        }
-
-        // Standard Desktop / Large Monitor (>= 1280x720): native 1:1 layout
-        if (vw >= BASE_W && vh >= BASE_H) {
-          document.body.classList.remove('auto-scaled');
-          stage.style.width = vw + 'px';
-          stage.style.height = vh + 'px';
-          stage.style.left = '0px';
-          stage.style.top = '0px';
-          stage.style.transform = 'none';
-          return;
-        }
-
-        document.body.classList.add('auto-scaled');
-
-        if (isPortrait) {
-          // Portrait Phone: keep crisp 16:9 centered without stretching
-          const scale = vw / BASE_W;
-          const renderedH = BASE_H * scale;
-          const topOffset = Math.max(0, Math.floor((vh - renderedH) / 2));
-          stage.style.width = BASE_W + 'px';
-          stage.style.height = BASE_H + 'px';
-          stage.style.left = '0px';
-          stage.style.top = topOffset + 'px';
-          stage.style.transform = `scale(${scale})`;
-        } else {
-          // Landscape Phone / Tablet / Small Window: fill 100% edge-to-edge with zero black bars!
-          const scale = Math.min(vw / BASE_W, vh / BASE_H);
-          const stageW = Math.ceil(vw / scale);
-          const stageH = Math.ceil(vh / scale);
-          stage.style.width = stageW + 'px';
-          stage.style.height = stageH + 'px';
-          stage.style.left = '0px';
-          stage.style.top = '0px';
-          stage.style.transform = `scale(${scale})`;
-        }
-      }
-
-      window.applyAutoScale = applyAutoScale;
-      applyAutoScale();
-      window.addEventListener('resize', applyAutoScale);
-      window.addEventListener('orientationchange', () => setTimeout(applyAutoScale, 80));
-      window.addEventListener('DOMContentLoaded', applyAutoScale);
-    })();
-  </script>
-
-  <!-- MODULE SCRIPTS -->
+  <!-- CORE GAME SCRIPTS (ORDERED BY DEPENDENCY) -->
   <script src="data.js"></script>
   <script src="deck.js"></script>
   <script src="bag.js"></script>
@@ -640,18 +532,18 @@
   <script src="evo.js"></script>
   <script src="machine.js"></script>
   <script src="story.js"></script>
-  <script src="raid.js"></script>
   <script src="challenge.js"></script>
   <script src="legend_stage.js"></script>
   <script src="stage.js"></script>
   <script src="summon.js"></script>
   <script src="shop.js"></script>
   <script src="game_index.js"></script>
+  <script src="quest_code.js"></script>
   <script src="battle.js"></script>
   <script src="ui.js"></script>
   <script src="main.js"></script>
 
-  <!-- AUTO MODULE HEALTH CHECK (Báo đích danh file JS nào bị lỗi nếu có) -->
+  <!-- AUTO MODULE HEALTH CHECK -->
   <script>
     window.addEventListener('DOMContentLoaded', function () {
       const checks = [
@@ -671,6 +563,7 @@
         ['summon.js', typeof SummonModule !== 'undefined'],
         ['shop.js', typeof ShopModule !== 'undefined'],
         ['game_index.js', typeof IndexModule !== 'undefined'],
+        ['quest_code.js', typeof QuestModule !== 'undefined'],
         ['battle.js', typeof BattleModule !== 'undefined'],
         ['ui.js', typeof UI !== 'undefined'],
         ['main.js', typeof App !== 'undefined']
@@ -680,7 +573,7 @@
         const box = document.getElementById('debug-error-box');
         if (box) {
           box.classList.remove('hidden');
-          box.innerHTML += `<div class="mb-1">⚠️ <b>Các file JS chưa load được (kiểm tra dòng 1 có chữ \`\`\`javascript không):</b> ${broken.join(', ')}</div>`;
+          box.innerHTML += `<div class="mb-1">⚠️ <b>Failed to load JS files:</b> ${broken.join(', ')}</div>`;
         }
       }
     });

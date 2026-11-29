@@ -1,13 +1,17 @@
 /* File: stats_reroll.js
    Stats Reroll & Stat Swap (Transfer) System
    - Reroll HP / ATK / Range Potential Ranks (D -> Z+) using dedicated Stats Rerolls currency
-   - Swap / Exchange Stat Ranks between any 2 owned Units */
+   - S / SS / SSS / Z+ Ranks default to KEEP and can freely toggle KEEP/SKIP
+   - Swap / Exchange Stat Ranks between any 2 owned Units via visual Unit Picker modal */
 
 const StatsRerollModule = {
   subMode: 'reroll', // 'reroll' | 'swap'
   selectedUid: null,
   swapUidA: null,
   swapUidB: null,
+  swapPickerSlot: null, // null | 'A' | 'B'
+  swapPickerRarity: 'All',
+  swapPickerSearch: '',
   noticeMsg: '',
   noticeType: 'info', // 'info' | 'success' | 'error'
   lastRollFlash: '',
@@ -15,6 +19,14 @@ const StatsRerollModule = {
   confirmProtectedList: [],
 
   init() {
+    // Ensure fresh saves always default all S / SS / SSS / Z+ stat ranks to KEEP (never auto-skip)
+    if (!PlayerState.statSkipInitialized) {
+      PlayerState.skippedStatRanks = [];
+      PlayerState.statSkipInitialized = true;
+    } else if (!Array.isArray(PlayerState.skippedStatRanks)) {
+      PlayerState.skippedStatRanks = [];
+    }
+
     const sorted = this.getSortedInventory();
     if (sorted.length > 0) {
       this.selectedUid = sorted[0].uid;
@@ -64,18 +76,22 @@ const StatsRerollModule = {
   },
 
   isRankSkipped(rankCode) {
-    if (!PlayerState.skippedStatRanks) PlayerState.skippedStatRanks = [];
+    if (!Array.isArray(PlayerState.skippedStatRanks)) PlayerState.skippedStatRanks = [];
     return PlayerState.skippedStatRanks.includes(rankCode);
   },
 
   toggleSkipRank(rankCode) {
     if (!this.isRareRank(rankCode)) return;
-    if (!PlayerState.skippedStatRanks) PlayerState.skippedStatRanks = [];
+    if (!Array.isArray(PlayerState.skippedStatRanks)) PlayerState.skippedStatRanks = [];
     const idx = PlayerState.skippedStatRanks.indexOf(rankCode);
     if (idx === -1) {
       PlayerState.skippedStatRanks.push(rankCode);
     } else {
       PlayerState.skippedStatRanks.splice(idx, 1);
+    }
+    PlayerState.statSkipInitialized = true;
+    if (typeof SaveManager !== 'undefined' && typeof SaveManager.saveToStorage === 'function') {
+      SaveManager.saveToStorage();
     }
     this.refresh(true);
   },
@@ -89,6 +105,39 @@ const StatsRerollModule = {
   selectSwapUnit(slot, uid) {
     if (slot === 'A') this.swapUidA = uid;
     else this.swapUidB = uid;
+    this.noticeMsg = '';
+    this.refresh(true);
+  },
+
+  openSwapPicker(slot) {
+    this.swapPickerSlot = slot;
+    this.swapPickerRarity = 'All';
+    this.swapPickerSearch = '';
+    this.refresh(true);
+  },
+
+  closeSwapPicker() {
+    this.swapPickerSlot = null;
+    this.refresh(true);
+  },
+
+  setSwapPickerRarity(rarity) {
+    this.swapPickerRarity = rarity;
+    this.refresh(true);
+  },
+
+  setSwapPickerSearch(val) {
+    this.swapPickerSearch = (val || '').toLowerCase();
+    const grid = document.getElementById('swap-picker-grid');
+    if (grid) {
+      grid.innerHTML = this.renderSwapPickerCards(this.getSortedInventory());
+    }
+  },
+
+  pickSwapUnit(uid) {
+    if (this.swapPickerSlot === 'A') this.swapUidA = uid;
+    else if (this.swapPickerSlot === 'B') this.swapUidB = uid;
+    this.swapPickerSlot = null;
     this.noticeMsg = '';
     this.refresh(true);
   },
@@ -303,23 +352,17 @@ const StatsRerollModule = {
       { key: 'range', label: 'Range', val: String(stats.range),        valColor: 'text-sky-400',     rankObj: stats.statRankObjs.range }
     ];
 
-    const noticeColor = this.noticeType === 'error'
-      ? 'bg-rose-500/15 border-rose-500/50 text-rose-300'
-      : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300';
-
     return `
       ${this.renderConfirmModal()}
-
       <div class="flex-1 grid grid-cols-12 gap-4 min-h-0">
-
-        <!-- LEFT: STAT RANK RATES TABLE (Click S+ to toggle KEEP / SKIP) -->
+        <!-- LEFT: STAT RANK RATES TABLE (S / SS / SSS / Z+ default KEEP, click to toggle SKIP) -->
         <div class="col-span-12 lg:col-span-3 neon-panel neon-panel-cyan rounded-2xl p-4 flex flex-col min-h-0">
           <div class="flex items-center justify-between mb-1 shrink-0">
             <div class="font-game text-sm uppercase tracking-wider text-white neon-title">Potential Ranks</div>
-            <span class="text-[10px] font-extrabold text-cyan-300 uppercase">Click S+ to Skip</span>
+            <span class="text-[10px] font-extrabold text-amber-300 uppercase">Click S+ Skip</span>
           </div>
           <div class="text-[11px] font-bold text-slate-400 mb-3 pb-2 border-b border-cyan-400/20 shrink-0">
-            Applies to HP, ATK & Range. Click S / SS / SSS / Z+ to toggle Skip.
+            Applies to HP, ATK &amp; Range. Click S / SS / SSS / Z+ to toggle KEEP or SKIP.
           </div>
           <div id="stats-rank-scroll" class="flex-1 overflow-y-auto pr-1 flex flex-col gap-1.5">
             ${[...STAT_RANK_LIST].reverse().map(s => {
@@ -351,22 +394,27 @@ const StatsRerollModule = {
           </div>
         </div>
 
-        <!-- CENTER: SELECTED UNIT + UNIT PICKER -->
+        <!-- CENTER: SELECTED UNIT + OWNED UNIT PICKER -->
         <div class="col-span-12 lg:col-span-5 flex flex-col gap-4 min-h-0">
-          <div class="neon-panel rounded-2xl p-4 flex items-center gap-4 shrink-0"
-               style="background: linear-gradient(135deg, ${r.bg} 0%, rgba(7,13,34,0.95) 75%); border-color: ${r.border}; box-shadow: 0 0 22px ${r.border}33">
-            ${AvatarHelper.renderImg(unit, 'unit', 'w-28 h-28 shrink-0', invItem.traitId)}
+          <div class="neon-panel neon-panel-cyan rounded-2xl p-4 flex items-center gap-4 shrink-0"
+               style="background: linear-gradient(135deg, ${r.bg} 0%, rgba(7,13,34,0.95) 75%); border-color: ${r.border}">
+            ${AvatarHelper.renderImg(unit, 'unit', 'w-24 h-24 shrink-0', invItem.traitId)}
             <div class="min-w-0 flex-1">
-              <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase"
-                    style="background: ${r.bg}; color: ${r.color}; border: 1px solid ${r.border}">
-                ${unit.rarity}
-              </span>
-              <div class="font-game text-2xl font-bold text-white truncate mt-1">${unit.name}</div>
-              <div class="text-xs font-bold text-slate-300">${DataHelper.formatLevel(invItem)}</div>
-              <div class="flex items-center gap-1.5 mt-2">
-                <span class="text-[10px] font-bold text-slate-400">HP</span>${this.renderRankPill(ranks.hp)}
-                <span class="text-[10px] font-bold text-slate-400 ml-1">ATK</span>${this.renderRankPill(ranks.atk)}
-                <span class="text-[10px] font-bold text-slate-400 ml-1">RNG</span>${this.renderRankPill(ranks.range)}
+              <div class="flex items-center gap-1.5 mb-1">
+                <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase"
+                      style="background: ${r.bg}; color: ${r.color}; border: 1px solid ${r.border}">
+                  ${unit.rarity}
+                </span>
+                <span class="text-[11px] font-bold text-slate-300">${DataHelper.formatLevel(invItem)}</span>
+              </div>
+              <div class="font-game text-2xl font-bold text-white truncate">${unit.name}</div>
+              <div class="flex items-center gap-1.5 mt-1.5">
+                <span class="text-[10px] font-extrabold text-slate-400">HP</span>
+                ${this.renderRankPill(ranks.hp)}
+                <span class="text-[10px] font-extrabold text-slate-400 ml-1">ATK</span>
+                ${this.renderRankPill(ranks.atk)}
+                <span class="text-[10px] font-extrabold text-slate-400 ml-1">RNG</span>
+                ${this.renderRankPill(ranks.range)}
               </div>
             </div>
           </div>
@@ -386,6 +434,10 @@ const StatsRerollModule = {
                   <div onclick="StatsRerollModule.selectUnit('${item.uid}')"
                        class="unit-card p-2 flex flex-col items-center text-center ${selected ? 'selected' : ''}"
                        style="border-color: ${ur.border}">
+                    <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded mb-1"
+                          style="background: ${ur.bg}; color: ${ur.color}">
+                      ${u.rarity}
+                    </span>
                     ${AvatarHelper.renderImg(u, 'unit', 'w-full h-20 mb-1', item.traitId)}
                     <div class="text-[11px] font-extrabold text-white truncate w-full">${u.name}</div>
                     <div class="flex items-center justify-center gap-1 mt-1">
@@ -400,27 +452,28 @@ const StatsRerollModule = {
           </div>
         </div>
 
-        <!-- RIGHT: STAT ROLL CONTROLS -->
+        <!-- RIGHT: STAT RANK CONTROLS & REROLL ACTIONS -->
         <div id="stats-right-scroll" class="col-span-12 lg:col-span-4 neon-panel neon-panel-cyan rounded-2xl p-4 flex flex-col justify-between gap-4 overflow-y-auto">
           <div class="flex flex-col gap-3">
-            <div class="font-game text-sm uppercase tracking-wider text-white neon-title">Unit Potential Stats</div>
+            <div class="font-game text-sm uppercase tracking-wider text-white neon-title pb-2 border-b border-cyan-400/20">
+              Current Potential Stats
+            </div>
 
             ${statRows.map(row => `
-              <div class="neon-box rounded-xl p-3 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-3">
+              <div class="neon-box rounded-2xl p-3 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
                   ${this.renderRankPill(row.rankObj.rank, true)}
-                  <div>
-                    <div class="text-[10px] font-extrabold uppercase text-slate-400">
-                      ${row.label} <span style="color: ${row.rankObj.color}">(${row.rankObj.label})</span>
-                    </div>
-                    <div class="text-base font-extrabold ${row.valColor}">${row.val}</div>
+                  <div class="min-w-0">
+                    <div class="text-[10px] font-extrabold uppercase text-slate-400">${row.label} (${row.rankObj.label})</div>
+                    <div class="font-game text-lg font-bold ${row.valColor} leading-tight">${row.val}</div>
                   </div>
                 </div>
-                <button onclick="StatsRerollModule.rerollStats('${row.key}')"
-                        class="px-3 py-2 rounded-xl text-[11px] font-extrabold uppercase border transition ${
+                <button onclick="StatsRerollModule.rerollStats('${row.key}', false)"
+                        ${PlayerState.statRerolls <= 0 ? 'disabled' : ''}
+                        class="px-3.5 py-2 rounded-xl font-game text-xs uppercase font-bold border transition shrink-0 ${
                           PlayerState.statRerolls > 0
-                            ? 'bg-sky-600/30 hover:bg-sky-500/45 text-sky-200 border-sky-400/80 shadow-[0_0_12px_rgba(56,189,248,0.28)]'
-                            : 'bg-slate-900 text-slate-500 border-slate-800 cursor-not-allowed'
+                            ? 'bg-sky-600/30 hover:bg-sky-500/45 border-sky-400/70 text-sky-200'
+                            : 'bg-slate-950 text-slate-600 border-slate-800 cursor-not-allowed'
                         }">
                   Roll (1)
                 </button>
@@ -428,22 +481,143 @@ const StatsRerollModule = {
             `).join('')}
           </div>
 
-          <div class="pt-3 border-t border-cyan-400/20 flex flex-col gap-2.5">
-            <button onclick="StatsRerollModule.rerollStats('all')"
-                    class="w-full py-3.5 rounded-xl font-game text-base uppercase tracking-wider font-bold transition ${
+          <div class="pt-3 border-t border-cyan-400/20 flex flex-col gap-2">
+            <div class="flex items-center justify-between text-xs font-extrabold">
+              <span class="text-slate-300 uppercase">Cost Per Roll</span>
+              <span class="text-cyan-300">1 Stat Reroll</span>
+            </div>
+            <button onclick="StatsRerollModule.rerollStats('all', false)"
+                    ${PlayerState.statRerolls <= 0 ? 'disabled' : ''}
+                    class="w-full py-3.5 rounded-xl font-game text-base uppercase tracking-wider font-bold border transition ${
                       PlayerState.statRerolls > 0
-                        ? 'bg-gradient-to-r from-sky-500 to-indigo-600 hover:brightness-110 text-white border border-sky-300 shadow-[0_0_20px_rgba(56,189,248,0.45)]'
-                        : 'bg-slate-900/80 text-slate-500 border border-slate-700 cursor-not-allowed'
+                        ? 'bg-gradient-to-r from-cyan-500 to-sky-600 hover:brightness-110 text-white border-cyan-300 shadow-[0_0_20px_rgba(34,211,238,0.5)]'
+                        : 'bg-slate-900/80 text-slate-500 border-slate-700 cursor-not-allowed'
                     }">
-              🎲 ROLL ALL 3 STATS (1)
-            </button>
-            <button onclick="StatsRerollModule.setSubMode('swap')"
-                    class="w-full py-2.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/70 font-game text-xs uppercase tracking-wider font-bold text-amber-200 shadow-[0_0_14px_rgba(251,191,36,0.22)] transition">
-              🔄 Swap Stats With Another Unit &gt;
+              🎲 REROLL ALL STATS (1)
             </button>
           </div>
         </div>
+      </div>
+    `;
+  },
 
+  renderSwapPickerCards(sortedUnits) {
+    const filtered = sortedUnits.filter(item => {
+      const u = DataHelper.getUnit(item.unitId);
+      if (!u) return false;
+      const matchRarity = this.swapPickerRarity === 'All' || u.rarity === this.swapPickerRarity;
+      const matchSearch = !this.swapPickerSearch || u.name.toLowerCase().includes(this.swapPickerSearch);
+      return matchRarity && matchSearch;
+    });
+
+    if (filtered.length === 0) {
+      return `<div class="col-span-full py-12 text-center text-slate-500 font-bold text-sm">No matching units found.</div>`;
+    }
+
+    const activeUid = this.swapPickerSlot === 'A' ? this.swapUidA : this.swapUidB;
+
+    return filtered.map(item => {
+      const u = DataHelper.getUnit(item.unitId);
+      const ur = DataHelper.getRarity(u.rarity);
+      const sr = DataHelper.ensureUnitStatRanks(item);
+      const isCurrent = item.uid === activeUid;
+      const isSlotA = item.uid === this.swapUidA;
+      const isSlotB = item.uid === this.swapUidB;
+
+      let slotBadge = '';
+      if (isSlotA && isSlotB) {
+        slotBadge = `<span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-500 text-slate-950">A &amp; B</span>`;
+      } else if (isSlotA) {
+        slotBadge = `<span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-sky-500 text-slate-950">UNIT A</span>`;
+      } else if (isSlotB) {
+        slotBadge = `<span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-500 text-slate-950">UNIT B</span>`;
+      }
+
+      return `
+        <div onclick="StatsRerollModule.pickSwapUnit('${item.uid}')"
+             class="unit-card p-2 flex flex-col justify-between ${isCurrent ? 'selected' : ''}"
+             style="border-color: ${ur.border}">
+          <div class="flex items-start justify-between gap-1 mb-1">
+            <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded"
+                  style="background: ${ur.bg}; color: ${ur.color}">
+              ${u.rarity}
+            </span>
+            ${slotBadge}
+          </div>
+
+          <div class="flex justify-center items-center my-0.5">
+            ${AvatarHelper.renderImg(u, 'unit', 'w-full h-24', item.traitId)}
+          </div>
+
+          <div class="text-center">
+            <div class="text-xs font-extrabold text-white truncate">${u.name}</div>
+            <div class="text-[10px] font-bold text-slate-400 truncate">${DataHelper.formatLevel(item)}</div>
+            <div class="flex items-center justify-center gap-1 mt-1">
+              ${this.renderRankPill(sr.hp)}
+              ${this.renderRankPill(sr.atk)}
+              ${this.renderRankPill(sr.range)}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  },
+
+  renderSwapPickerModal(sortedUnits) {
+    if (!this.swapPickerSlot) return '';
+
+    const rarities = ['All', 'Common', 'Rare', 'Epic', 'Legend', 'Mythical', 'Secret', 'Divine', 'Astral'];
+    const slotTitle = this.swapPickerSlot === 'A' ? 'SELECT UNIT A (SOURCE)' : 'SELECT UNIT B (TARGET)';
+
+    const filterBtns = rarities.map(rName => {
+      const active = this.swapPickerRarity === rName;
+      const cfg = rName === 'All' ? { color: '#f8fafc', border: '#64748b' } : DataHelper.getRarity(rName);
+      return `
+        <button onclick="StatsRerollModule.setSwapPickerRarity('${rName}')"
+                class="px-2.5 py-1 rounded-lg text-xs font-extrabold transition border ${
+                  active ? 'bg-slate-800 text-white' : 'bg-slate-900/70 text-slate-400 hover:text-white border-slate-800'
+                }"
+                style="${active ? `border-color: ${cfg.border}; color: ${cfg.color}` : ''}">
+          ${rName}
+        </button>
+      `;
+    }).join('');
+
+    return `
+      <div onclick="if (event.target === this) StatsRerollModule.closeSwapPicker()"
+           class="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="cutscene-pop bg-slate-900 border-2 border-amber-400/75 rounded-3xl p-4 max-w-5xl w-full shadow-[0_0_50px_rgba(251,191,36,0.3)] flex flex-col gap-3 max-h-[92%]">
+
+          <!-- Modal Header -->
+          <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div>
+              <div class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300">Stat Transfer • Visual Unit Picker</div>
+              <h3 class="font-game text-xl font-bold uppercase text-white leading-tight">${slotTitle}</h3>
+            </div>
+            <div class="flex items-center gap-2">
+              <input type="text"
+                     value="${this.swapPickerSearch}"
+                     oninput="StatsRerollModule.setSwapPickerSearch(this.value)"
+                     placeholder="Search unit..."
+                     class="bg-slate-950/90 border border-sky-400/40 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-amber-400 w-44" />
+              <button onclick="StatsRerollModule.closeSwapPicker()"
+                      class="px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold uppercase border border-slate-600 transition">
+                Close
+              </button>
+            </div>
+          </div>
+
+          <!-- Rarity Filters -->
+          <div class="flex flex-wrap gap-1.5 pb-2.5 border-b border-sky-400/20 shrink-0">
+            ${filterBtns}
+          </div>
+
+          <!-- Unit Inventory Grid -->
+          <div id="swap-picker-grid" class="flex-1 min-h-0 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-2.5 content-start">
+            ${this.renderSwapPickerCards(sortedUnits)}
+          </div>
+
+        </div>
       </div>
     `;
   },
@@ -469,27 +643,10 @@ const StatsRerollModule = {
     const rA = DataHelper.getRarity(unitA.rarity);
     const rB = DataHelper.getRarity(unitB.rarity);
 
-    const noticeColor = this.noticeType === 'error'
-      ? 'bg-rose-500/15 border-rose-500/50 text-rose-300'
-      : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300';
-
-    const renderUnitDropdown = (slot, currentUid) => `
-      <select onchange="StatsRerollModule.selectSwapUnit('${slot}', this.value)"
-              class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs font-extrabold text-white focus:outline-none focus:border-amber-400">
-        ${sortedUnits.map(item => {
-          const u = DataHelper.getUnit(item.unitId);
-          const sr = DataHelper.ensureUnitStatRanks(item);
-          return `<option value="${item.uid}" ${item.uid === currentUid ? 'selected' : ''}>
-            [${u.rarity}] ${u.name} (${DataHelper.formatLevel(item)}) — HP:${sr.hp} | ATK:${sr.atk} | RNG:${sr.range}
-          </option>`;
-        }).join('')}
-      </select>
-    `;
-
     const renderSwapCard = (label, slot, item, unit, rarityObj, stats) => `
       <div class="neon-panel border-2 rounded-2xl p-4 flex flex-col gap-3"
            style="border-color: ${rarityObj.border}; box-shadow: 0 0 22px ${rarityObj.border}33">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <span class="font-game text-xs uppercase tracking-wider text-amber-300">${label}</span>
           <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase"
                 style="background: ${rarityObj.bg}; color: ${rarityObj.color}">
@@ -497,15 +654,23 @@ const StatsRerollModule = {
           </span>
         </div>
 
-        ${renderUnitDropdown(slot, item.uid)}
-
-        <div class="flex items-center gap-3 neon-box rounded-xl p-3">
-          ${AvatarHelper.renderImg(unit, 'unit', 'w-20 h-20 shrink-0', item.traitId)}
-          <div class="min-w-0">
-            <div class="font-game text-xl font-bold text-white truncate">${unit.name}</div>
-            <div class="text-xs font-bold text-slate-400">${DataHelper.formatLevel(item)}</div>
+        <!-- Clickable Unit Box -> Opens Visual Unit Inventory Picker -->
+        <button type="button" onclick="StatsRerollModule.openSwapPicker('${slot}')"
+                class="w-full text-left flex items-center justify-between gap-3 neon-box rounded-xl p-3 border-2 border-slate-700/80 hover:border-amber-400 hover:brightness-110 transition cursor-pointer group">
+          <div class="flex items-center gap-3 min-w-0">
+            ${AvatarHelper.renderImg(unit, 'unit', 'w-20 h-20 shrink-0', item.traitId)}
+            <div class="min-w-0">
+              <div class="font-game text-xl font-bold text-white truncate">${unit.name}</div>
+              <div class="text-xs font-bold text-slate-400">${DataHelper.formatLevel(item)}</div>
+              <div class="text-[10px] font-extrabold text-amber-300 mt-1 uppercase tracking-wider">
+                Tap to Change Unit ▾
+              </div>
+            </div>
           </div>
-        </div>
+          <span class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/60 text-amber-200 text-[10px] font-extrabold uppercase shrink-0 group-hover:bg-amber-500/35 transition">
+            Select
+          </span>
+        </button>
 
         <div class="grid grid-cols-3 gap-2 text-center">
           <div class="neon-box rounded-xl p-2.5 flex flex-col items-center gap-1">
@@ -530,6 +695,7 @@ const StatsRerollModule = {
     const sameUnit = itemA.uid === itemB.uid;
 
     return `
+      ${this.renderSwapPickerModal(sortedUnits)}
       <div id="stats-swap-scroll" class="flex-1 flex flex-col gap-4 min-h-0 overflow-y-auto pr-1">
         <div class="grid grid-cols-1 lg:grid-cols-11 gap-4 items-center">
           <div class="lg:col-span-5">
