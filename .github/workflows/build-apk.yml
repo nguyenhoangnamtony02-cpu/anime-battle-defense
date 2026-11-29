@@ -2,7 +2,8 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ main ]
+    branches:
+    - main
   workflow_dispatch:
 
 jobs:
@@ -16,107 +17,79 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: 20
     
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: 17
     
-      - name: Install Capacitor & Add Android
+      - name: Sync logo.jpg & manifest.json into www
+        run: |
+          mkdir -p www
+          if [ -f "logo.jpg" ]; then cp -f logo.jpg www/logo.jpg; fi
+          if [ -f "manifest.json" ]; then cp -f manifest.json www/manifest.json; fi
+    
+      - name: Install dependencies & sync Capacitor Android
         run: |
           npm install
-          npx cap add android
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
           npx cap sync android
     
-      - name: Enable Fullscreen & Notch Cutout
+      - name: Generate Android App Icons from logo.jpg
         run: |
-          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
-          if [ -n "$MAIN_ACT" ]; then
-            cat << 'EOF' > "$MAIN_ACT"
-          package com.animebattle.defense;
+          LOGO_SRC=""
+          if [ -f "www/logo.jpg" ]; then
+            LOGO_SRC="www/logo.jpg"
+          elif [ -f "logo.jpg" ]; then
+            LOGO_SRC="logo.jpg"
+          fi
     
-          import android.os.Build;
-          import android.os.Bundle;
-          import android.view.View;
-          import android.view.WindowManager;
-          import com.getcapacitor.BridgeActivity;
+          if [ -n "$LOGO_SRC" ]; then
+            python3 -m pip install --quiet pillow || true
+            python3 - << 'EOF'
+          import os
+          from PIL import Image
     
-          public class MainActivity extends BridgeActivity {
-              @Override
-              public void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                      getWindow().getAttributes().layoutInDisplayCutoutMode =
-                          WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
-                  }
-                  hideSystemUI();
-              }
+          src = "www/logo.jpg" if os.path.exists("www/logo.jpg") else "logo.jpg"
+          img = Image.open(src).convert("RGBA")
     
-              @Override
-              public void onWindowFocusChanged(boolean hasFocus) {
-                  super.onWindowFocusChanged(hasFocus);
-                  if (hasFocus) {
-                      hideSystemUI();
-                  }
-              }
-    
-              private void hideSystemUI() {
-                  getWindow().getDecorView().setSystemUiVisibility(
-                      View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                      | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                      | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                      | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                      | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                      | View.SYSTEM_UI_FLAG_FULLSCREEN
-                  );
-              }
+          res_dir = "android/app/src/main/res"
+          densities = {
+              "mipmap-mdpi": (48, 108),
+              "mipmap-hdpi": (72, 162),
+              "mipmap-xhdpi": (96, 216),
+              "mipmap-xxhdpi": (144, 324),
+              "mipmap-xxxhdpi": (192, 432),
           }
+    
+          for folder, (icon_sz, fg_sz) in densities.items():
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+    
+              resized = img.resize((icon_sz, icon_sz), Image.Resampling.LANCZOS)
+              resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+              resized.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+    
+              # Adaptive icon foreground (centered inside safe zone)
+              canvas = Image.new("RGBA", (fg_sz, fg_sz), (5, 9, 24, 255))
+              inner_sz = int(fg_sz * 0.68)
+              inner = img.resize((inner_sz, inner_sz), Image.Resampling.LANCZOS)
+              offset = (fg_sz - inner_sz) // 2
+              canvas.paste(inner, (offset, offset), inner)
+              canvas.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
+    
+          bg_xml = os.path.join(res_dir, "values", "ic_launcher_background.xml")
+          os.makedirs(os.path.dirname(bg_xml), exist_ok=True)
+          with open(bg_xml, "w", encoding="utf-8") as f:
+              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#050918</color>\n</resources>\n')
+    
+          print("Successfully generated Android icons from", src)
           EOF
           fi
-    
-      - name: Generate Android Adaptive Icons & Splash from Logo
-        run: |
-          SRC_LOGO=""
-          for f in logo.png logo.jpg logo.jpeg LOGO.png LOGO.jpg www/logo.png www/logo.jpg; do
-            if [ -f "$f" ]; then
-              SRC_LOGO="$f"
-              break
-            fi
-          done
-    
-          if [ -z "$SRC_LOGO" ]; then
-            echo "ERROR: Khong tim thay file logo.jpg hoac logo.png!"
-            exit 1
-          fi
-    
-          echo "Using logo: $SRC_LOGO"
-          if ! command -v convert >/dev/null 2>&1; then
-            sudo apt-get update && sudo apt-get install -y imagemagick
-          fi
-    
-          # Tạo bộ ảnh nguồn chuẩn 1024x1024 PNG32 cho @capacitor/assets (hỗ trợ đầy đủ Adaptive Icon Android 8+)
-          mkdir -p resources
-          convert "$SRC_LOGO" -resize "1024x1024^" -gravity center -extent "1024x1024" PNG32:resources/icon-only.png
-          cp resources/icon-only.png resources/icon-foreground.png
-          convert -size 1024x1024 xc:"#050918" PNG32:resources/icon-background.png
-          convert "$SRC_LOGO" -resize "1024x1024" -background "#050918" -gravity center -extent "2732x2732" PNG32:resources/splash.png
-          cp resources/splash.png resources/splash-dark.png
-    
-          npx -y @capacitor/assets generate --android --assetPath resources
-    
-          # Đảm bảo toàn bộ legacy mipmap PNG cũng được ghi đè chuẩn xác
-          for entry in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
-            DIR="android/app/src/main/res/${entry%%:*}"
-            SIZE="${entry##*:}"
-            mkdir -p "$DIR"
-            convert "$SRC_LOGO" -resize "${SIZE}x${SIZE}^" -gravity center -extent "${SIZE}x${SIZE}" "PNG32:$DIR/ic_launcher.png"
-            cp "$DIR/ic_launcher.png" "$DIR/ic_launcher_round.png"
-          done
-    
-          echo "Generated Android icons:"
-          ls -la android/app/src/main/res/mipmap-xxxhdpi/
     
       - name: Build Debug APK
         run: |
