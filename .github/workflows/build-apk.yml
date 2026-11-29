@@ -76,7 +76,7 @@ jobs:
           EOF
           fi
     
-      - name: Apply Custom App Logo & Splash
+      - name: Generate Android Adaptive Icons & Splash from Logo
         run: |
           SRC_LOGO=""
           for f in logo.png logo.jpg logo.jpeg LOGO.png LOGO.jpg www/logo.png www/logo.jpg; do
@@ -87,41 +87,35 @@ jobs:
           done
     
           if [ -z "$SRC_LOGO" ]; then
-            echo "ERROR: Khong tim thay file logo.png hoac logo.jpg!"
+            echo "ERROR: Khong tim thay file logo.jpg hoac logo.png!"
             exit 1
           fi
     
-          echo "Found logo: $SRC_LOGO"
+          echo "Using logo: $SRC_LOGO"
           if ! command -v convert >/dev/null 2>&1; then
             sudo apt-get update && sudo apt-get install -y imagemagick
           fi
     
-          # Xoa sach toan bo icon mac dinh cua Capacitor (ke ca Adaptive Icon Android 8+)
-          rm -rf android/app/src/main/res/mipmap-anydpi-v26
-          rm -rf android/app/src/main/res/drawable-v24/ic_launcher_foreground.xml
-          rm -f android/app/src/main/res/mipmap-*/ic_launcher*
+          # Tạo bộ ảnh nguồn chuẩn 1024x1024 PNG32 cho @capacitor/assets (hỗ trợ đầy đủ Adaptive Icon Android 8+)
+          mkdir -p resources
+          convert "$SRC_LOGO" -resize "1024x1024^" -gravity center -extent "1024x1024" PNG32:resources/icon-only.png
+          cp resources/icon-only.png resources/icon-foreground.png
+          convert -size 1024x1024 xc:"#050918" PNG32:resources/icon-background.png
+          convert "$SRC_LOGO" -resize "1024x1024" -background "#050918" -gravity center -extent "2732x2732" PNG32:resources/splash.png
+          cp resources/splash.png resources/splash-dark.png
     
-          # Xuat dung chuan kich thuoc PNG cho tung mat do man hinh Android
-          generate_icon() {
-            DIR="android/app/src/main/res/$1"
-            SIZE="$2"
+          npx -y @capacitor/assets generate --android --assetPath resources
+    
+          # Đảm bảo toàn bộ legacy mipmap PNG cũng được ghi đè chuẩn xác
+          for entry in "mipmap-mdpi:48" "mipmap-hdpi:72" "mipmap-xhdpi:96" "mipmap-xxhdpi:144" "mipmap-xxxhdpi:192"; do
+            DIR="android/app/src/main/res/${entry%%:*}"
+            SIZE="${entry##*:}"
             mkdir -p "$DIR"
-            convert "$SRC_LOGO" -resize "${SIZE}x${SIZE}^" -gravity center -extent "${SIZE}x${SIZE}" "$DIR/ic_launcher.png"
+            convert "$SRC_LOGO" -resize "${SIZE}x${SIZE}^" -gravity center -extent "${SIZE}x${SIZE}" "PNG32:$DIR/ic_launcher.png"
             cp "$DIR/ic_launcher.png" "$DIR/ic_launcher_round.png"
-            cp "$DIR/ic_launcher.png" "$DIR/ic_launcher_foreground.png"
-          }
-    
-          generate_icon mipmap-mdpi 48
-          generate_icon mipmap-hdpi 72
-          generate_icon mipmap-xhdpi 96
-          generate_icon mipmap-xxhdpi 144
-          generate_icon mipmap-xxxhdpi 192
-    
-          # Gan luon logo cho man hinh Splash luc mo app
-          for sp in $(find android/app/src/main/res -name "splash.png"); do
-            convert "$SRC_LOGO" -resize 512x512 -background "#050918" -gravity center -extent 1080x1080 "$sp"
           done
     
+          echo "Generated Android icons:"
           ls -la android/app/src/main/res/mipmap-xxxhdpi/
     
       - name: Build Debug APK
