@@ -1,0 +1,25 @@
+{
+"name": "THE BATTLE DEFENSE",
+"short_name": "Battle Defense",
+"description": "Anime Cat Tower Defense",
+"start_url": "./index.html",
+"scope": "./",
+"display": "fullscreen",
+"orientation": "landscape",
+"background_color": "#050918",
+"theme_color": "#050918",
+"icons": [
+{
+"src": "logo.jpg",
+"sizes": "192x192",
+"type": "image/jpeg",
+"purpose": "any maskable"
+},
+{
+"src": "logo.jpg",
+"sizes": "512x512",
+"type": "image/jpeg",
+"purpose": "any maskable"
+}
+]
+}
