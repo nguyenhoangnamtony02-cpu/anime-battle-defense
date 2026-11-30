@@ -1,18 +1,16 @@
 /* File: evo.js
    3-Column Evolution & Evo-Item Crafting UI:
-   - Left Top: List of evolvable owned Units | Left Bottom: List of Evo Items
-   - Center Top: Selected Unit Evo (switches to Selected Evo Item in Craft mode)
-   - Center Bottom: Post-Evo Power Preview (or Evo Item Info)
-   - Right: Required Materials to Evolve (switches to Required Materials to Craft when clicking an Evo Item) */
+   - Zero YEN requirement across all Craft & Evolution recipes
+   - Nerfed Star & EXP requirements for smoother progression */
 
 const EvoModule = {
   mode: 'unit', // 'unit' | 'item'
   selectedUid: null,
   selectedItemId: null,
-  cinematic: null, // { phase: 'orbit' | 'flash' | 'reveal', beforeUnit, afterUnit, traitId, evoItem, starIds, oldRanks, newRanks, locked }
+  cinematic: null,
   cinematicTimers: [],
 
-  // Craftable Evo Items
+  // Craftable Evo Items (0 YEN + Nerfed Star Requirements)
   EVO_ITEMS: [
     {
       id: 'evo_gaku_ssj2',
@@ -21,8 +19,8 @@ const EvoModule = {
       icon: '⚡',
       desc: 'Radiant Super Saiyan 2 aura relic required to evolve Common Gaku into Mythical Gaku SSJ2.',
       craftCost: {
-        yen: 3500,
-        stars: { star_gold: 4, star_blue: 4, star_rainbow: 2 }
+        yen: 0,
+        stars: { star_gold: 2, star_blue: 2, star_rainbow: 1 }
       }
     },
     {
@@ -32,8 +30,8 @@ const EvoModule = {
       icon: '🥁',
       desc: '200-Million-Volt Amaru Raijin relic required to evolve Mythical Enal into Secret Enal Thunder God.',
       craftCost: {
-        yen: 12000,
-        stars: { star_gold: 6, star_purple: 6, star_rainbow: 5 }
+        yen: 0,
+        stars: { star_gold: 3, star_purple: 3, star_rainbow: 2 }
       }
     }
   ],
@@ -81,7 +79,6 @@ const EvoModule = {
     return { id: starId, name: starId, color: '#facc15' };
   },
 
-  // Returns all owned units with canEvo: true, sorted Rarest First
   getEvolvableUnits() {
     return PlayerState.inventory
       .filter(inv => {
@@ -98,7 +95,7 @@ const EvoModule = {
       });
   },
 
-  // Determine the evolution recipe for any evolvable unit
+  // Evolution Recipes (0 YEN + Nerfed Stars & EXP)
   getUnitEvoRecipe(unit) {
     if (!unit) return null;
 
@@ -106,9 +103,9 @@ const EvoModule = {
       return {
         evoItemId: 'evo_gaku_ssj2',
         evoItemQty: 1,
-        yen: 5000,
-        exp: 10000,
-        stars: { star_gold: 3, star_blue: 3 }
+        yen: 0,
+        exp: 3000,
+        stars: { star_gold: 1, star_blue: 1 }
       };
     }
 
@@ -116,23 +113,21 @@ const EvoModule = {
       return {
         evoItemId: 'evo_enal_god',
         evoItemQty: 1,
-        yen: 25000,
-        exp: 50000,
-        stars: { star_gold: 5, star_purple: 5, star_rainbow: 4 }
+        yen: 0,
+        exp: 12000,
+        stars: { star_gold: 2, star_purple: 2, star_rainbow: 1 }
       };
     }
 
     return null;
   },
 
-  // Select a Unit from Left Top -> Right column shows Unit Evo Requirements, Center Top shows Unit Evo
   selectUnit(uid) {
     this.mode = 'unit';
     this.selectedUid = uid;
     this.refresh(true);
   },
 
-  // Select an Evo Item from Left Bottom or Right column -> Right column switches to Craft Materials, Center Top shows Evo Item
   selectItem(itemId) {
     this.mode = 'item';
     this.selectedItemId = itemId;
@@ -142,7 +137,8 @@ const EvoModule = {
   canCraftItem(item) {
     this.ensureState();
     if (!item || !item.craftCost) return false;
-    if (PlayerState.yen < (item.craftCost.yen || 0)) return false;
+    const yenReq = item.craftCost.yen || 0;
+    if (yenReq > 0 && PlayerState.yen < yenReq) return false;
     const stars = item.craftCost.stars || {};
     for (const [starId, reqQty] of Object.entries(stars)) {
       if ((PlayerState.stars[starId] || 0) < reqQty) return false;
@@ -159,7 +155,8 @@ const EvoModule = {
       return;
     }
 
-    PlayerState.yen -= (item.craftCost.yen || 0);
+    const yenReq = item.craftCost.yen || 0;
+    if (yenReq > 0) PlayerState.yen -= yenReq;
     Object.entries(item.craftCost.stars || {}).forEach(([starId, reqQty]) => {
       PlayerState.stars[starId] = Math.max(0, (PlayerState.stars[starId] || 0) - reqQty);
     });
@@ -177,9 +174,10 @@ const EvoModule = {
     if (!unit || !unit.canEvo) return false;
 
     const recipe = this.getUnitEvoRecipe(unit);
+    if (!recipe) return false;
     if (this.getOwnedEvoItemQty(recipe.evoItemId) < recipe.evoItemQty) return false;
-    if (PlayerState.yen < recipe.yen) return false;
-    if (PlayerState.exp < recipe.exp) return false;
+    if ((recipe.yen || 0) > 0 && PlayerState.yen < recipe.yen) return false;
+    if ((recipe.exp || 0) > 0 && PlayerState.exp < recipe.exp) return false;
     for (const [starId, reqQty] of Object.entries(recipe.stars || {})) {
       if ((PlayerState.stars[starId] || 0) < reqQty) return false;
     }
@@ -209,22 +207,18 @@ const EvoModule = {
     const keptTraitId = invItem.traitId || 't_none';
 
     PlayerState.evoItems[recipe.evoItemId] -= recipe.evoItemQty;
-    PlayerState.yen -= recipe.yen;
-    PlayerState.exp -= recipe.exp;
+    if ((recipe.yen || 0) > 0) PlayerState.yen -= recipe.yen;
+    if ((recipe.exp || 0) > 0) PlayerState.exp -= recipe.exp;
     Object.entries(recipe.stars || {}).forEach(([starId, reqQty]) => {
       PlayerState.stars[starId] = Math.max(0, (PlayerState.stars[starId] || 0) - reqQty);
     });
 
-    // Transformation Evolution (e.g. Common Gaku -> Mythical Gaku SSJ2):
-    // Grants evolved unit at Lv.1 (no +1), keeps Trait, and upgrades all 3 Stat Ranks by +1 tier.
-    // If the player ALREADY owns the evolved unit: merge for +25 (up to +100), or convert to Tokens at +100.
     if (unit.evoTargetId) {
       const targetUnit = DataHelper.getUnit(unit.evoTargetId);
       if (targetUnit) {
         const existingTarget = PlayerState.inventory.find(i => i.unitId === targetUnit.id && i.uid !== invItem.uid);
 
         if (existingTarget) {
-          // Consume the base unit being evolved
           PlayerState.inventory = PlayerState.inventory.filter(i => i.uid !== invItem.uid);
           PlayerState.deck = PlayerState.deck.filter(uid => uid !== invItem.uid);
           if (Array.isArray(PlayerState.relicInventory)) {
@@ -333,21 +327,18 @@ const EvoModule = {
     };
     this.refresh(true);
 
-    // Phase 2: Screen Flash right as orbiting Evo materials converge into the unit
     this.cinematicTimers.push(setTimeout(() => {
       if (!this.cinematic) return;
       this.cinematic.phase = 'flash';
       this.refresh(true);
     }, 1850));
 
-    // Phase 3: Evolved Unit Reveal (Idle) + Multiple Explosions
     this.cinematicTimers.push(setTimeout(() => {
       if (!this.cinematic) return;
       this.cinematic.phase = 'reveal';
       this.refresh(true);
     }, 2230));
 
-    // Unlock click-to-continue shortly after reveal
     this.cinematicTimers.push(setTimeout(() => {
       if (!this.cinematic) return;
       this.cinematic.locked = false;
@@ -388,7 +379,6 @@ const EvoModule = {
     const afterR = DataHelper.getRarity(c.afterUnit.rarity);
     const trait = DataHelper.getTrait(c.traitId);
 
-    // Phase 1 & 2: Base Unit Idle in center + Evo Materials orbiting around & converging
     if (c.phase === 'orbit' || c.phase === 'flash') {
       const orbitEntries = [];
       if (c.evoItem) {
@@ -426,7 +416,6 @@ const EvoModule = {
         <div class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-6 overflow-hidden"
              style="background: radial-gradient(circle, rgba(250,204,21,0.32) 0%, rgba(14,165,233,0.22) 38%, rgba(2,6,23,0.98) 78%);">
 
-          <!-- Rotating Energy Aura Behind Base Unit -->
           <div class="sunburst-spin fixed w-[620px] h-[620px] rounded-full pointer-events-none opacity-25"
                style="background: repeating-conic-gradient(from 0deg, #facc15 0deg 10deg, transparent 10deg 24deg);"></div>
 
@@ -435,17 +424,13 @@ const EvoModule = {
               EVOLVING ${c.beforeUnit.name.toUpperCase()}...
             </div>
 
-            <!-- Center Stage: Idle Unit + Orbiting Materials -->
             <div class="relative w-80 h-80 flex items-center justify-center">
-              <!-- Glowing Orbit Track Ring -->
               <div class="evo-orbit-ring absolute inset-0 rounded-full border-2 border-dashed border-amber-300/50 shadow-[0_0_45px_rgba(250,204,21,0.35)]">
                 ${orbitingHTML}
               </div>
 
-              <!-- Inner Pulsing Energy Core -->
               <div class="absolute w-44 h-44 rounded-full bg-amber-400/20 blur-2xl animate-pulse"></div>
 
-              <!-- Base Unit Idle Animation -->
               <div class="relative z-20 drop-shadow-[0_0_28px_rgba(250,204,21,0.75)]">
                 ${AvatarHelper.renderImg(c.beforeUnit, 'unit', 'w-40 h-40', c.traitId)}
               </div>
@@ -464,7 +449,6 @@ const EvoModule = {
       `;
     }
 
-    // Phase 3: Evolved Mythical Unit Idle Reveal + Multiple Explosions!
     const sparks = Array.from({ length: 24 }, (_, i) => {
       const angle = (i / 24) * Math.PI * 2;
       const dist = 160 + (i % 4) * 65;
@@ -475,7 +459,6 @@ const EvoModule = {
                     style="background: ${col}; box-shadow: 0 0 16px ${col}; --tx: ${tx}px; --ty: ${ty}px;"></span>`;
     }).join('');
 
-    // Staggered explosions popping around the evolved unit ("mấy cái nổ nổ")
     const booms = [
       { left: '28%', top: '32%', size: 110, color: '#facc15', delay: '0s',    dur: '0.95s' },
       { left: '72%', top: '30%', size: 120, color: '#38bdf8', delay: '0.22s', dur: '1.05s' },
@@ -496,14 +479,11 @@ const EvoModule = {
            class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-6 cursor-pointer overflow-hidden"
            style="background: radial-gradient(circle, rgba(249,115,22,0.52) 0%, rgba(250,204,21,0.28) 32%, rgba(2,6,23,0.98) 78%);">
 
-        <!-- Inner Stage Wrapper (Shakes cleanly without ever exposing edges behind the backdrop) -->
         <div class="evo-stage-shake relative w-full h-full flex flex-col items-center justify-center">
 
-          <!-- Rotating Sunburst Rays -->
           <div class="sunburst-spin fixed w-[820px] h-[820px] rounded-full pointer-events-none opacity-30"
                style="background: repeating-conic-gradient(from 0deg, ${afterR.color} 0deg 10deg, transparent 10deg 24deg);"></div>
 
-          <!-- Triple Shockwave Explosion Rings -->
           <div class="shockwave-ring fixed w-44 h-44 rounded-full pointer-events-none"
                style="border: 12px solid #facc15; box-shadow: 0 0 44px #facc15;"></div>
           <div class="shockwave-ring fixed w-44 h-44 rounded-full pointer-events-none"
@@ -511,20 +491,17 @@ const EvoModule = {
           <div class="shockwave-ring fixed w-44 h-44 rounded-full pointer-events-none"
                style="border: 6px solid #ffffff; animation-delay: 0.28s;"></div>
 
-          <!-- Bursting Sparks & Multiple Explosions -->
           <div class="fixed inset-0 flex items-center justify-center pointer-events-none">
             ${sparks}
           </div>
           ${booms}
 
-          <!-- Center Reveal Card -->
           <div class="evo-reveal-unit flex flex-col items-center text-center max-w-lg relative z-20">
             <div class="px-5 py-1 rounded-full text-xs font-extrabold uppercase tracking-[0.25em] mb-3 border shadow-lg"
                  style="color: ${afterR.color}; border-color: ${afterR.border}; background: rgba(2,6,23,0.85)">
               EVOLUTION COMPLETE • ${c.afterUnit.rarity.toUpperCase()}
             </div>
 
-            <!-- Evolved Unit Playing Idle Animation -->
             <div class="my-2 relative flex items-center justify-center">
               <div class="absolute w-52 h-52 rounded-full blur-2xl opacity-60 animate-pulse"
                    style="background: radial-gradient(circle, #fef08a 0%, ${afterR.color} 55%, transparent 75%);"></div>
@@ -596,7 +573,6 @@ const EvoModule = {
           </div>
         </div>
 
-        <!-- Seamless White-Gold Flash Fade-Out (No edge leak, no double blink) -->
         <div class="evo-flash-out fixed inset-0 z-50 pointer-events-none"
              style="background: radial-gradient(circle, #ffffff 0%, #fef9c3 55%, #ffffff 100%);"></div>
       </div>
@@ -626,7 +602,6 @@ const EvoModule = {
     }
   },
 
-  // CENTER TOP: Unit Evo (when in 'unit' mode) OR Evo Item to Craft (when in 'item' mode)
   renderCenterTop(invItem, unit) {
     if (this.mode === 'item') {
       const item = this.getEvoItem(this.selectedItemId);
@@ -716,7 +691,6 @@ const EvoModule = {
     `;
   },
 
-  // CENTER BOTTOM: Post-Evo Power Details (in 'unit' mode) OR Evo Item Info (in 'item' mode)
   renderCenterBottom(invItem, unit) {
     if (this.mode === 'item') {
       const item = this.getEvoItem(this.selectedItemId);
@@ -848,11 +822,10 @@ const EvoModule = {
     `;
   },
 
-  // RIGHT COLUMN: Required Materials for Unit Evo OR Required Materials to Craft Evo Item
   renderRightPanel(invItem, unit) {
     this.ensureState();
 
-    // CRAFT MODE: List materials needed to craft the selected Evo Item
+    // CRAFT MODE
     if (this.mode === 'item') {
       const item = this.getEvoItem(this.selectedItemId);
       const canCraft = this.canCraftItem(item);
@@ -889,18 +862,20 @@ const EvoModule = {
                 `;
               }).join('')}
 
-              <div class="neon-box rounded-xl p-2.5 flex items-center justify-between gap-2 border ${hasYen ? 'border-emerald-500/40' : 'border-rose-500/40'}">
-                <div class="flex items-center gap-2 min-w-0">
-                  ${AvatarHelper.renderCurrencyIcon('yen', 'w-7 h-7', '💴')}
-                  <div class="min-w-0">
-                    <div class="text-xs font-extrabold text-amber-300">YEN</div>
-                    <div class="text-[10px] font-bold text-slate-400">Craft Fee</div>
+              ${yenCost > 0 ? `
+                <div class="neon-box rounded-xl p-2.5 flex items-center justify-between gap-2 border ${hasYen ? 'border-emerald-500/40' : 'border-rose-500/40'}">
+                  <div class="flex items-center gap-2 min-w-0">
+                    ${AvatarHelper.renderCurrencyIcon('yen', 'w-7 h-7', '💴')}
+                    <div class="min-w-0">
+                      <div class="text-xs font-extrabold text-amber-300">YEN</div>
+                      <div class="text-[10px] font-bold text-slate-400">Craft Fee</div>
+                    </div>
                   </div>
+                  <span class="text-xs font-extrabold shrink-0 ${hasYen ? 'text-emerald-400' : 'text-rose-400'}">
+                    ${yenCost.toLocaleString()}
+                  </span>
                 </div>
-                <span class="text-xs font-extrabold shrink-0 ${hasYen ? 'text-emerald-400' : 'text-rose-400'}">
-                  ${yenCost.toLocaleString()}
-                </span>
-              </div>
+              ` : ''}
             </div>
           </div>
 
@@ -919,7 +894,7 @@ const EvoModule = {
       `;
     }
 
-    // UNIT MODE: List items required to evolve the selected Unit
+    // UNIT MODE
     if (!invItem || !unit) {
       return `
         <div class="h-full neon-panel neon-panel-amber rounded-2xl p-5 flex items-center justify-center text-slate-400 text-xs font-bold">
@@ -932,8 +907,10 @@ const EvoModule = {
     const evoItem = this.getEvoItem(recipe.evoItemId);
     const evoItemOwned = this.getOwnedEvoItemQty(evoItem.id);
     const evoItemOk = evoItemOwned >= recipe.evoItemQty;
-    const hasYen = PlayerState.yen >= recipe.yen;
-    const hasExp = PlayerState.exp >= recipe.exp;
+    const yenCost = recipe.yen || 0;
+    const expCost = recipe.exp || 0;
+    const hasYen = PlayerState.yen >= yenCost;
+    const hasExp = PlayerState.exp >= expCost;
     const canEvo = this.canEvolveUnit(invItem);
 
     return `
@@ -945,7 +922,6 @@ const EvoModule = {
           </div>
 
           <div id="evo-req-scroll" class="flex-1 overflow-y-auto pr-1 flex flex-col gap-2">
-            <!-- Clickable Evo Item requirement -> jumps straight to Craft mode -->
             <button type="button" onclick="EvoModule.selectItem('${evoItem.id}')"
                     class="w-full text-left neon-box rounded-xl p-2.5 flex items-center justify-between gap-2 border transition hover:brightness-125 ${
                       evoItemOk ? 'border-emerald-500/60' : 'border-amber-400/70'
@@ -964,7 +940,6 @@ const EvoModule = {
               </span>
             </button>
 
-            <!-- Star requirements -->
             ${Object.entries(recipe.stars || {}).map(([starId, reqQty]) => {
               const sm = this.getStarMeta(starId);
               const owned = PlayerState.stars[starId] || 0;
@@ -985,33 +960,35 @@ const EvoModule = {
               `;
             }).join('')}
 
-            <!-- YEN requirement -->
-            <div class="neon-box rounded-xl p-2.5 flex items-center justify-between gap-2 border ${hasYen ? 'border-emerald-500/40' : 'border-rose-500/40'}">
-              <div class="flex items-center gap-2 min-w-0">
-                ${AvatarHelper.renderCurrencyIcon('yen', 'w-7 h-7', '💴')}
-                <div class="min-w-0">
-                  <div class="text-xs font-extrabold text-amber-300">YEN</div>
-                  <div class="text-[10px] font-bold text-slate-400">Evo Fee</div>
+            ${yenCost > 0 ? `
+              <div class="neon-box rounded-xl p-2.5 flex items-center justify-between gap-2 border ${hasYen ? 'border-emerald-500/40' : 'border-rose-500/40'}">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${AvatarHelper.renderCurrencyIcon('yen', 'w-7 h-7', '💴')}
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-amber-300">YEN</div>
+                    <div class="text-[10px] font-bold text-slate-400">Evo Fee</div>
+                  </div>
                 </div>
+                <span class="text-xs font-extrabold shrink-0 ${hasYen ? 'text-emerald-400' : 'text-rose-400'}">
+                  ${yenCost.toLocaleString()}
+                </span>
               </div>
-              <span class="text-xs font-extrabold shrink-0 ${hasYen ? 'text-emerald-400' : 'text-rose-400'}">
-                ${recipe.yen.toLocaleString()}
-              </span>
-            </div>
+            ` : ''}
 
-            <!-- EXP requirement -->
-            <div class="neon-box rounded-xl p-2.5 flex items-center justify-between gap-2 border ${hasExp ? 'border-emerald-500/40' : 'border-rose-500/40'}">
-              <div class="flex items-center gap-2 min-w-0">
-                ${AvatarHelper.renderCurrencyIcon('exp', 'w-7 h-7', '✨')}
-                <div class="min-w-0">
-                  <div class="text-xs font-extrabold text-emerald-300">EXP</div>
-                  <div class="text-[10px] font-bold text-slate-400">Awakening EXP</div>
+            ${expCost > 0 ? `
+              <div class="neon-box rounded-xl p-2.5 flex items-center justify-between gap-2 border ${hasExp ? 'border-emerald-500/40' : 'border-rose-500/40'}">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${AvatarHelper.renderCurrencyIcon('exp', 'w-7 h-7', '✨')}
+                  <div class="min-w-0">
+                    <div class="text-xs font-extrabold text-emerald-300">EXP</div>
+                    <div class="text-[10px] font-bold text-slate-400">Awakening EXP</div>
+                  </div>
                 </div>
+                <span class="text-xs font-extrabold shrink-0 ${hasExp ? 'text-emerald-400' : 'text-rose-400'}">
+                  ${expCost.toLocaleString()}
+                </span>
               </div>
-              <span class="text-xs font-extrabold shrink-0 ${hasExp ? 'text-emerald-400' : 'text-rose-400'}">
-                ${recipe.exp.toLocaleString()}
-              </span>
-            </div>
+            ` : ''}
           </div>
         </div>
 
@@ -1052,10 +1029,8 @@ const EvoModule = {
 
       <div class="h-full grid grid-cols-12 gap-4 min-h-0">
 
-        <!-- LEFT COLUMN: TOP (LIST UNIT CÓ THỂ EVO) + BOTTOM (LIST ĐỒ EVO) -->
         <div class="col-span-12 lg:col-span-4 flex flex-col gap-4 min-h-0">
 
-          <!-- LEFT TOP: EVOLVABLE UNITS -->
           <div class="flex-[1.2] neon-panel neon-panel-amber rounded-2xl p-3.5 flex flex-col min-h-0">
             <div class="flex items-center justify-between mb-2 pb-2 border-b border-amber-400/20 shrink-0">
               <span class="font-game text-xs uppercase tracking-wider text-white neon-title">
@@ -1091,7 +1066,6 @@ const EvoModule = {
             </div>
           </div>
 
-          <!-- LEFT BOTTOM: EVO MATERIALS LIST -->
           <div class="flex-1 neon-panel neon-panel-cyan rounded-2xl p-3.5 flex flex-col min-h-0">
             <div class="flex items-center justify-between mb-2 pb-2 border-b border-cyan-400/20 shrink-0">
               <span class="font-game text-xs uppercase tracking-wider text-white neon-title">
@@ -1121,13 +1095,11 @@ const EvoModule = {
 
         </div>
 
-        <!-- CENTER COLUMN: TOP (UNIT EVO / ĐỒ CẦN EVO) + BOTTOM (NỘI DUNG SỨC MẠNH SAU EVO) -->
         <div class="col-span-12 lg:col-span-5 flex flex-col gap-4 min-h-0">
           ${this.renderCenterTop(invItem, unit)}
           ${this.renderCenterBottom(invItem, unit)}
         </div>
 
-        <!-- RIGHT COLUMN: LIST CÁC ĐỒ CẦN EVO (HOẶC ĐỒ CẦN ĐỂ CRAFT) -->
         <div class="col-span-12 lg:col-span-3 min-h-0">
           ${this.renderRightPanel(invItem, unit)}
         </div>
