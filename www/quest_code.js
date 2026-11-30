@@ -660,7 +660,8 @@ const CodeModule = {
   DISCORD_URL: 'https://discord.gg/Ez47NhMWpp',
 
   CODES: {
-    RELEASE: { yen: 900, exp: 2000, traitRerolls: 10, statRerolls: 10, energyRefill: 1, desc: 'Release Launch Celebration!' }
+    RELEASE: { yen: 900, exp: 2000, traitRerolls: 10, statRerolls: 10, energyRefill: 1, desc: 'Release Launch Celebration!' },
+    DEVUNLOCKALL: { unlockAll: true, isSecret: true, desc: 'Dev Test: Unlocked All Maps, Stages, Units & Max Resources!' }
   },
 
   ensureState() {
@@ -682,6 +683,127 @@ const CodeModule = {
     this.modalOpen = false;
     const root = document.getElementById('settings-modal-root');
     if (root) root.innerHTML = '';
+  },
+
+  applyDevUnlockAll() {
+    if (typeof PlayerState === 'undefined') return;
+
+    // 1. Full Currencies & Rerolls
+    PlayerState.yen = (PlayerState.yen || 0) + 9999999;
+    PlayerState.exp = (PlayerState.exp || 0) + 9999999;
+    PlayerState.tokens = (PlayerState.tokens || 0) + 999999;
+    PlayerState.traitRerolls = (PlayerState.traitRerolls || 0) + 9999;
+    PlayerState.statRerolls = (PlayerState.statRerolls || 0) + 9999;
+
+    // 2. Full 6 Challenge Stars
+    if (!PlayerState.stars) PlayerState.stars = {};
+    const starIds = (typeof STAR_LIST !== 'undefined')
+      ? STAR_LIST.map(s => s.id)
+      : ['star_green', 'star_blue', 'star_red', 'star_purple', 'star_gold', 'star_rainbow'];
+    starIds.forEach(id => {
+      PlayerState.stars[id] = (PlayerState.stars[id] || 0) + 999;
+    });
+
+    // 3. Full Evo Materials
+    if (!PlayerState.evoItems) PlayerState.evoItems = {};
+    const evoIds = (typeof EvoModule !== 'undefined' && Array.isArray(EvoModule.EVO_ITEMS))
+      ? EvoModule.EVO_ITEMS.map(e => e.id)
+      : ['evo_gaku_ssj2', 'evo_enal_god'];
+    evoIds.forEach(id => {
+      PlayerState.evoItems[id] = (PlayerState.evoItems[id] || 0) + 99;
+    });
+
+    // 4. Full Battle Boosters
+    if (!PlayerState.battleItems) PlayerState.battleItems = {};
+    ['gold_hunter', 'max_lv', 'speed_3x', 'energy_refill'].forEach(k => {
+      PlayerState.battleItems[k] = (PlayerState.battleItems[k] || 0) + 999;
+    });
+
+    // 5. Unlock All Units (Lv.10)
+    if (typeof UNIT_LIST !== 'undefined') {
+      if (!Array.isArray(PlayerState.inventory)) PlayerState.inventory = [];
+      UNIT_LIST.forEach(u => {
+        const owned = PlayerState.inventory.some(item => item.unitId === u.id);
+        if (!owned) {
+          PlayerState.inventory.push({
+            uid: `inv_dev_${u.id}_${Math.floor(Math.random() * 10000)}`,
+            unitId: u.id,
+            level: 10,
+            plusLv: 0,
+            traitId: 't_none',
+            isEvo: false,
+            statRanks: { hp: 'S', atk: 'S', range: 'S' }
+          });
+        }
+      });
+    }
+
+    // 6. Unlock All Maps & All 90 Stages + Full Gold Medals
+    if (!PlayerState.storyProgress) {
+      PlayerState.storyProgress = { clearedStages: [], medals: {}, fullGoldMaps: [] };
+    }
+    if (!Array.isArray(PlayerState.storyProgress.clearedStages)) PlayerState.storyProgress.clearedStages = [];
+    if (!PlayerState.storyProgress.medals) PlayerState.storyProgress.medals = {};
+    if (!Array.isArray(PlayerState.storyProgress.fullGoldMaps)) PlayerState.storyProgress.fullGoldMaps = [];
+
+    const mapIds = (typeof StoryModule !== 'undefined' && Array.isArray(StoryModule.maps))
+      ? StoryModule.maps.map(m => m.id)
+      : ['m1', 'm2', 'm3'];
+    const perMap = (typeof StoryModule !== 'undefined' && StoryModule.STAGES_PER_MAP) ? StoryModule.STAGES_PER_MAP : 30;
+
+    mapIds.forEach(mId => {
+      for (let s = 1; s <= perMap; s++) {
+        const key = `${mId}_${s}`;
+        if (!PlayerState.storyProgress.clearedStages.includes(key)) {
+          PlayerState.storyProgress.clearedStages.push(key);
+        }
+        PlayerState.storyProgress.medals[key] = 3;
+      }
+      if (!PlayerState.storyProgress.fullGoldMaps.includes(mId)) {
+        PlayerState.storyProgress.fullGoldMaps.push(mId);
+      }
+    });
+
+    // 7. Unlock All Base Skins
+    if (!Array.isArray(PlayerState.unlockedBases)) PlayerState.unlockedBases = ['free_base'];
+    const baseIds = (typeof BASE_LIST !== 'undefined')
+      ? BASE_LIST.map(b => b.id)
+      : ['free_base', 'base_1', 'base_2', 'base_3'];
+    baseIds.forEach(bId => {
+      if (!PlayerState.unlockedBases.includes(bId)) PlayerState.unlockedBases.push(bId);
+    });
+
+    // 8. Grant 1 Astral Copy of Every Relic
+    if (typeof RELIC_LIST !== 'undefined' && typeof DataHelper !== 'undefined' && typeof DataHelper.addRelicToInventory === 'function') {
+      RELIC_LIST.forEach(rel => {
+        DataHelper.addRelicToInventory(rel.id, 'Astral');
+      });
+    }
+
+    // 9. Discover All Enemies & Bosses in Index
+    if (!PlayerState.indexData) {
+      PlayerState.indexData = { discoveredEnemies: [], discoveredBosses: [], claimedRewards: [] };
+    }
+    if (typeof ENEMY_LIST !== 'undefined') {
+      ENEMY_LIST.forEach(e => {
+        if (!PlayerState.indexData.discoveredEnemies.includes(e.id)) {
+          PlayerState.indexData.discoveredEnemies.push(e.id);
+        }
+      });
+    }
+    if (typeof BOSS_LIST !== 'undefined') {
+      BOSS_LIST.forEach(b => {
+        if (!PlayerState.indexData.discoveredBosses.includes(b.id)) {
+          PlayerState.indexData.discoveredBosses.push(b.id);
+        }
+      });
+    }
+
+    // 10. Sync & Refill Max Energy
+    if (typeof DataHelper !== 'undefined' && typeof DataHelper.syncEnergy === 'function') {
+      DataHelper.syncEnergy();
+    }
+    PlayerState.energy = PlayerState.maxEnergy || 200;
   },
 
   redeem() {
@@ -707,10 +829,17 @@ const CodeModule = {
     }
 
     PlayerState.redeemedCodes.push(raw);
-    QuestModule.applyReward(reward);
+    if (reward.unlockAll) {
+      this.applyDevUnlockAll();
+    } else {
+      QuestModule.applyReward(reward);
+    }
     if (typeof SoundFX !== 'undefined') SoundFX.play('claim');
     if (typeof SaveManager !== 'undefined') SaveManager.saveToStorage();
     UI.renderHUD();
+    if (typeof UI !== 'undefined' && UI.currentTab && UI.currentTab !== 'battle') {
+      UI.switchTab(UI.currentTab, true);
+    }
     UI.showToast(`Redeemed "${raw}"! ${reward.desc}`, 'success', 1400);
     this.renderModal();
   },
@@ -725,6 +854,8 @@ const CodeModule = {
 
     this.ensureState();
     const redeemed = PlayerState.redeemedCodes || [];
+    const publicCodes = Object.keys(this.CODES).filter(k => !this.CODES[k].isSecret);
+    const redeemedPublic = redeemed.filter(k => publicCodes.includes(k));
 
     root.innerHTML = `
       <div onclick="if (event.target === this) CodeModule.closeModal()"
@@ -756,13 +887,13 @@ const CodeModule = {
           <div class="neon-box rounded-2xl p-3 flex flex-col gap-1.5">
             <div class="flex items-center justify-between text-[11px] font-extrabold text-slate-400 uppercase">
               <span>Redeemed Codes</span>
-              <span class="text-emerald-300">${redeemed.length} / ${Object.keys(this.CODES).length}</span>
+              <span class="text-emerald-300">${redeemedPublic.length} / ${publicCodes.length}</span>
             </div>
-            ${redeemed.length === 0 ? `
+            ${redeemedPublic.length === 0 ? `
               <div class="text-xs font-bold text-slate-500">No codes redeemed yet. Try entering <span class="text-emerald-300">RELEASE</span>!</div>
             ` : `
               <div class="flex flex-wrap gap-1.5 pt-1">
-                ${redeemed.map(c => `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold">${c} ✓</span>`).join('')}
+                ${redeemedPublic.map(c => `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[10px] font-extrabold">${c} ✓</span>`).join('')}
               </div>
             `}
           </div>

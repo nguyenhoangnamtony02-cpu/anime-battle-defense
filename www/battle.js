@@ -14,6 +14,10 @@ const BattleModule = {
   legendCfg: null,
   legendBossQueue: [],
   secretTriggered: false,
+  _secretCinematicHooked: true,
+  _secretCinActive: false,
+  _secretCinTimers: [],
+  _secretCinArgs: null,
   map: null,
   stageNum: 1,
   rafId: null,
@@ -52,6 +56,9 @@ const BattleModule = {
   cooldowns: {},
   maxCooldowns: {},
   readyFlash: {},
+  deckStatsCache: {},
+  domSyncTimer: 0,
+  _badgeWCache: {},
   imgCache: {},
   sheet3x3Cache: {},
   traitIconCache: {},
@@ -629,7 +636,8 @@ const BattleModule = {
     this.preloadBaseImg(PlayerState.equippedBase || 'free_base');
 
     if (typeof MusicManager !== 'undefined') {
-      MusicManager.playMode('story', ['battle']);
+      const storyTrack = `story${mapIndex + 1}`;
+      MusicManager.playMode(storyTrack, ['story', 'story1', 'battle']);
     }
 
     UI.switchTab('battle', true);
@@ -721,8 +729,9 @@ const BattleModule = {
     }
     this.preloadBaseImg(PlayerState.equippedBase || 'free_base');
 
-     if (typeof MusicManager !== 'undefined') {
-      MusicManager.playMode('legend', ['legend_stage', 'challenge', 'battle', 'story']);
+    if (typeof MusicManager !== 'undefined') {
+      const storyTrack = `story${mapIndex + 1}`;
+      MusicManager.playMode('legend', ['legend_stage', 'challenge', storyTrack, 'story1', 'battle', 'story']);
     }
 
     UI.switchTab('battle', true);
@@ -830,14 +839,185 @@ const BattleModule = {
     }
 
     if (typeof MusicManager !== 'undefined') {
-      MusicManager.playMode('challenge', ['battle', 'story']);
+      const storyTrack = `story${mapIndex + 1}`;
+      MusicManager.playMode('challenge', [storyTrack, 'story1', 'battle', 'story']);
     }
 
     UI.switchTab('battle', true);
   },
 
   // Keeps all active boosters from the previous Stage 30 run & resets all unit cooldowns to 0s immediately.
+  playSecretMiharkCinematic(map, opts = {}) {
+    if (this._secretCinActive) return;
+    this._secretCinActive = true;
+    this._secretCinArgs = { map, opts };
+    this._secretCinTimers.forEach(t => clearTimeout(t));
+    this._secretCinTimers = [];
+
+    if (!document.getElementById('secret-cinematic-styles')) {
+      const style = document.createElement('style');
+      style.id = 'secret-cinematic-styles';
+      style.textContent = `
+        @keyframes scSlashTear {
+          0%   { transform: translate(-50%, -50%) rotate(-16deg) scaleX(0); opacity: 0; }
+          18%  { transform: translate(-50%, -50%) rotate(-16deg) scaleX(1.15); opacity: 1; }
+          70%  { transform: translate(-50%, -50%) rotate(-16deg) scaleX(1.25) scaleY(2.2); opacity: 0.95; }
+          100% { transform: translate(-50%, -50%) rotate(-16deg) scaleX(1.3) scaleY(0.1); opacity: 0; }
+        }
+        @keyframes scEmeraldFlash {
+          0%   { opacity: 0; }
+          25%  { opacity: 0.95; }
+          100% { opacity: 0; }
+        }
+        @keyframes scMiharkPop {
+          0%   { opacity: 0; transform: scale(0.68) translateY(18px); }
+          65%  { opacity: 1; transform: scale(1.05) translateY(-2px); }
+          100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes scWarnPulse {
+          0%, 100% { opacity: 0.65; transform: scale(0.98); }
+          50%      { opacity: 1; transform: scale(1.03); }
+        }
+        .sc-slash-tear    { animation: scSlashTear 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        .sc-emerald-flash { animation: scEmeraldFlash 0.72s ease-out forwards; }
+        .sc-mihark-pop    { animation: scMiharkPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+        .sc-warn-pulse    { animation: scWarnPulse 0.75s ease-in-out infinite; }
+      `;
+      document.head.appendChild(style);
+    }
+
+    this.stop(true);
+    this.paused = true;
+    this.resultState = null;
+    if (typeof SoundFX !== 'undefined') SoundFX.play('boss');
+
+    const renderPhase = (phase) => {
+      const old = document.getElementById('secret-mihark-cinematic');
+      if (old) old.remove();
+
+      const overlay = document.createElement('div');
+      overlay.id = 'secret-mihark-cinematic';
+      overlay.className = 'fixed inset-0 z-[220] bg-black flex flex-col items-center justify-center overflow-hidden select-none';
+
+      const miharkUnit =
+        (typeof DataHelper !== 'undefined' && (DataHelper.getUnit('u_m06') || DataHelper.getBoss('b_secret_m1'))) ||
+        { id: 'u_m06', name: 'Mihark', rarity: 'Mythical', img: 'assets/units/u_m06.png' };
+
+      if (phase === 'warning') {
+        overlay.innerHTML = `
+          <div class="absolute inset-0 pointer-events-none"
+               style="background: radial-gradient(circle, rgba(16,185,129,0.22) 0%, rgba(2,6,23,0.98) 72%);"></div>
+          <div class="relative z-10 flex flex-col items-center text-center px-6 sc-warn-pulse">
+            <div class="px-5 py-1.5 rounded-full bg-emerald-950/90 border-2 border-emerald-400/80 text-emerald-300 text-xs font-extrabold uppercase tracking-[0.3em] mb-4">
+              ⚠ SECRET ANOMALY DETECTED ⚠
+            </div>
+            <div class="font-game text-3xl sm:text-5xl font-bold italic uppercase tracking-wider text-white">
+              A SHADOW APPROACHES...
+            </div>
+            <div class="text-xs sm:text-sm font-extrabold uppercase tracking-[0.25em] text-emerald-300/80 mt-3">
+              STAGE 30 CLEARED • HIDDEN CHALLENGER AWAKENING
+            </div>
+          </div>
+        `;
+      } else if (phase === 'slash') {
+        overlay.innerHTML = `
+          <div class="evo-stage-shake relative w-full h-full flex items-center justify-center overflow-hidden"
+               style="background: radial-gradient(circle, rgba(16,185,129,0.42) 0%, rgba(2,6,23,0.98) 75%);">
+            <div class="sc-slash-tear absolute top-1/2 left-1/2 w-[150vw] h-16 sm:h-24 pointer-events-none"
+                 style="background: linear-gradient(90deg, transparent 0%, #10b981 18%, #ffffff 50%, #34d399 82%, transparent 100%);
+                        box-shadow: 0 0 60px #10b981, 0 0 120px #34d399;"></div>
+            <div class="sc-slash-tear absolute top-1/2 left-1/2 w-[140vw] h-5 pointer-events-none"
+                 style="background: linear-gradient(90deg, transparent 0%, #ffffff 30%, #ffffff 70%, transparent 100%);
+                        box-shadow: 0 0 36px #ffffff; animation-delay: 0.06s;"></div>
+          </div>
+          <div class="sc-emerald-flash fixed inset-0 pointer-events-none"
+               style="background: radial-gradient(circle, #ffffff 0%, #a7f3d0 45%, #10b981 100%);"></div>
+        `;
+      } else {
+        const spriteHTML = (typeof AvatarHelper !== 'undefined' && typeof AvatarHelper.renderImg === 'function')
+          ? AvatarHelper.renderImg(miharkUnit, 'unit', 'w-44 h-44 sm:w-52 sm:h-52')
+          : `<img src="assets/units/u_m06.png" class="w-44 h-44 object-contain" alt="Mihark" />`;
+
+        overlay.onclick = () => this.finishSecretMiharkCinematic();
+        overlay.className += ' cursor-pointer';
+        overlay.innerHTML = `
+          <div class="evo-stage-shake relative w-full h-full flex flex-col items-center justify-center p-6 overflow-hidden"
+               style="background: radial-gradient(circle, rgba(16,185,129,0.5) 0%, rgba(6,78,59,0.65) 38%, rgba(2,6,23,0.98) 80%);">
+            <div class="sunburst-spin fixed w-[860px] h-[860px] rounded-full pointer-events-none opacity-30"
+                 style="background: repeating-conic-gradient(from 0deg, #10b981 0deg 8deg, #34d399 8deg 12deg, transparent 12deg 24deg);"></div>
+            <div class="shockwave-ring fixed w-44 h-44 rounded-full pointer-events-none"
+                 style="border: 10px solid #10b981;"></div>
+            <div class="shockwave-ring fixed w-44 h-44 rounded-full pointer-events-none"
+                 style="border: 6px solid #a7f3d0; animation-delay: 0.14s;"></div>
+
+            <div class="sc-mihark-pop relative z-20 flex flex-col items-center text-center max-w-xl">
+              <div class="px-5 py-1 rounded-full bg-slate-950/90 border-2 border-emerald-400 text-emerald-300 text-xs font-extrabold uppercase tracking-[0.28em] mb-3">
+                ⚔ SECRET STAGE UNLOCKED ⚔
+              </div>
+              <div class="relative flex items-center justify-center my-1">
+                ${spriteHTML}
+              </div>
+              <div class="font-game text-5xl sm:text-6xl font-bold italic uppercase tracking-wider text-emerald-300">
+                MIHARK
+              </div>
+              <div class="text-xs sm:text-sm font-extrabold uppercase tracking-widest text-emerald-100/90 mt-1">
+                The World's Greatest Swordsman Challenges You!
+              </div>
+              <div class="mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px] font-extrabold">
+                <span class="px-3 py-1 rounded-xl bg-slate-950/85 border border-emerald-400/60 text-emerald-300">⚡ All Unit Cooldowns Reset</span>
+                <span class="px-3 py-1 rounded-xl bg-slate-950/85 border border-amber-400/60 text-amber-300">🔥 Boosters Preserved</span>
+              </div>
+              <button onclick="event.stopPropagation(); BattleModule.finishSecretMiharkCinematic();"
+                      class="mt-5 px-7 py-2.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 border-2 border-emerald-300 text-white font-game text-sm uppercase tracking-widest transition animate-pulse cursor-pointer">
+                ENTER BATTLE ▶
+              </button>
+            </div>
+          </div>
+          <div class="evo-flash-out fixed inset-0 z-50 pointer-events-none"
+               style="background: radial-gradient(circle, #ffffff 0%, #a7f3d0 50%, #10b981 100%);"></div>
+        `;
+      }
+      document.body.appendChild(overlay);
+    };
+
+    renderPhase('warning');
+    this._secretCinTimers.push(setTimeout(() => {
+      if (!this._secretCinActive) return;
+      if (typeof SoundFX !== 'undefined') {
+        SoundFX.play('wave');
+        SoundFX.play('secret');
+      }
+      renderPhase('slash');
+    }, 1050));
+
+    this._secretCinTimers.push(setTimeout(() => {
+      if (!this._secretCinActive) return;
+      renderPhase('reveal');
+    }, 1780));
+
+    this._secretCinTimers.push(setTimeout(() => {
+      if (!this._secretCinActive) return;
+      this.finishSecretMiharkCinematic();
+    }, 4400));
+  },
+
+  finishSecretMiharkCinematic() {
+    if (!this._secretCinActive) return;
+    const args = this._secretCinArgs || {};
+    this._secretCinActive = false;
+    this._secretCinArgs = null;
+    this._secretCinTimers.forEach(t => clearTimeout(t));
+    this._secretCinTimers = [];
+    const old = document.getElementById('secret-mihark-cinematic');
+    if (old) old.remove();
+    this.startSecretMiharkStage(args.map, { ...(args.opts || {}), _skipCinematic: true });
+  },
+
   startSecretMiharkStage(map, opts = {}) {
+    if (!opts || !opts._skipCinematic) {
+      this.playSecretMiharkCinematic(map, opts);
+      return;
+    }
     this.stop(true);
     this.battleMode = 'secret';
     this.challengeCfg = null;
@@ -889,7 +1069,7 @@ const BattleModule = {
     this.shakeMag = 0;
 
     this.elapsed = 0;
-    this.spawnTimer = 1.4;
+    this.spawnTimer = 2.4;
     this.waveIndex = 0;
     this.wavePending = 0;
     this.waveSubTimer = 0;
@@ -937,7 +1117,7 @@ const BattleModule = {
     this.preloadBaseImg(PlayerState.equippedBase || 'free_base');
 
     if (typeof MusicManager !== 'undefined') {
-      MusicManager.playMode('secret', ['secret_mihark', 'mihark', 'legend', 'battle', 'story']);
+      MusicManager.playMode('secret', ['secret_mihark', 'mihark', 'legend', 'story1', 'battle', 'story']);
     }
 
     UI.switchTab('battle', true);
@@ -1014,6 +1194,8 @@ const BattleModule = {
 
   stop(keepMusic = false) {
     this.active = false;
+    this.deckStatsCache = {};
+    this.domSyncTimer = 0;
     if (this.rafId) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -1021,6 +1203,15 @@ const BattleModule = {
     if (!keepMusic && typeof MusicManager !== 'undefined' && (!this.resultState || typeof UI === 'undefined' || UI.currentTab === 'battle')) {
       MusicManager.playMode('menu');
     }
+  },
+
+  getDeckUnitCost(uid) {
+    if (this.deckStatsCache[uid] !== undefined) return this.deckStatsCache[uid];
+    const inv = PlayerState.inventory.find(i => i.uid === uid);
+    if (!inv) return 0;
+    const stats = DataHelper.getUnitStats(inv);
+    this.deckStatsCache[uid] = stats.cost;
+    return stats.cost;
   },
 
   openMenuWarning() {
@@ -1209,6 +1400,7 @@ const BattleModule = {
 
   // Spawn All Mite's lingering 5-second cyclone hazard right where his punch impacts
   spawnAllMiteTornado(attacker, x) {
+    if (this.tornadoZones.length >= 4) this.tornadoZones.shift();
     const clampedX = Math.max(this.CAT_BASE_X + 60, Math.min(this.ENEMY_BASE_X - 20, x));
     this.tornadoZones.push({
       x: clampedX,
@@ -1226,7 +1418,10 @@ const BattleModule = {
   },
 
   spawnSparks(x, y, color, count = 6, speed = 140) {
-    for (let i = 0; i < count; i++) {
+    const room = 85 - this.particles.length;
+    if (room <= 0) return;
+    const finalCount = Math.min(count, room);
+    for (let i = 0; i < finalCount; i++) {
       const ang = Math.random() * Math.PI * 2;
       const spd = speed * (0.4 + Math.random() * 0.7);
       this.particles.push({
@@ -1243,7 +1438,8 @@ const BattleModule = {
   },
 
   spawnBattleCatsSmoke(x, y, scale = 1, accent = '#fef08a') {
-    const puffCount = Math.round(7 + scale * 3);
+    if (this.smokePuffs.length >= 16) this.smokePuffs.shift();
+    const puffCount = Math.round(6 + scale * 2.5);
     const puffs = [];
     for (let i = 0; i < puffCount; i++) {
       const ang = (i / puffCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.55;
@@ -1360,6 +1556,10 @@ const BattleModule = {
         const finalTargetY = cfg.mode === 'beam' ? startY : targetY;
         const syncDt = cfg.mode === 'sky_drop' || cfg.mode === 'beam';
 
+        if (this.vfxEffects.length >= 22) {
+          const dropIdx = this.vfxEffects.findIndex(v => !v.pendingImpact);
+          if (dropIdx !== -1) this.vfxEffects.splice(dropIdx, 1);
+        }
         this.vfxEffects.push({
           unitId: vfxId,
           isAlly,
@@ -1390,7 +1590,7 @@ const BattleModule = {
         }
 
         if (cfg.mode !== 'projectile' && cfg.mode !== 'sky_drop') {
-          if (isHighTier) {
+          if (isHighTier && this.shockwaves.length < 14) {
             this.shockwaves.push({
               x: targetX,
               y: targetY,
@@ -1692,6 +1892,7 @@ const BattleModule = {
   },
 
   addFloat(x, y, text, color) {
+    if (this.floats.length >= 28) this.floats.shift();
     this.floats.push({ x, y, text, color, life: 0.72, maxLife: 0.72 });
   },
 
@@ -1701,6 +1902,7 @@ const BattleModule = {
     if (!isAlly && typeof QuestModule !== 'undefined') {
       QuestModule.track('kills', 1);
     }
+    if (this.souls.length >= 22) this.souls.shift();
     const isBoss = !isAlly && !!ent.isBoss;
     this.souls.push({
       x: ent.x,
@@ -2177,9 +2379,9 @@ const BattleModule = {
       const drawH = 216;
       const ratio = baseRec.img.naturalWidth / baseRec.img.naturalHeight;
       const drawW = Math.min(220, Math.max(130, drawH * ratio));
-      if (flashWhite) ctx.filter = 'brightness(2.4)';
+      if (flashWhite) ctx.globalAlpha = 0.65;
       ctx.drawImage(baseRec.img, -drawW / 2, -drawH + 6, drawW, drawH);
-      ctx.filter = 'none';
+      if (flashWhite) ctx.globalAlpha = 1;
     } else {
       ctx.fillStyle = flashWhite ? '#ffffff' : (isEnemy ? '#7f1d1d' : '#0c4a6e');
       ctx.strokeStyle = isEnemy ? '#f87171' : '#38bdf8';
@@ -2341,9 +2543,7 @@ const BattleModule = {
     if (style.bolts) {
       const boltCount = style.isSecret ? 4 : 3;
       ctx.strokeStyle = style.core;
-      ctx.shadowColor = style.primary;
-      ctx.shadowBlur = 12;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2.4;
       ctx.globalAlpha = 0.88 * intensity;
 
       for (let b = 0; b < boltCount; b++) {
@@ -2485,10 +2685,9 @@ const BattleModule = {
     if (leanRad !== 0) ctx.rotate(leanRad);
     if (scaleX !== 1 || scaleY !== 1) ctx.scale(scaleX, scaleY);
 
+    // Lightweight hit-flash feedback (avoids heavy ctx.filter GPU pipeline stalls)
     if (ent.hitFlash > 0) {
-      ctx.filter = 'brightness(2.2)';
-    } else if (ent.statuses && ent.statuses.slow > 0) {
-      ctx.filter = 'hue-rotate(155deg) saturate(1.35) brightness(1.08)';
+      ctx.globalAlpha = 0.72;
     }
 
     if (this.FLIP_SPRITE_IDS && this.FLIP_SPRITE_IDS.includes(entityId)) {
@@ -2609,7 +2808,11 @@ const BattleModule = {
         const gap = 4;
         const measured = badges.map(b => {
           const text = `${b.icon} ${b.label}`;
-          const w = Math.max(48, ctx.measureText(text).width + 12);
+          let w = this._badgeWCache[b.label];
+          if (!w) {
+            w = Math.max(48, Math.ceil(ctx.measureText(text).width) + 12);
+            this._badgeWCache[b.label] = w;
+          }
           return { b, text, w };
         });
         const totalW = measured.reduce((sum, m) => sum + m.w, 0) + gap * (measured.length - 1);
@@ -2641,11 +2844,7 @@ const BattleModule = {
         const floatY = Math.sin(this.elapsed * 4.5 + ent.x * 0.02) * 5;
         const ix = ent.x - iconSize / 2;
         const iy = hpY - statusOffsetY - iconSize - 8 + floatY;
-        ctx.save();
-        ctx.shadowColor = ent.trait.color || '#ffffff';
-        ctx.shadowBlur = 16;
         ctx.drawImage(tImg, ix, iy, iconSize, iconSize);
-        ctx.restore();
       }
     }
   },
@@ -2662,8 +2861,14 @@ const BattleModule = {
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.translate(s.x, s.y);
-      ctx.shadowColor = glowColor;
-      ctx.shadowBlur = s.isBoss ? 26 : 16;
+
+      // Fast soft halo glow (replaces expensive ctx.shadowBlur)
+      ctx.fillStyle = glowColor;
+      ctx.globalAlpha = alpha * 0.24;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = alpha;
 
       // Halo above spirit
       ctx.strokeStyle = '#fef08a';
@@ -2694,7 +2899,6 @@ const BattleModule = {
       }
 
       // Spirit face
-      ctx.shadowBlur = 0;
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
       ctx.arc(-r * 0.22, -r * 0.2, Math.max(2, r * 0.09), 0, Math.PI * 2);
@@ -2731,13 +2935,10 @@ const BattleModule = {
       ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = isMulti ? 2.2 : 3;
-      ctx.shadowColor = 'rgba(239, 68, 68, 0.75)';
-      ctx.shadowBlur = isMulti ? 12 : 18;
       ctx.beginPath();
       ctx.roundRect(bx - 12, by - padTop, barW + 24, boxH, isMulti ? 11 : 14);
       ctx.fill();
       ctx.stroke();
-      ctx.shadowBlur = 0;
 
       ctx.fillStyle = '#fca5a5';
       ctx.font = `bold ${isMulti ? 11 : 13}px Fredoka, sans-serif`;
@@ -2859,8 +3060,6 @@ const BattleModule = {
 
       ctx.save();
       ctx.globalAlpha = fadeAlpha;
-      ctx.shadowColor = v.color;
-      ctx.shadowBlur = 18;
 
       if (v.mode === 'sky_drop') {
         let curX = v.sx;
@@ -3259,24 +3458,33 @@ const BattleModule = {
       const btn = document.getElementById(`deploy-btn-${uid}`);
       const cdMask = document.getElementById(`deploy-cd-${uid}`);
       const cdTxt = document.getElementById(`deploy-cd-txt-${uid}`);
-      const inv = PlayerState.inventory.find(i => i.uid === uid);
-      if (!btn || !inv) return;
+      if (!btn) return;
 
-      const stats = DataHelper.getUnitStats(inv);
+      const cost = this.getDeckUnitCost(uid);
       const cd = this.cooldowns[uid] || 0;
-      const maxCd = this.maxCooldowns[uid] || stats.cooldown;
-      const ready = cd <= 0 && this.battleYen >= stats.cost;
+      const maxCd = this.maxCooldowns[uid] || 1;
+      const ready = cd <= 0 && this.battleYen >= cost;
+      const flashing = (this.readyFlash[uid] || 0) > 0;
 
-      btn.classList.toggle('opacity-55', !ready);
-      btn.classList.toggle('ring-2', this.readyFlash[uid] > 0);
-      btn.classList.toggle('ring-emerald-300', this.readyFlash[uid] > 0);
+      const btnKey = `${ready ? 1 : 0}_${flashing ? 1 : 0}`;
+      if (btn.dataset.lastState !== btnKey) {
+        btn.dataset.lastState = btnKey;
+        btn.classList.toggle('opacity-55', !ready);
+        btn.classList.toggle('ring-2', flashing);
+        btn.classList.toggle('ring-emerald-300', flashing);
+      }
 
       if (cdMask) {
-        const pct = cd > 0 ? Math.min(100, (cd / maxCd) * 100) : 0;
-        cdMask.style.height = `${pct}%`;
+        const pct = cd > 0 ? Math.min(100, Math.round((cd / maxCd) * 100)) : 0;
+        const pctStr = `${pct}%`;
+        if (cdMask.dataset.lastPct !== pctStr) {
+          cdMask.dataset.lastPct = pctStr;
+          cdMask.style.height = pctStr;
+        }
       }
       if (cdTxt) {
-        cdTxt.textContent = cd > 0 ? `${cd.toFixed(1)}s` : '';
+        const txt = cd > 0 ? `${cd.toFixed(1)}s` : '';
+        if (cdTxt.textContent !== txt) cdTxt.textContent = txt;
       }
     });
   },
@@ -3553,7 +3761,13 @@ const BattleModule = {
       const restarted = this.update(dt, rawDt);
       if (restarted) return;
       this.draw();
-      this.syncControlsDOM();
+
+      // Throttle HUD DOM updates to ~12Hz (deploy/wallet/speed still sync immediately on click)
+      this.domSyncTimer += rawDt;
+      if (this.domSyncTimer >= 0.08) {
+        this.domSyncTimer = 0;
+        this.syncControlsDOM();
+      }
 
       this.rafId = requestAnimationFrame((nextTs) => this.loop(nextTs));
     } catch (err) {

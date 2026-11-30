@@ -79,6 +79,13 @@ const EvoModule = {
     return { id: starId, name: starId, color: '#facc15' };
   },
 
+  pickBetterStatRank(rankA, rankB) {
+    if (typeof STAT_RANK_LIST === 'undefined') return rankA;
+    const idxA = STAT_RANK_LIST.findIndex(r => r.rank === rankA);
+    const idxB = STAT_RANK_LIST.findIndex(r => r.rank === rankB);
+    return idxB > idxA ? rankB : rankA;
+  },
+
   getEvolvableUnits() {
     return PlayerState.inventory
       .filter(inv => {
@@ -229,12 +236,32 @@ const EvoModule = {
           if (this.selectedUid === invItem.uid) {
             this.selectedUid = null;
           }
+
+          // Inherit the highest Stat Rank per stat (existing vs newly evolved +1 tier)
+          const existingRanks = { ...DataHelper.ensureUnitStatRanks(existingTarget) };
+          const upgradedRanks = {
+            hp: DataHelper.upgradeStatRank(oldRanks.hp),
+            atk: DataHelper.upgradeStatRank(oldRanks.atk),
+            range: DataHelper.upgradeStatRank(oldRanks.range)
+          };
+          const mergedRanks = {
+            hp: this.pickBetterStatRank(existingRanks.hp, upgradedRanks.hp),
+            atk: this.pickBetterStatRank(existingRanks.atk, upgradedRanks.atk),
+            range: this.pickBetterStatRank(existingRanks.range, upgradedRanks.range)
+          };
+          const statsImproved =
+            mergedRanks.hp !== existingRanks.hp ||
+            mergedRanks.atk !== existingRanks.atk ||
+            mergedRanks.range !== existingRanks.range;
+          existingTarget.statRanks = mergedRanks;
+
           const maxPlus = typeof UserRank !== 'undefined' ? UserRank.getMaxPlusLevel(targetUnit.rarity) : 100;
           const currentPlus = existingTarget.plusLv || 0;
           if (currentPlus < maxPlus) {
             const plusGain = Math.min(25, maxPlus - currentPlus);
             existingTarget.plusLv = currentPlus + plusGain;
 
+            if (typeof SaveManager !== 'undefined') SaveManager.saveToStorage();
             UI.renderHUD();
             this.startEvolutionCinematic({
               beforeUnit: unit,
@@ -242,8 +269,9 @@ const EvoModule = {
               traitId: existingTarget.traitId || 't_none',
               evoItem,
               starIds,
-              oldRanks,
-              newRanks: DataHelper.ensureUnitStatRanks(existingTarget),
+              oldRanks: existingRanks,
+              newRanks: mergedRanks,
+              statsImproved,
               isTransform: true,
               dupeMode: 'PLUS',
               plusGain,
@@ -254,6 +282,7 @@ const EvoModule = {
             const tokenGain = RARITY_TOKEN_REWARD[targetUnit.rarity] || 100;
             PlayerState.tokens += tokenGain;
 
+            if (typeof SaveManager !== 'undefined') SaveManager.saveToStorage();
             UI.renderHUD();
             this.startEvolutionCinematic({
               beforeUnit: unit,
@@ -261,8 +290,9 @@ const EvoModule = {
               traitId: existingTarget.traitId || 't_none',
               evoItem,
               starIds,
-              oldRanks,
-              newRanks: DataHelper.ensureUnitStatRanks(existingTarget),
+              oldRanks: existingRanks,
+              newRanks: mergedRanks,
+              statsImproved,
               isTransform: true,
               dupeMode: 'TOKEN',
               tokenGain,
@@ -363,9 +393,11 @@ const EvoModule = {
     this.cinematic = null;
 
     if (c.dupeMode === 'PLUS') {
-      UI.showToast(`Duplicate Evo: ${afterName} gained +${c.plusGain} (${c.newLevelLabel})!`, 'success', 2400);
+      const rankNote = c.statsImproved ? ' & inherited better Stat Ranks!' : '!';
+      UI.showToast(`Duplicate Evo: ${afterName} gained +${c.plusGain} (${c.newLevelLabel})${rankNote}`, 'success', 2400);
     } else if (c.dupeMode === 'TOKEN') {
-      UI.showToast(`Max +100 ${afterName} converted into +${c.tokenGain.toLocaleString()} Dupe Tokens!`, 'warn', 2400);
+      const rankNote = c.statsImproved ? ' & inherited better Stat Ranks!' : '!';
+      UI.showToast(`Max +100 ${afterName} converted into +${c.tokenGain.toLocaleString()} Dupe Tokens${rankNote}`, 'warn', 2400);
     } else {
       UI.showToast(`Evolution Complete: ${afterName} (${afterRarity})!`, 'success', 2200);
     }
@@ -527,6 +559,15 @@ const EvoModule = {
                   </span>
                 </div>
                 <div class="text-emerald-400 text-xs font-extrabold">+${c.plusGain * 10}% Bonus ATK Added!</div>
+                ${c.statsImproved ? `
+                  <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-extrabold mt-0.5">
+                    <span class="text-emerald-400">HP: ${c.oldRanks.hp} → ${c.newRanks.hp}</span>
+                    <span class="text-slate-500">•</span>
+                    <span class="text-rose-400">ATK: ${c.oldRanks.atk} → ${c.newRanks.atk}</span>
+                    <span class="text-slate-500">•</span>
+                    <span class="text-sky-400">RNG: ${c.oldRanks.range} → ${c.newRanks.range}</span>
+                  </div>
+                ` : ''}
               ` : c.dupeMode === 'TOKEN' ? `
                 <div class="flex flex-wrap items-center justify-center gap-2">
                   <span class="px-2.5 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/70 text-amber-300 font-extrabold">
@@ -537,6 +578,15 @@ const EvoModule = {
                   </span>
                 </div>
                 <div class="text-slate-300 text-[11px] font-bold">Converted into Dupe Tokens automatically!</div>
+                ${c.statsImproved ? `
+                  <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-extrabold mt-0.5">
+                    <span class="text-emerald-400">HP: ${c.oldRanks.hp} → ${c.newRanks.hp}</span>
+                    <span class="text-slate-500">•</span>
+                    <span class="text-rose-400">ATK: ${c.oldRanks.atk} → ${c.newRanks.atk}</span>
+                    <span class="text-slate-500">•</span>
+                    <span class="text-sky-400">RNG: ${c.oldRanks.range} → ${c.newRanks.range}</span>
+                  </div>
+                ` : ''}
               ` : `
                 <div class="flex flex-wrap items-center justify-center gap-2">
                   <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 border border-sky-400/50 text-sky-300">Lv.1</span>
@@ -749,19 +799,34 @@ const EvoModule = {
 
     let afterStats;
     let upgradedRanks = null;
+    let existingRanks = null;
+    let mergedRanks = null;
+    let hasRankUpgrade = false;
     if (targetUnit) {
       upgradedRanks = {
         hp: DataHelper.upgradeStatRank(oldRanks.hp),
         atk: DataHelper.upgradeStatRank(oldRanks.atk),
         range: DataHelper.upgradeStatRank(oldRanks.range)
       };
+      if (existingTarget) {
+        existingRanks = DataHelper.ensureUnitStatRanks(existingTarget);
+        mergedRanks = {
+          hp: this.pickBetterStatRank(existingRanks.hp, upgradedRanks.hp),
+          atk: this.pickBetterStatRank(existingRanks.atk, upgradedRanks.atk),
+          range: this.pickBetterStatRank(existingRanks.range, upgradedRanks.range)
+        };
+        hasRankUpgrade =
+          mergedRanks.hp !== existingRanks.hp ||
+          mergedRanks.atk !== existingRanks.atk ||
+          mergedRanks.range !== existingRanks.range;
+      }
       afterStats = DataHelper.getUnitStats({
         ...invItem,
         unitId: targetUnit.id,
         level: 1,
         plusLv: 0,
         isEvo: true,
-        statRanks: upgradedRanks
+        statRanks: mergedRanks || upgradedRanks
       });
     } else {
       afterStats = DataHelper.getUnitStats({ ...invItem, isEvo: true });
@@ -806,9 +871,19 @@ const EvoModule = {
           ${targetUnit ? (existingTarget ? (existingPlus < maxPlus ? `
             <div class="text-sky-300 font-bold">• You already own <span class="text-orange-400">${targetUnit.name}</span> (${DataHelper.formatLevel(existingTarget)}).</div>
             <div class="text-emerald-300 font-bold">• Evolving again merges into your existing unit for <span class="text-amber-300">+${Math.min(25, maxPlus - existingPlus)}</span> (up to +${maxPlus})!</div>
+            ${hasRankUpgrade ? `
+              <div class="text-amber-200 font-bold">• Inherits better Stat Ranks: HP <span class="text-emerald-300">${existingRanks.hp}→${mergedRanks.hp}</span> • ATK <span class="text-rose-300">${existingRanks.atk}→${mergedRanks.atk}</span> • RNG <span class="text-sky-300">${existingRanks.range}→${mergedRanks.range}</span>.</div>
+            ` : `
+              <div class="text-slate-300 font-bold">• Keeps your existing unit's highest Stat Ranks (never downgrades).</div>
+            `}
           ` : `
             <div class="text-amber-300 font-bold">• Your <span class="text-orange-400">${targetUnit.name}</span> is already at <span class="text-white">MAX +${maxPlus}</span>!</div>
             <div class="text-cyan-300 font-bold">• Evolving again automatically converts into <span class="text-amber-300">+${dupeTokenReward.toLocaleString()} Dupe Tokens</span>!</div>
+            ${hasRankUpgrade ? `
+              <div class="text-amber-200 font-bold">• Inherits better Stat Ranks: HP <span class="text-emerald-300">${existingRanks.hp}→${mergedRanks.hp}</span> • ATK <span class="text-rose-300">${existingRanks.atk}→${mergedRanks.atk}</span> • RNG <span class="text-sky-300">${existingRanks.range}→${mergedRanks.range}</span>.</div>
+            ` : `
+              <div class="text-slate-300 font-bold">• Keeps your existing unit's highest Stat Ranks (never downgrades).</div>
+            `}
           `) : `
             <div class="text-slate-200 font-bold">• Transforms into exclusive <span class="text-orange-400">${targetUnit.name} (${targetUnit.rarity})</span> — cannot be rolled in Summon!</div>
             <div class="text-slate-200 font-bold">• Resets to <span class="text-sky-300">Lv.1</span> (no +1 dupe bonus) &amp; <span class="text-fuchsia-300">keeps current Trait</span>.</div>

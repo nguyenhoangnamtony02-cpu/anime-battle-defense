@@ -226,19 +226,19 @@ const ENEMY_LIST = [
   { id: 'e_m3_01', name: 'Alien',         map: 'Map 3: Earth',        hp: 2100, atk: 220, range: 95,  speed: 15, rewardYen: 280, rewardExp: 220, img: '' },
   { id: 'e_m3_02', name: 'Elite Alien',   map: 'Map 3: Earth',        hp: 3100, atk: 300, range: 115, speed: 16, rewardYen: 390, rewardExp: 310, img: '' },
   { id: 'e_m3_03', name: 'Strong Alien',  map: 'Map 3: Earth',        hp: 4400, atk: 390, range: 105, speed: 14, rewardYen: 520, rewardExp: 420, img: '' },
-  { id: 'e_m3_04', name: 'Yamcha',        map: 'Map 3: Earth',        hp: 3600, atk: 340, range: 80,  speed: 20, rewardYen: 450, rewardExp: 360, img: '' },
+  { id: 'e_m3_04', name: 'Yamcho',        map: 'Map 3: Earth',        hp: 3600, atk: 340, range: 80,  speed: 20, rewardYen: 450, rewardExp: 360, img: '' },
   { id: 'e_m3_05', name: 'Blue',          map: 'Map 3: Earth',        hp: 2800, atk: 270, range: 130, speed: 17, rewardYen: 340, rewardExp: 270, img: '' },
   { id: 'e_m3_06', name: 'Yellow',        map: 'Map 3: Earth',        hp: 2950, atk: 295, range: 130, speed: 18, rewardYen: 360, rewardExp: 285, img: '' }
 ];
 
-// 4. BOSS LIST
+// 4. BOSS LIST (Copyright-safe parody names)
 const BOSS_LIST = [
-  { id: 'b_m1_01', name: 'Bandit Boss Higuma', map: 'Map 1: New Sea',      hp: 4500,  atk: 145,  range: 80,  speed: 10, isRaid: false, rewardYen: 550,  rewardExp: 420,  img: '' },
+  { id: 'b_m1_01', name: 'Bandit Boss Higoma', map: 'Map 1: New Sea',      hp: 4500,  atk: 145,  range: 80,  speed: 10, isRaid: false, rewardYen: 550,  rewardExp: 420,  img: '' },
   { id: 'b_m1_02', name: 'Evida',              map: 'Map 1: New Sea',      hp: 7200,  atk: 210,  range: 95,  speed: 9,  isRaid: false, rewardYen: 820,  rewardExp: 650,  img: '' },
-  { id: 'b_m1_03', name: 'Morgan',             map: 'Map 1: New Sea',      hp: 10500, atk: 285,  range: 105, speed: 10, isRaid: true,  rewardYen: 1200, rewardExp: 950,  img: '' },
-  { id: 'b_m2_01', name: 'Mizuki',             map: 'Map 2: Leaf Village', hp: 16500, atk: 360,  range: 130, speed: 13, isRaid: false, rewardYen: 1650, rewardExp: 1300, img: '' },
-  { id: 'b_m2_02', name: 'Zabuza Momochi',     map: 'Map 2: Leaf Village', hp: 26000, atk: 520,  range: 125, speed: 14, isRaid: true,  rewardYen: 2400, rewardExp: 1950, img: '' },
-  { id: 'b_m2_03', name: 'Haku',               map: 'Map 2: Leaf Village', hp: 22000, atk: 490,  range: 175, speed: 19, isRaid: false, rewardYen: 2150, rewardExp: 1750, img: '' },
+  { id: 'b_m1_03', name: 'Morgon',             map: 'Map 1: New Sea',      hp: 10500, atk: 285,  range: 105, speed: 10, isRaid: true,  rewardYen: 1200, rewardExp: 950,  img: '' },
+  { id: 'b_m2_01', name: 'Mizoki',             map: 'Map 2: Leaf Village', hp: 16500, atk: 360,  range: 130, speed: 13, isRaid: false, rewardYen: 1650, rewardExp: 1300, img: '' },
+  { id: 'b_m2_02', name: 'Zabuzo Momochy',     map: 'Map 2: Leaf Village', hp: 26000, atk: 520,  range: 125, speed: 14, isRaid: true,  rewardYen: 2400, rewardExp: 1950, img: '' },
+  { id: 'b_m2_03', name: 'Hako',               map: 'Map 2: Leaf Village', hp: 22000, atk: 490,  range: 175, speed: 19, isRaid: false, rewardYen: 2150, rewardExp: 1750, img: '' },
   { id: 'b_m3_01', name: 'Picollo',            map: 'Map 3: Earth',        hp: 42000, atk: 740,  range: 190, speed: 12, isRaid: false, rewardYen: 3600, rewardExp: 2900, img: '' },
   { id: 'b_m3_02', name: 'Radiz',              map: 'Map 3: Earth',        hp: 58000, atk: 920,  range: 170, speed: 16, isRaid: false, rewardYen: 4800, rewardExp: 3800, img: '' },
   { id: 'b_m3_03', name: 'Vegita',             map: 'Map 3: Earth',        hp: 85000, atk: 1280, range: 210, speed: 17, isRaid: true,  rewardYen: 7500, rewardExp: 6000, img: '' }
@@ -535,7 +535,8 @@ const DataHelper = {
     const range = Math.round(base.range * trait.rangeMult * rangeRank.mult);
     const cooldown = Number(Math.max(0.8, base.cooldown * trait.cdMult * relBonus.cdMult).toFixed(2));
     const speed = Math.round(base.speed * trait.speedMult);
-    const expToNext = Math.round(120 * Math.pow(1.38, invItem.level - 1) * trait.expMult);
+    const lvStep = Math.max(0, invItem.level - 1);
+    const expToNext = Math.round((80 + lvStep * 70 + lvStep * lvStep * 18) * trait.expMult);
 
     return {
       hp,
