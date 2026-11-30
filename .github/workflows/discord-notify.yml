@@ -23,5 +23,5 @@ jobs:
         DISCORD_BANNER_WEBHOOK: ${{ secrets.DISCORD_BANNER_WEBHOOK }}
         DISCORD_CHALLENGE_WEBHOOK: ${{ secrets.DISCORD_CHALLENGE_WEBHOOK }}
         FORCE_SEND_ALL: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
-      run: node scripts/notify_discord.js
+      run: node www/notify_discord.js
    
