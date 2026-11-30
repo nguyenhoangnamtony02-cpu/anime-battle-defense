@@ -42,6 +42,11 @@
       user-select: none;
     }
 
+    input, textarea {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+    }
+
     .font-game {
       font-family: 'Fredoka', sans-serif;
     }
@@ -452,6 +457,29 @@
       animation: evoRevealUnit 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
+    /* Compact Landscape Fit for Phones (Zero Clipping / Zero Black Bars) */
+    @media (max-height: 500px) and (orientation: landscape) {
+      header {
+        height: 46px !important;
+        padding-left: max(10px, env(safe-area-inset-left)) !important;
+        padding-right: max(10px, env(safe-area-inset-right)) !important;
+      }
+      #app-content {
+        padding: 8px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)) !important;
+      }
+      .menu-tile {
+        padding: 10px 14px !important;
+        border-radius: 1rem !important;
+      }
+      .team-panel-glow {
+        padding: 6px 10px !important;
+      }
+      .team-slot {
+        min-height: 62px !important;
+        padding: 4px !important;
+      }
+    }
+
     /* Show portrait rotate hint only on portrait phones */
     @media (orientation: portrait) and (max-width: 900px) {
       #portrait-rotate-hint {
@@ -478,7 +506,7 @@
 
       <button onclick="UI.switchTab('lobby')" class="flex items-center gap-2 text-left shrink-0 group">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 p-0.5 shadow-[0_0_14px_rgba(56,189,248,0.45)] flex items-center justify-center overflow-hidden">
-          <img src="logo.jpg" onerror="this.style.display='none';this.nextElementSibling.classList.remove('hidden');" class="w-full h-full object-cover rounded-[10px]" alt="" />
+          <img src="logo.jpg" onerror="this.onerror=null;this.src='../logo.jpg';this.onerror=function(){this.style.display='none';this.nextElementSibling.classList.remove('hidden');};" class="w-full h-full object-cover rounded-[10px]" alt="" />
           <span class="hidden text-lg">🐱</span>
         </div>
         <div class="font-game text-lg sm:text-xl font-bold italic uppercase tracking-wide leading-none hidden sm:block">

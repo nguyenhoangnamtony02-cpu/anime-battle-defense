@@ -3,7 +3,7 @@
    - Web Audio SoundFX Engine (UI, Battle, Summon, Upgrade SFX)
    - Looping MusicManager (auto-loops on end, supports assets/music/{mode}.mp3/.ogg/.wav/.m4a)
    - UserRank System & Reward Modal
-   - SaveManager (LocalStorage Auto-Save, Export/Import Code, Volume Controls)
+   - SaveManager (LocalStorage Auto-Save, Mobile-Safe Export/Import Code, Volume Controls)
    - TitleScreen (with Mailbox Update Notes), Main Menu Lobby, Inventory Hub, Upgrade Hub & Non-Blocking Fast Toasts */
 
 const SoundFX = {
@@ -671,14 +671,82 @@ const SaveManager = {
     const ta = document.getElementById('settings-export-box');
     if (ta) {
       ta.value = code;
+      ta.focus();
       ta.select();
+      try {
+        ta.setSelectionRange(0, code.length);
+      } catch (e) {}
     }
+
+    const fallbackCopy = () => {
+      let ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {}
+      if (!ok) {
+        try {
+          const ghost = document.createElement('textarea');
+          ghost.value = code;
+          ghost.setAttribute('readonly', '');
+          ghost.style.position = 'fixed';
+          ghost.style.opacity = '0';
+          document.body.appendChild(ghost);
+          ghost.focus();
+          ghost.select();
+          ghost.setSelectionRange(0, code.length);
+          ok = document.execCommand('copy');
+          document.body.removeChild(ghost);
+        } catch (e) {}
+      }
+      UI.showToast(
+        ok ? 'Save Code copied!' : 'Tap & hold box to copy Save Code.',
+        ok ? 'success' : 'info'
+      );
+    };
+
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(code)
         .then(() => UI.showToast('Save Code copied to clipboard!', 'success'))
-        .catch(() => UI.showToast('Save Code ready — press Ctrl+C to copy!', 'info'));
+        .catch(() => fallbackCopy());
     } else {
-      UI.showToast('Save Code ready — press Ctrl+C to copy!', 'info');
+      fallbackCopy();
+    }
+  },
+
+  decodeSaveString(rawInput) {
+    if (!rawInput || typeof rawInput !== 'string') throw new Error('Empty code');
+    const trimmed = rawInput.trim();
+
+    // 1. Direct JSON fallback
+    if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+      return JSON.parse(trimmed);
+    }
+
+    // 2. Clean all whitespace / line breaks / zero-width chars pasted from chat or notes
+    let b64 = trimmed
+      .replace(/^["'`]+|["'`]+$/g, '')
+      .replace(/[\s\u200B-\u200D\uFEFF]+/g, '')
+      .replace(/-/g, '+')
+      .replace(/_/g, '/');
+
+    const pad = b64.length % 4;
+    if (pad === 2) b64 += '==';
+    else if (pad === 3) b64 += '=';
+
+    const bin = atob(b64);
+
+    // 3. Try standard UTF-8 decode, then legacy escape() decode, then raw ASCII JSON
+    try {
+      const json = decodeURIComponent(escape(bin));
+      return JSON.parse(json);
+    } catch (e1) {
+      try {
+        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+        const json = new TextDecoder('utf-8').decode(bytes);
+        return JSON.parse(json);
+      } catch (e2) {
+        return JSON.parse(bin);
+      }
     }
   },
 
@@ -690,19 +758,43 @@ const SaveManager = {
       return;
     }
     try {
-      const json = decodeURIComponent(escape(atob(code)));
-      const parsed = JSON.parse(json);
+      const parsed = this.decodeSaveString(code);
       if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.inventory)) {
-        throw new Error('Invalid save structure');
+        throw new Error('Missing inventory data');
       }
+
       Object.assign(PlayerState, parsed);
+
+      // Re-sync derived states & modules safely after importing
+      if (typeof UserRank !== 'undefined') UserRank.ensureState();
+      if (typeof QuestModule !== 'undefined') {
+        QuestModule.ensureState();
+        QuestModule.syncPitySnapshot();
+      }
+      if (typeof DataHelper !== 'undefined' && typeof DataHelper.syncEnergy === 'function') {
+        DataHelper.syncEnergy();
+      }
+      if (typeof DeckModule !== 'undefined' && Array.isArray(PlayerState.inventory) && PlayerState.inventory.length > 0) {
+        DeckModule.selectedUid = PlayerState.inventory[0].uid;
+      }
+
+      // Mark newbie reset as done so reloading won't wipe imported save
+      try {
+        if (typeof App !== 'undefined' && App.RESET_MARKER_KEY) {
+          localStorage.setItem(App.RESET_MARKER_KEY, 'done');
+        }
+      } catch (e) {}
+
       this.saveToStorage();
       UI.renderHUD();
       this.closeSettingsModal();
       UI.switchTab(UI.currentTab === 'battle' ? 'lobby' : UI.currentTab, true);
+      if (typeof SoundFX !== 'undefined') SoundFX.play('claim');
       UI.showToast('Save Data imported successfully!', 'success');
     } catch (e) {
-      UI.showToast('Invalid Save Code!', 'error');
+      console.error('[SaveManager.importSaveCode]', e);
+      if (typeof SoundFX !== 'undefined') SoundFX.play('error');
+      UI.showToast('Invalid or incomplete Save Code! Make sure you copied the full code.', 'error', 1400);
     }
   },
 
