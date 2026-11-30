@@ -39,6 +39,114 @@ jobs:
           fi
           npx cap sync android
     
+      - name: Configure Android Landscape Fullscreen & Edge-to-Edge
+        run: |
+          python3 - << 'EOF'
+          import os, re, glob
+    
+          # 1. Patch AndroidManifest.xml -> sensorLandscape (auto-rotate both landscape sides)
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          if os.path.exists(manifest_path):
+              with open(manifest_path, "r", encoding="utf-8") as f:
+                  xml = f.read()
+              if "android:screenOrientation=" in xml:
+                  xml = re.sub(r'android:screenOrientation="[^"]*"', 'android:screenOrientation="sensorLandscape"', xml)
+              else:
+                  xml = re.sub(
+                      r'(<activity\b[^>]*android:name="[^"]*MainActivity")',
+                      r'\1\n            android:screenOrientation="sensorLandscape"',
+                      xml
+                  )
+              with open(manifest_path, "w", encoding="utf-8") as f:
+                  f.write(xml)
+              print("Patched AndroidManifest.xml -> sensorLandscape")
+    
+          # 2. Patch styles.xml -> fullscreen + notch edge-to-edge (shortEdges) + dark background
+          styles_path = "android/app/src/main/res/values/styles.xml"
+          if os.path.exists(styles_path):
+              with open(styles_path, "r", encoding="utf-8") as f:
+                  sxml = f.read()
+              extra_items = """        <item name="android:windowFullscreen">true</item>
+                  <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+                  <item name="android:windowBackground">#050918</item>
+                  <item name="android:statusBarColor">@android:color/transparent</item>
+                  <item name="android:navigationBarColor">@android:color/transparent</item>"""
+              if "windowLayoutInDisplayCutoutMode" not in sxml:
+                  sxml = re.sub(
+                      r'(<style[^>]*name="AppTheme\.NoActionBar"[^>]*>)',
+                      r'\1\n' + extra_items,
+                      sxml
+                  )
+                  with open(styles_path, "w", encoding="utf-8") as f:
+                      f.write(sxml)
+              print("Patched styles.xml -> fullscreen & shortEdges")
+    
+          # 3. Patch MainActivity.java -> Immersive Sticky Fullscreen (hide status & nav bars)
+          java_files = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
+          for jpath in java_files:
+              with open(jpath, "r", encoding="utf-8") as f:
+                  jcode = f.read()
+              pkg_match = re.search(r'package\s+[\w.]+;', jcode)
+              pkg_line = pkg_match.group(0) if pkg_match else "package com.naw.thebattledefense;"
+              new_java = f"""{pkg_line}
+    
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.WindowInsets;
+          import android.view.WindowInsetsController;
+          import android.view.WindowManager;
+          import com.getcapacitor.BridgeActivity;
+    
+          public class MainActivity extends BridgeActivity {{
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {{
+                  super.onCreate(savedInstanceState);
+                  applyImmersiveFullscreen();
+              }}
+    
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {{
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) {{
+                      applyImmersiveFullscreen();
+                  }}
+              }}
+    
+              private void applyImmersiveFullscreen() {{
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {{
+                      WindowManager.LayoutParams lp = getWindow().getAttributes();
+                      lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                      getWindow().setAttributes(lp);
+                  }}
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {{
+                      getWindow().setDecorFitsSystemWindows(false);
+                      WindowInsetsController controller = getWindow().getInsetsController();
+                      if (controller != null) {{
+                          controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                          controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                      }}
+                  }} else {{
+                      View decorView = getWindow().getDecorView();
+                      decorView.setSystemUiVisibility(
+                          View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                          | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                          | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                          | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                          | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                          | View.SYSTEM_UI_FLAG_FULLSCREEN
+                      );
+                  }}
+              }}
+          }}
+          """
+              # Remove leading indentation added by Python triple-quoted string
+              lines = [ln[10:] if ln.startswith("          ") else ln for ln in new_java.splitlines()]
+              with open(jpath, "w", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+              print("Patched MainActivity.java -> Immersive Sticky Fullscreen")
+          EOF
+    
       - name: Generate Android App Icons from logo.jpg
         run: |
           LOGO_SRC=""
@@ -74,7 +182,6 @@ jobs:
               resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
               resized.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
     
-              # Adaptive icon foreground (centered inside safe zone)
               canvas = Image.new("RGBA", (fg_sz, fg_sz), (5, 9, 24, 255))
               inner_sz = int(fg_sz * 0.68)
               inner = img.resize((inner_sz, inner_sz), Image.Resampling.LANCZOS)
@@ -102,3 +209,4 @@ jobs:
         with:
           name: TheBattleDefense-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
