@@ -1,6 +1,6 @@
 /* File: story.js
    3-Column Story Mode UI matching the wireframe:
-   Left: Map List | Center: Equipped Team + Pre-Battle Settings (with Lock) + Rewards | Right: Stage List (30 Stages/Map, Boss every 10 stages) */
+   Left: Map List | Center: Equipped Team + Compact 1-Row Pre-Battle Boosters + Rewards | Right: Stage List (30 Stages/Map, Boss every 10 stages) */
 
 const StoryModule = {
   selectedMapId: 'm1',
@@ -297,8 +297,6 @@ const StoryModule = {
     PlayerState.exp += reward.exp;
     PlayerState.traitRerolls += reward.rerolls;
 
-    // Medal Drop Roll: Gold Hunter = 100% Gold! Otherwise None (35%), Bronze (35%), Silver (20%), Gold (10%)
-    // Higher rarity already owned -> never drops a lower tier
     if (!PlayerState.storyProgress.medals) PlayerState.storyProgress.medals = {};
     if (!PlayerState.storyProgress.fullGoldMaps) PlayerState.storyProgress.fullGoldMaps = [];
     if (!PlayerState.unlockedBases) PlayerState.unlockedBases = ['free_base'];
@@ -307,13 +305,13 @@ const StoryModule = {
     let rolledTier = 0;
     if (currentMedal < 3) {
       if (useGoldHunter) {
-        rolledTier = 3; // 100% Gold Medal guaranteed
+        rolledTier = 3;
       } else {
         const roll = Math.random() * 100;
-        if (roll < 10)      rolledTier = 3; // Gold
-        else if (roll < 30) rolledTier = 2; // Silver
-        else if (roll < 65) rolledTier = 1; // Bronze
-        else                rolledTier = 0; // None
+        if (roll < 10)      rolledTier = 3;
+        else if (roll < 30) rolledTier = 2;
+        else if (roll < 65) rolledTier = 1;
+        else                rolledTier = 0;
       }
     }
 
@@ -327,14 +325,12 @@ const StoryModule = {
 
       const { anyCount, goldCount } = this.getMapMedalCounts(map.id);
 
-      // Full 30/30 medals on this map -> unlock map base
       if (anyCount >= this.STAGES_PER_MAP && map.unlockBaseId && !PlayerState.unlockedBases.includes(map.unlockBaseId)) {
         PlayerState.unlockedBases.push(map.unlockBaseId);
         const meta = this.BASE_CATALOG.find(b => b.id === map.unlockBaseId);
         unlockedBaseName = meta ? meta.name : map.unlockBaseId;
       }
 
-      // Full 30/30 Gold medals on this map -> +50 Max Energy permanently
       if (goldCount >= this.STAGES_PER_MAP && !PlayerState.storyProgress.fullGoldMaps.includes(map.id)) {
         PlayerState.storyProgress.fullGoldMaps.push(map.id);
         DataHelper.syncEnergy();
@@ -343,7 +339,6 @@ const StoryModule = {
       }
     }
 
-    // Auto-reset battle items after stage unless LOCKED (and auto-uncheck if out of stock)
     const items = this.ensureBattleItems();
     if (!PlayerState.battleSettings.locked) {
       PlayerState.battleSettings.speed2x = false;
@@ -356,7 +351,6 @@ const StoryModule = {
       if ((items.gold_hunter || 0) <= 0) PlayerState.battleSettings.goldHunter = false;
     }
 
-    // Automatically advance selection to the newly unlocked next stage
     if (stageNum < this.STAGES_PER_MAP) {
       this.selectedStageNum = stageNum + 1;
     }
@@ -431,60 +425,47 @@ const StoryModule = {
     const locked = PlayerState.battleSettings.locked;
 
     return `
-      <div class="flex-1 neon-panel neon-panel-sky rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 min-h-0 overflow-y-auto">
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <div>
-              <div class="font-game text-xs uppercase tracking-wider text-white neon-title">Pre-Battle Setup</div>
-              <div class="text-[10px] font-bold text-slate-400">2x Speed is FREE • Other boosters consume 1 item per run (buy in Shop)</div>
-            </div>
-            <button onclick="StoryModule.toggleLockSettings()"
-                    class="px-3 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition ${
-                      locked
-                        ? 'bg-amber-500/20 text-amber-300 border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.3)]'
-                        : 'bg-slate-950 text-slate-400 hover:text-white border-slate-700'
-                    }">
-              ${locked ? 'LOCKED (AUTO)' : 'UNLOCKED'}
-            </button>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            ${this.settingOptions.map(opt => {
-              const qty = this.getItemQty(opt.iconKey);
-              const outOfStock = !opt.free && qty <= 0;
-              const active = !!PlayerState.battleSettings[opt.key] && !outOfStock;
-              return `
-                <button onclick="StoryModule.toggleSetting('${opt.key}')"
-                        class="text-left p-2 rounded-xl border transition flex items-center gap-2.5 ${
-                          active
-                            ? 'bg-sky-500/20 border-sky-400 text-white shadow-[0_0_12px_rgba(56,189,248,0.22)]'
-                            : outOfStock
-                              ? 'bg-slate-950/60 border-slate-800/80 text-slate-500 opacity-75 hover:border-rose-500/50'
-                              : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-600'
-                        }">
-                  <div class="w-9 h-9 rounded-lg bg-slate-900 border border-slate-700/80 flex items-center justify-center shrink-0 p-1">
-                    ${opt.iconKey ? AvatarHelper.renderCurrencyIcon(opt.iconKey, 'w-7 h-7', opt.fallbackIcon) : `<span class="text-lg">${opt.fallbackIcon}</span>`}
-                  </div>
-                  <div class="min-w-0 flex-1">
-                    <div class="flex items-center justify-between gap-1">
-                      <span class="text-xs font-extrabold truncate ${active ? 'text-sky-300' : 'text-slate-200'}">${opt.label}</span>
-                      <span class="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded shrink-0 ${
-                        opt.free
-                          ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+      <div class="neon-panel neon-panel-sky rounded-2xl p-3 shrink-0 flex items-center justify-between gap-2.5">
+        <div class="grid grid-cols-4 gap-2 flex-1">
+          ${this.settingOptions.map(opt => {
+            const qty = this.getItemQty(opt.iconKey);
+            const outOfStock = !opt.free && qty <= 0;
+            const active = !!PlayerState.battleSettings[opt.key] && !outOfStock;
+            return `
+              <button onclick="StoryModule.toggleSetting('${opt.key}')"
+                      title="${opt.label}"
+                      class="relative h-14 rounded-xl border-2 transition flex items-center justify-center ${
+                        active
+                          ? 'bg-sky-500/25 border-sky-400 shadow-[0_0_14px_rgba(56,189,248,0.35)] scale-[1.02]'
                           : outOfStock
-                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                            : 'bg-slate-900 text-amber-300 border border-amber-400/40'
+                            ? 'bg-slate-950/60 border-slate-800/80 opacity-50 hover:border-rose-500/50'
+                            : 'bg-slate-950 border-slate-800 hover:border-slate-600'
                       }">
-                        ${opt.free ? 'FREE' : `x${qty}`}
-                      </span>
-                    </div>
-                    <div class="text-[10px] font-bold text-slate-400 truncate mt-0.5">${opt.desc}</div>
-                  </div>
-                </button>
-              `;
-            }).join('')}
-          </div>
+                ${opt.iconKey ? AvatarHelper.renderCurrencyIcon(opt.iconKey, 'w-8 h-8', opt.fallbackIcon) : `<span class="text-2xl leading-none">${opt.fallbackIcon}</span>`}
+                <span class="absolute bottom-1 right-1 px-1 py-0.2 rounded text-[9px] font-extrabold leading-tight ${
+                  opt.free
+                    ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/50'
+                    : outOfStock
+                      ? 'bg-rose-500/25 text-rose-300 border border-rose-400/50'
+                      : 'bg-slate-900/95 text-amber-300 border border-amber-400/50'
+                }">
+                  ${opt.free ? '2x' : `x${qty}`}
+                </span>
+                ${active ? `<span class="absolute top-1 left-1 w-4 h-4 rounded-full bg-sky-400 text-slate-950 text-[10px] font-black flex items-center justify-center">✓</span>` : ''}
+              </button>
+            `;
+          }).join('')}
         </div>
+
+        <button onclick="StoryModule.toggleLockSettings()"
+                title="${locked ? 'Locked (Auto-keep)' : 'Unlocked'}"
+                class="w-12 h-14 rounded-xl border-2 transition flex items-center justify-center text-lg shrink-0 ${
+                  locked
+                    ? 'bg-amber-500/20 text-amber-300 border-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.35)]'
+                    : 'bg-slate-950 text-slate-400 hover:text-white border-slate-700'
+                }">
+          ${locked ? '🔒' : '🔓'}
+        </button>
       </div>
     `;
   },
@@ -499,7 +480,7 @@ const StoryModule = {
     const hasEnoughEnergy = PlayerState.energy >= energyCost;
 
     return `
-      <div class="neon-panel neon-panel-amber rounded-2xl p-3.5 shrink-0 flex flex-col gap-2.5">
+      <div class="flex-1 neon-panel neon-panel-amber rounded-2xl p-3.5 flex flex-col justify-between gap-2.5">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <div class="flex items-center gap-2">
@@ -641,7 +622,7 @@ const StoryModule = {
           </div>
         </div>
 
-        <!-- MIDDLE COLUMN: EQUIPPED TEAM + PRE-BATTLE SETUP (LOCKABLE) + REWARDS -->
+        <!-- MIDDLE COLUMN: EQUIPPED TEAM + COMPACT 1-ROW BOOSTERS + REWARDS -->
         <div class="col-span-12 lg:col-span-6 flex flex-col gap-3.5 min-h-0">
           ${this.renderEquippedTeamBox()}
           ${this.renderPreBattleSettingsBox()}

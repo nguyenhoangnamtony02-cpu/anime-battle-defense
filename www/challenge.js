@@ -1,12 +1,5 @@
 /* File: challenge.js
-   3-Tier Timed Challenge Mode + Pre-Battle Boosters (2x Speed, 3x Speed, Max Lv & Lock)
-   - 30m Challenge (Easy):    EXP, 5 Trait, 3 Stats Reroll, 50 YEN, Random 2 Stars
-   - 24h Challenge (Hard):    Requires Mythical — EXP, 25 Trait, 15 Stats Reroll, 250 YEN, Random 5 Stars
-   - 1 Week Challenge (Extreme): Requires Secret + Monarch — EXP, 150 Trait, 100 Stats Reroll, 900 YEN, Random 15 Stars
-   Rules:
-   - Each timer rotation randomly selects 3 DISTINCT Story stages (1 per difficulty).
-   - Must have cleared that exact stage in Story Mode to enter.
-   - Each challenge can only be cleared ONCE per rotation; wait for timer reset to play again. */
+   3-Tier Timed Challenge Mode + Compact 1-Row Pre-Battle Booster Icons */
 
 const ChallengeModule = {
   notice: '',
@@ -191,7 +184,6 @@ const ChallengeModule = {
     return `${pad(mins)}:${pad(secs)}`;
   },
 
-  // Deterministic hash so each cycle picks a consistent random stage across refreshes
   seededIndex(seed, mod) {
     let h = (seed ^ 0x9e3779b9) >>> 0;
     h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
@@ -200,7 +192,6 @@ const ChallengeModule = {
     return h % mod;
   },
 
-  // Returns a map of { c7d: stageObj, c24h: stageObj, c30m: stageObj } — guaranteed 3 DIFFERENT Story stages
   getActiveAssignments() {
     const allStages = [];
     const maps = typeof StoryModule !== 'undefined' ? StoryModule.maps : [];
@@ -219,7 +210,6 @@ const ChallengeModule = {
 
     if (allStages.length === 0) return {};
 
-    // Assign longest duration first (c7d -> c24h -> c30m) so shorter timers never collide with longer ones
     const orderedIds = ['c7d', 'c24h', 'c30m'];
     const usedKeys = new Set();
     const result = {};
@@ -330,7 +320,6 @@ const ChallengeModule = {
       return;
     }
 
-    // Consume enabled Pre-Battle Boosters
     const items = this.ensureBattleItems();
     let useSpeed3x = false;
     let useMaxLv = false;
@@ -362,7 +351,6 @@ const ChallengeModule = {
     });
   },
 
-  // Called by BattleModule upon destroying the Enemy Base in Challenge Mode
   onBattleVictory(challengeCfg) {
     const { tier, bucket } = challengeCfg;
     if (!PlayerState.challengeProgress) {
@@ -372,7 +360,6 @@ const ChallengeModule = {
       PlayerState.stars = { star_green: 0, star_blue: 0, star_red: 0, star_purple: 0, star_gold: 0, star_rainbow: 0 };
     }
 
-    // Mark cleared for this rotation so it cannot be replayed until reset
     PlayerState.challengeProgress[tier.id] = bucket;
 
     const r = tier.rewards;
@@ -381,7 +368,6 @@ const ChallengeModule = {
     PlayerState.statRerolls += r.statRerolls;
     PlayerState.yen += r.yen;
 
-    // Roll random stars out of the 6 stars
     const starCounts = {};
     const pool = typeof STAR_LIST !== 'undefined' ? STAR_LIST : [];
     for (let i = 0; i < r.randomStars; i++) {
@@ -401,7 +387,6 @@ const ChallengeModule = {
       };
     });
 
-    // Auto-reset boosters unless LOCKED
     const items = this.ensureBattleItems();
     if (!PlayerState.battleSettings.locked) {
       PlayerState.battleSettings.speed2x = false;
@@ -441,61 +426,50 @@ const ChallengeModule = {
     return `
       <div onclick="if (event.target === this) ChallengeModule.closeBoosterModal()"
            class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="cutscene-pop bg-slate-900 border-2 border-cyan-400/80 rounded-3xl p-5 max-w-md w-full shadow-[0_0_45px_rgba(34,211,238,0.35)] flex flex-col gap-4">
+        <div class="cutscene-pop bg-slate-900 border-2 border-cyan-400/80 rounded-3xl p-5 max-w-sm w-full shadow-[0_0_45px_rgba(34,211,238,0.35)] flex flex-col gap-4">
 
-          <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-800">
+          <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-800">
             <div>
-              <div class="text-[10px] font-extrabold uppercase tracking-widest text-cyan-300">Pre-Battle Boosters</div>
-              <h3 class="font-game text-xl font-bold uppercase text-white leading-tight mt-0.5">${tier.title}</h3>
+              <h3 class="font-game text-lg font-bold uppercase text-white leading-tight">${tier.title}</h3>
               ${stageLabel ? `<div class="text-[11px] font-bold text-slate-400 mt-0.5">${stageLabel}</div>` : ''}
             </div>
             <button onclick="ChallengeModule.toggleLockBoosters()"
-                    class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition shrink-0 ${
+                    title="${locked ? 'Locked (Auto-keep)' : 'Unlocked'}"
+                    class="w-9 h-9 rounded-xl border transition flex items-center justify-center text-base shrink-0 ${
                       locked
                         ? 'bg-amber-500/20 text-amber-300 border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.3)]'
                         : 'bg-slate-950 text-slate-400 hover:text-white border-slate-700'
                     }">
-              ${locked ? 'LOCKED (AUTO)' : 'UNLOCKED'}
+              ${locked ? '🔒' : '🔓'}
             </button>
           </div>
 
-          <div class="flex flex-col gap-2">
+          <div class="grid grid-cols-3 gap-2.5">
             ${this.boosterOptions.map(opt => {
               const qty = this.getItemQty(opt.iconKey);
               const outOfStock = !opt.free && qty <= 0;
               const active = !!PlayerState.battleSettings[opt.key] && !outOfStock;
               return `
                 <button onclick="ChallengeModule.toggleBooster('${opt.key}')"
-                        class="w-full text-left px-3.5 py-2.5 rounded-xl border transition flex items-center justify-between gap-3 ${
+                        title="${opt.label}"
+                        class="relative h-16 rounded-2xl border-2 transition flex items-center justify-center ${
                           active
-                            ? 'bg-sky-500/20 border-sky-400 text-white shadow-[0_0_14px_rgba(56,189,248,0.28)]'
+                            ? 'bg-sky-500/25 border-sky-400 shadow-[0_0_16px_rgba(56,189,248,0.35)] scale-[1.03]'
                             : outOfStock
-                              ? 'bg-slate-950/60 border-slate-800 text-slate-500 opacity-75 hover:border-rose-500/50'
-                              : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'
+                              ? 'bg-slate-950/60 border-slate-800 opacity-50 hover:border-rose-500/50'
+                              : 'bg-slate-950 border-slate-800 hover:border-slate-600'
                         }">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-700/80 flex items-center justify-center shrink-0">
-                      ${opt.iconKey ? AvatarHelper.renderCurrencyIcon(opt.iconKey, 'w-6 h-6', opt.fallbackIcon) : `<span class="text-lg">${opt.fallbackIcon}</span>`}
-                    </span>
-                    <div class="min-w-0">
-                      <div class="text-xs font-extrabold ${active ? 'text-sky-200' : 'text-white'}">${opt.label}</div>
-                      <div class="text-[10px] font-bold text-slate-400 truncate">${opt.desc}</div>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
-                      opt.free
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                        : outOfStock
-                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                          : 'bg-slate-900 text-amber-300 border border-amber-400/40'
-                    }">
-                      ${opt.free ? 'FREE' : `x${qty}`}
-                    </span>
-                    <span class="w-5 h-5 rounded-md border flex items-center justify-center text-[11px] font-extrabold ${
-                      active ? 'bg-sky-400 border-sky-200 text-slate-950' : 'bg-slate-900 border-slate-700 text-transparent'
-                    }">✓</span>
-                  </div>
+                  ${opt.iconKey ? AvatarHelper.renderCurrencyIcon(opt.iconKey, 'w-9 h-9', opt.fallbackIcon) : `<span class="text-2xl leading-none">${opt.fallbackIcon}</span>`}
+                  <span class="absolute bottom-1 right-1 px-1.5 py-0.2 rounded text-[9px] font-extrabold leading-tight ${
+                    opt.free
+                      ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/50'
+                      : outOfStock
+                        ? 'bg-rose-500/25 text-rose-300 border border-rose-400/50'
+                        : 'bg-slate-900/95 text-amber-300 border border-amber-400/50'
+                  }">
+                    ${opt.free ? '2x' : `x${qty}`}
+                  </span>
+                  ${active ? `<span class="absolute top-1 left-1 w-4 h-4 rounded-full bg-sky-400 text-slate-950 text-[10px] font-black flex items-center justify-center">✓</span>` : ''}
                 </button>
               `;
             }).join('')}
@@ -559,7 +533,6 @@ const ChallengeModule = {
             return `
               <div class="neon-panel ${tier.panelClass} border-2 ${tier.borderClass} rounded-2xl p-4 flex flex-col justify-between gap-3">
                 <div class="flex flex-col gap-2.5">
-                  <!-- Top Row: Difficulty Badge + Live Reset Countdown -->
                   <div class="flex items-center justify-between gap-2">
                     <span class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold uppercase border ${tier.badgeClass}">
                       ${tier.difficultyLabel}
@@ -569,13 +542,11 @@ const ChallengeModule = {
                     </div>
                   </div>
 
-                  <!-- Title & Requirement Hint -->
                   <div>
                     <div class="font-game text-xl font-bold text-white uppercase tracking-wide leading-tight">${tier.title}</div>
                     <div class="text-[11px] font-bold mt-0.5" style="color: ${tier.accent}">${tier.reqHint}</div>
                   </div>
 
-                  <!-- Selected Random Story Stage Box -->
                   <div class="neon-box rounded-xl p-3 border ${lockedStory ? 'border-rose-500/50' : cleared ? 'border-emerald-500/50' : 'border-sky-400/40'}">
                     <div class="flex items-center justify-between gap-2 mb-1">
                       <span class="text-[10px] font-extrabold uppercase text-slate-400">Active Challenge Stage</span>
@@ -597,7 +568,6 @@ const ChallengeModule = {
                     ` : ''}
                   </div>
 
-                  <!-- All Rewards Preview -->
                   <div>
                     <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
                       Clear Rewards
@@ -630,7 +600,6 @@ const ChallengeModule = {
                   </div>
                 </div>
 
-                <!-- Enter Challenge Button -->
                 <button onclick="ChallengeModule.openBoosterModal('${tier.id}')"
                         ${!canPlay ? 'disabled' : ''}
                         class="w-full py-3 rounded-xl font-game text-sm uppercase tracking-wider font-bold border transition ${

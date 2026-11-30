@@ -726,6 +726,121 @@ const BattleModule = {
     this.preloadBaseImg(PlayerState.equippedBase || 'free_base');
 
     if (typeof MusicManager !== 'undefined') {
+      MusicManager.playMode('story', ['battle']);
+    }
+
+    UI.switchTab('battle', true);
+  },
+
+  startChallenge(tier, map, stageNum, bucket, opts = {}) {
+    this.stop(true);
+    this.battleMode = 'challenge';
+    this.challengeCfg = { tier, map, stageNum, bucket };
+    this.legendCfg = null;
+    this.legendBossQueue = [];
+    this.map = map;
+    this.stageNum = stageNum;
+    this.active = true;
+    this.paused = false;
+    this.showMenuWarn = false;
+    this.resultState = null;
+    this.lastReward = null;
+    this.baseExplosion = null;
+
+    const mapIndex = map.id === 'm1' ? 0 : map.id === 'm2' ? 1 : 2;
+    const isBoss = stageNum % 10 === 0 || !!(tier.scaling && tier.scaling.forceBoss);
+    const scale = Math.pow(1.18, mapIndex * 12 + (stageNum - 1));
+    const mBonus = DataHelper.getMachineBonuses();
+    const baseHpMult = (tier.scaling && tier.scaling.baseHpMult) ? tier.scaling.baseHpMult : 1;
+
+    this.catBaseMaxHp = 3500 + mapIndex * 2500 + mBonus.baseHpBonus;
+    this.catBaseHp = this.catBaseMaxHp;
+    this.enemyBaseMaxHp = Math.round((6500 + stageNum * 1400) * Math.pow(2.6, mapIndex) * (isBoss ? 2.2 : 1) * baseHpMult);
+    this.enemyBaseHp = this.enemyBaseMaxHp;
+
+    const useSpeed3x = !!opts.useSpeed3x;
+    const useSpeed2x = !useSpeed3x && (opts.useSpeed2x !== undefined ? !!opts.useSpeed2x : !!PlayerState.battleSettings.speed2x);
+    const useMaxLv = !!opts.useMaxLv;
+
+    this.has3xUnlocked = useSpeed3x;
+    this.speedMult = useSpeed3x ? 3 : (useSpeed2x ? 2 : 1);
+    this.usedMaxLv = useMaxLv;
+    this.useGoldHunter = false;
+    this.walletLv = useMaxLv ? this.MAX_WALLET_LV : 1;
+    this.battleYen = useMaxLv ? this.getWalletCap(this.MAX_WALLET_LV) : 320;
+
+    this.allies = [];
+    this.enemies = [];
+    this.floats = [];
+    this.particles = [];
+    this.runDust = [];
+    this.smokePuffs = [];
+    this.debris = [];
+    this.shockwaves = [];
+    this.vfxEffects = [];
+    this.tornadoZones = [];
+    this.souls = [];
+    this.cooldowns = {};
+    this.maxCooldowns = {};
+    this.readyFlash = {};
+    this.shakeTimer = 0;
+    this.shakeMag = 0;
+
+    this.elapsed = 0;
+    this.spawnTimer = 3.0;
+    this.waveIndex = 0;
+    this.wavePending = 0;
+    this.waveSubTimer = 0;
+    this.bossSpawned = false;
+    this.bossBannerTimer = 0;
+
+    let bossId = null;
+    if (isBoss && map && map.bosses) {
+      const bossKey = map.bosses[stageNum] ? stageNum : (stageNum <= 10 ? 10 : stageNum <= 20 ? 20 : 30);
+      bossId = map.bosses[bossKey];
+    }
+    this.bossEntity = bossId ? DataHelper.getBoss(bossId) : null;
+    this.stageScale = scale;
+
+    PlayerState.deck.forEach(uid => {
+      const inv = PlayerState.inventory.find(i => i.uid === uid);
+      if (inv) {
+        const u = DataHelper.getUnit(inv.unitId);
+        const stats = DataHelper.getUnitStats(inv);
+        this.maxCooldowns[uid] = stats.cooldown;
+        this.preloadImage(u, 'unit');
+        this.preloadSheet3x3(u);
+        this.preloadVfxImage(u.id);
+      }
+    });
+    ENEMY_LIST.filter(e => e.map === map.name).forEach(e => {
+      this.preloadImage(e, 'enemy');
+      this.preloadSheet3x3(e);
+    });
+    if (this.bossEntity) {
+      this.preloadImage(this.bossEntity, 'boss');
+      this.preloadSheet3x3(this.bossEntity);
+      this.preloadVfxImage(this.bossEntity.id);
+    }
+    AvatarHelper.SPECIAL_TRAIT_IDS.forEach(tid => this.preloadTraitIcon(tid));
+    if (map && map.id) {
+      this.preloadMapBg(map.id);
+      this.preloadBaseImg(`e_base_${map.id}`);
+    }
+    this.preloadBaseImg(PlayerState.equippedBase || 'free_base');
+
+    if (typeof QuestModule !== 'undefined') {
+      QuestModule.track('challengesPlayed', 1);
+    }
+
+    if (typeof MusicManager !== 'undefined') {
+      MusicManager.playMode('challenge', ['battle', 'story']);
+    }
+
+    UI.switchTab('battle', true);
+  },
+
+  startLegendStage(legendCfg, map, opts = {}) {
       MusicManager.playMode('legend', ['legend_stage', 'challenge', 'battle', 'story']);
     }
 

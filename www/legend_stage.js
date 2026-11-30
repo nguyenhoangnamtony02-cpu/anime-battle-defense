@@ -1,9 +1,5 @@
 /* File: legend_stage.js
-   Legend Stage Mode + Pre-Battle Boosters (2x Speed, 3x Speed, Max Lv & Lock):
-   - 3 Extreme Stages corresponding to the 3 Story Maps (Map 1, Map 2, Map 3).
-   - Unlocks per Map ONLY after clearing all 30/30 Story stages of that Map.
-   - Difficulty matches Weekly Challenge (Extreme) and spawns ONLY the 3 Bosses of that Map.
-   - 100% Guaranteed Drop for that Map's exclusive Relic (Random Common -> Astral rarity)! */
+   Legend Stage Mode + Compact 1-Row Pre-Battle Booster Icons */
 
 const LegendStageModule = {
   pendingLegendId: null,
@@ -174,7 +170,6 @@ const LegendStageModule = {
       return;
     }
 
-    // Consume enabled Pre-Battle Boosters
     const items = this.ensureBattleItems();
     let useSpeed3x = false;
     let useMaxLv = false;
@@ -206,7 +201,6 @@ const LegendStageModule = {
     });
   },
 
-  // Called by BattleModule on destroying the Enemy Base in Legend Stage
   onBattleVictory(legendCfg) {
     if (!PlayerState.relics) PlayerState.relics = {};
     if (!Array.isArray(PlayerState.relicInventory)) PlayerState.relicInventory = [];
@@ -225,7 +219,6 @@ const LegendStageModule = {
       if (typeof DataHelper !== 'undefined' && typeof DataHelper.addRelicInstance === 'function') {
         inst = DataHelper.addRelicInstance(relic.id);
       } else {
-        // Safe fallback if data.js lacks addRelicInstance
         const table = typeof RELIC_RARITY_TABLE !== 'undefined' ? RELIC_RARITY_TABLE : [
           { rarity: 'Common', rate: 38, mult: 0.5 },
           { rarity: 'Rare', rate: 28, mult: 0.75 },
@@ -269,7 +262,6 @@ const LegendStageModule = {
       relicDrop = { ...relic, rolledRarity: rarityName, stats };
     }
 
-    // Auto-reset boosters unless LOCKED
     const items = this.ensureBattleItems();
     if (!PlayerState.battleSettings.locked) {
       PlayerState.battleSettings.speed2x = false;
@@ -299,60 +291,47 @@ const LegendStageModule = {
     return `
       <div onclick="if (event.target === this) LegendStageModule.closeBoosterModal()"
            class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="cutscene-pop bg-slate-900 border-2 border-purple-400/80 rounded-3xl p-5 max-w-md w-full shadow-[0_0_45px_rgba(168,85,247,0.35)] flex flex-col gap-4">
+        <div class="cutscene-pop bg-slate-900 border-2 border-purple-400/80 rounded-3xl p-5 max-w-sm w-full shadow-[0_0_45px_rgba(168,85,247,0.35)] flex flex-col gap-4">
 
-          <div class="flex items-start justify-between gap-3 pb-2.5 border-b border-slate-800">
-            <div>
-              <div class="text-[10px] font-extrabold uppercase tracking-widest text-purple-300">Pre-Battle Boosters</div>
-              <h3 class="font-game text-xl font-bold uppercase text-white leading-tight mt-0.5">${cfg.title}</h3>
-            </div>
+          <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+            <h3 class="font-game text-lg font-bold uppercase text-white leading-tight">${cfg.title}</h3>
             <button onclick="LegendStageModule.toggleLockBoosters()"
-                    class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider border transition shrink-0 ${
+                    title="${locked ? 'Locked (Auto-keep)' : 'Unlocked'}"
+                    class="w-9 h-9 rounded-xl border transition flex items-center justify-center text-base shrink-0 ${
                       locked
                         ? 'bg-amber-500/20 text-amber-300 border-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.3)]'
                         : 'bg-slate-950 text-slate-400 hover:text-white border-slate-700'
                     }">
-              ${locked ? 'LOCKED (AUTO)' : 'UNLOCKED'}
+              ${locked ? '🔒' : '🔓'}
             </button>
           </div>
 
-          <div class="flex flex-col gap-2">
+          <div class="grid grid-cols-3 gap-2.5">
             ${this.boosterOptions.map(opt => {
               const qty = this.getItemQty(opt.iconKey);
               const outOfStock = !opt.free && qty <= 0;
               const active = !!PlayerState.battleSettings[opt.key] && !outOfStock;
               return `
                 <button onclick="LegendStageModule.toggleBooster('${opt.key}')"
-                        class="w-full text-left px-3.5 py-2.5 rounded-xl border transition flex items-center justify-between gap-3 ${
+                        title="${opt.label}"
+                        class="relative h-16 rounded-2xl border-2 transition flex items-center justify-center ${
                           active
-                            ? 'bg-sky-500/20 border-sky-400 text-white shadow-[0_0_14px_rgba(56,189,248,0.28)]'
+                            ? 'bg-sky-500/25 border-sky-400 shadow-[0_0_16px_rgba(56,189,248,0.35)] scale-[1.03]'
                             : outOfStock
-                              ? 'bg-slate-950/60 border-slate-800 text-slate-500 opacity-75 hover:border-rose-500/50'
-                              : 'bg-slate-950 border-slate-800 text-slate-300 hover:border-slate-600'
+                              ? 'bg-slate-950/60 border-slate-800 opacity-50 hover:border-rose-500/50'
+                              : 'bg-slate-950 border-slate-800 hover:border-slate-600'
                         }">
-                  <div class="flex items-center gap-3 min-w-0">
-                    <span class="w-9 h-9 rounded-xl bg-slate-900 border border-slate-700/80 flex items-center justify-center shrink-0">
-                      ${opt.iconKey ? AvatarHelper.renderCurrencyIcon(opt.iconKey, 'w-6 h-6', opt.fallbackIcon) : `<span class="text-lg">${opt.fallbackIcon}</span>`}
-                    </span>
-                    <div class="min-w-0">
-                      <div class="text-xs font-extrabold ${active ? 'text-sky-200' : 'text-white'}">${opt.label}</div>
-                      <div class="text-[10px] font-bold text-slate-400 truncate">${opt.desc}</div>
-                    </div>
-                  </div>
-                  <div class="flex items-center gap-2 shrink-0">
-                    <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
-                      opt.free
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                        : outOfStock
-                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40'
-                          : 'bg-slate-900 text-amber-300 border border-amber-400/40'
-                    }">
-                      ${opt.free ? 'FREE' : `x${qty}`}
-                    </span>
-                    <span class="w-5 h-5 rounded-md border flex items-center justify-center text-[11px] font-extrabold ${
-                      active ? 'bg-sky-400 border-sky-200 text-slate-950' : 'bg-slate-900 border-slate-700 text-transparent'
-                    }">✓</span>
-                  </div>
+                  ${opt.iconKey ? AvatarHelper.renderCurrencyIcon(opt.iconKey, 'w-9 h-9', opt.fallbackIcon) : `<span class="text-2xl leading-none">${opt.fallbackIcon}</span>`}
+                  <span class="absolute bottom-1 right-1 px-1.5 py-0.2 rounded text-[9px] font-extrabold leading-tight ${
+                    opt.free
+                      ? 'bg-emerald-500/25 text-emerald-300 border border-emerald-400/50'
+                      : outOfStock
+                        ? 'bg-rose-500/25 text-rose-300 border border-rose-400/50'
+                        : 'bg-slate-900/95 text-amber-300 border border-amber-400/50'
+                  }">
+                    ${opt.free ? '2x' : `x${qty}`}
+                  </span>
+                  ${active ? `<span class="absolute top-1 left-1 w-4 h-4 rounded-full bg-sky-400 text-slate-950 text-[10px] font-black flex items-center justify-center">✓</span>` : ''}
                 </button>
               `;
             }).join('')}
@@ -412,7 +391,6 @@ const LegendStageModule = {
             return `
               <div class="neon-panel ${cfg.panelClass} border-2 ${unlocked ? cfg.borderClass : 'border-slate-700/80'} rounded-2xl p-4 flex flex-col justify-between gap-3 relative overflow-hidden">
                 <div class="flex flex-col gap-2.5">
-                  <!-- Top Row -->
                   <div class="flex items-center justify-between gap-2">
                     <span class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase border bg-rose-500/20 text-rose-300 border-rose-400/60">
                       EXTREME (WEEKLY TIER)
@@ -426,13 +404,11 @@ const LegendStageModule = {
                     </span>
                   </div>
 
-                  <!-- Title -->
                   <div>
                     <div class="font-game text-xl font-bold text-white uppercase tracking-wide leading-tight">${cfg.title}</div>
                     <div class="text-[11px] font-bold mt-0.5" style="color: ${cfg.accent}">${cfg.subtitle}</div>
                   </div>
 
-                  <!-- 3 Bosses Roster (ONLY these 3 Bosses spawn!) -->
                   <div class="neon-box rounded-xl p-3 border border-rose-500/35">
                     <div class="flex items-center justify-between mb-2">
                       <span class="text-[10px] font-extrabold uppercase text-rose-300">☠ 3 Bosses Only (No Trash Mobs)</span>
@@ -447,7 +423,6 @@ const LegendStageModule = {
                     </div>
                   </div>
 
-                  <!-- 100% Guaranteed Relic Drop Highlight -->
                   ${relic ? `
                     <div class="neon-box rounded-xl p-3 border border-amber-400/50 flex items-center gap-3">
                       <div class="w-12 h-12 rounded-xl bg-slate-900 border border-amber-400/60 flex items-center justify-center p-1.5 shrink-0">
@@ -468,7 +443,6 @@ const LegendStageModule = {
                   ` : ''}
                 </div>
 
-                <!-- Enter Button -->
                 <button onclick="LegendStageModule.openBoosterModal('${cfg.id}')"
                         ${!unlocked ? 'disabled' : ''}
                         class="w-full py-3 rounded-xl font-game text-sm uppercase tracking-wider font-bold border transition ${
