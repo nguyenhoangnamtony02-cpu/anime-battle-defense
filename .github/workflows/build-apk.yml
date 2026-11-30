@@ -31,218 +31,223 @@ jobs:
           if [ -f "logo.jpg" ]; then cp -f logo.jpg www/logo.jpg; fi
           if [ -f "manifest.json" ]; then cp -f manifest.json www/manifest.json; fi
     
+      - name: Bundle Offline Tailwind CSS into www/vendor
+        run: |
+          mkdir -p www/vendor
+          curl -fsSL "https://cdn.tailwindcss.com" -o www/vendor/tailwind.js
+    
       - name: Install dependencies & sync Capacitor Android
         run: |
-          npm install
-          if [ ! -d "android" ]; then
-            npx cap add android
-          fi
-          npx cap sync android
-    
+              npm install
+              if [ ! -d "android" ]; then
+                npx cap add android
+              fi
+              npx cap sync android
+        
       - name: Configure Android Landscape Fullscreen & Edge-to-Edge
         run: |
-          python3 - << 'EOF'
-          import os, re, glob
-    
-          # 1. Patch AndroidManifest.xml -> sensorLandscape + resizeableActivity + max_aspect (removes 2 black letterbox bars)
-          manifest_path = "android/app/src/main/AndroidManifest.xml"
-          if os.path.exists(manifest_path):
-              with open(manifest_path, "r", encoding="utf-8") as f:
-                  xml = f.read()
-    
-              if "android:screenOrientation=" in xml:
-                  xml = re.sub(r'android:screenOrientation="[^"]*"', 'android:screenOrientation="sensorLandscape"', xml)
-              else:
-                  xml = re.sub(
-                      r'(<activity\b[^>]*android:name="[^"]*MainActivity")',
-                      r'\1\n            android:screenOrientation="sensorLandscape"',
-                      xml
-                  )
-    
-              if "android:resizeableActivity=" not in xml:
-                  xml = re.sub(
-                      r'(<application\b)',
-                      r'\1\n        android:resizeableActivity="true"',
-                      xml,
-                      count=1
-                  )
-    
-              if "android.max_aspect" not in xml:
-                  xml = xml.replace(
-                      "</application>",
-                      '        <meta-data android:name="android.max_aspect" android:value="2.5" />\n    </application>'
-                  )
-    
-              with open(manifest_path, "w", encoding="utf-8") as f:
-                  f.write(xml)
-              print("Patched AndroidManifest.xml -> sensorLandscape + max_aspect 2.5")
-    
-          # 2. Patch styles.xml -> fullscreen + shortEdges cutout + dark background on BOTH NoActionBar & Launch themes
-          styles_path = "android/app/src/main/res/values/styles.xml"
-          if os.path.exists(styles_path):
-              with open(styles_path, "r", encoding="utf-8") as f:
-                  sxml = f.read()
-              extra_items = """        <item name="android:windowFullscreen">true</item>
-                  <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
-                  <item name="android:windowBackground">#050918</item>
-                  <item name="android:statusBarColor">@android:color/transparent</item>
-                  <item name="android:navigationBarColor">@android:color/transparent</item>"""
-              if "windowLayoutInDisplayCutoutMode" not in sxml:
-                  sxml = re.sub(
-                      r'(<style[^>]*name="AppTheme\.NoActionBar(?:Launch)?"[^>]*>)',
-                      r'\1\n' + extra_items,
-                      sxml
-                  )
-                  with open(styles_path, "w", encoding="utf-8") as f:
-                      f.write(sxml)
-              print("Patched styles.xml -> fullscreen & shortEdges")
-    
-          # 3. Patch MainActivity.java -> Force sensorLandscape + Edge-to-Edge Cutout ALWAYS + WideViewPort WebView
-          java_files = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
-          for jpath in java_files:
-              with open(jpath, "r", encoding="utf-8") as f:
-                  jcode = f.read()
-              pkg_match = re.search(r'package\s+[\w.]+;', jcode)
-              pkg_line = pkg_match.group(0) if pkg_match else "package com.naw.thebattledefense;"
-              new_java = f"""{pkg_line}
-    
-          import android.content.pm.ActivityInfo;
-          import android.os.Build;
-          import android.os.Bundle;
-          import android.view.View;
-          import android.view.WindowInsets;
-          import android.view.WindowInsetsController;
-          import android.view.WindowManager;
-          import android.webkit.WebSettings;
-          import com.getcapacitor.BridgeActivity;
-    
-          public class MainActivity extends BridgeActivity {{
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {{
-                  super.onCreate(savedInstanceState);
-                  setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-                  applyImmersiveFullscreen();
-                  if (this.bridge != null && this.bridge.getWebView() != null) {{
-                      WebSettings ws = this.bridge.getWebView().getSettings();
-                      ws.setUseWideViewPort(true);
-                      ws.setLoadWithOverviewMode(true);
+              python3 - << 'EOF'
+              import os, re, glob
+        
+              # 1. Patch AndroidManifest.xml -> sensorLandscape + resizeableActivity + max_aspect (removes 2 black letterbox bars)
+              manifest_path = "android/app/src/main/AndroidManifest.xml"
+              if os.path.exists(manifest_path):
+                  with open(manifest_path, "r", encoding="utf-8") as f:
+                      xml = f.read()
+        
+                  if "android:screenOrientation=" in xml:
+                      xml = re.sub(r'android:screenOrientation="[^"]*"', 'android:screenOrientation="sensorLandscape"', xml)
+                  else:
+                      xml = re.sub(
+                          r'(<activity\b[^>]*android:name="[^"]*MainActivity")',
+                          r'\1\n            android:screenOrientation="sensorLandscape"',
+                          xml
+                      )
+        
+                  if "android:resizeableActivity=" not in xml:
+                      xml = re.sub(
+                          r'(<application\b)',
+                          r'\1\n        android:resizeableActivity="true"',
+                          xml,
+                          count=1
+                      )
+        
+                  if "android.max_aspect" not in xml:
+                      xml = xml.replace(
+                          "</application>",
+                          '        <meta-data android:name="android.max_aspect" android:value="2.5" />\n    </application>'
+                      )
+        
+                  with open(manifest_path, "w", encoding="utf-8") as f:
+                      f.write(xml)
+                  print("Patched AndroidManifest.xml -> sensorLandscape + max_aspect 2.5")
+        
+              # 2. Patch styles.xml -> fullscreen + shortEdges cutout + dark background on BOTH NoActionBar & Launch themes
+              styles_path = "android/app/src/main/res/values/styles.xml"
+              if os.path.exists(styles_path):
+                  with open(styles_path, "r", encoding="utf-8") as f:
+                      sxml = f.read()
+                  extra_items = """        <item name="android:windowFullscreen">true</item>
+                      <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
+                      <item name="android:windowBackground">#050918</item>
+                      <item name="android:statusBarColor">@android:color/transparent</item>
+                      <item name="android:navigationBarColor">@android:color/transparent</item>"""
+                  if "windowLayoutInDisplayCutoutMode" not in sxml:
+                      sxml = re.sub(
+                          r'(<style[^>]*name="AppTheme\.NoActionBar(?:Launch)?"[^>]*>)',
+                          r'\1\n' + extra_items,
+                          sxml
+                      )
+                      with open(styles_path, "w", encoding="utf-8") as f:
+                          f.write(sxml)
+                  print("Patched styles.xml -> fullscreen & shortEdges")
+        
+              # 3. Patch MainActivity.java -> Force sensorLandscape + Edge-to-Edge Cutout ALWAYS + WideViewPort WebView
+              java_files = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
+              for jpath in java_files:
+                  with open(jpath, "r", encoding="utf-8") as f:
+                      jcode = f.read()
+                  pkg_match = re.search(r'package\s+[\w.]+;', jcode)
+                  pkg_line = pkg_match.group(0) if pkg_match else "package com.naw.thebattledefense;"
+                  new_java = f"""{pkg_line}
+        
+              import android.content.pm.ActivityInfo;
+              import android.os.Build;
+              import android.os.Bundle;
+              import android.view.View;
+              import android.view.WindowInsets;
+              import android.view.WindowInsetsController;
+              import android.view.WindowManager;
+              import android.webkit.WebSettings;
+              import com.getcapacitor.BridgeActivity;
+        
+              public class MainActivity extends BridgeActivity {{
+                  @Override
+                  protected void onCreate(Bundle savedInstanceState) {{
+                      super.onCreate(savedInstanceState);
+                      setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+                      applyImmersiveFullscreen();
+                      if (this.bridge != null && this.bridge.getWebView() != null) {{
+                          WebSettings ws = this.bridge.getWebView().getSettings();
+                          ws.setUseWideViewPort(true);
+                          ws.setLoadWithOverviewMode(true);
+                      }}
                   }}
-              }}
-    
-              @Override
-              public void onResume() {{
-                  super.onResume();
-                  setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-                  applyImmersiveFullscreen();
-              }}
-    
-              @Override
-              public void onWindowFocusChanged(boolean hasFocus) {{
-                  super.onWindowFocusChanged(hasFocus);
-                  if (hasFocus) {{
+        
+                  @Override
+                  public void onResume() {{
+                      super.onResume();
+                      setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
                       applyImmersiveFullscreen();
                   }}
-              }}
-    
-              private void applyImmersiveFullscreen() {{
-                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {{
-                      WindowManager.LayoutParams lp = getWindow().getAttributes();
-                      lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
-                      getWindow().setAttributes(lp);
-                      getWindow().setDecorFitsSystemWindows(false);
-                      WindowInsetsController controller = getWindow().getInsetsController();
-                      if (controller != null) {{
-                          controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
-                          controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        
+                  @Override
+                  public void onWindowFocusChanged(boolean hasFocus) {{
+                      super.onWindowFocusChanged(hasFocus);
+                      if (hasFocus) {{
+                          applyImmersiveFullscreen();
                       }}
-                  }} else {{
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {{
+                  }}
+        
+                  private void applyImmersiveFullscreen() {{
+                      getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {{
                           WindowManager.LayoutParams lp = getWindow().getAttributes();
-                          lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                          lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
                           getWindow().setAttributes(lp);
+                          getWindow().setDecorFitsSystemWindows(false);
+                          WindowInsetsController controller = getWindow().getInsetsController();
+                          if (controller != null) {{
+                              controller.hide(WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars());
+                              controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                          }}
+                      }} else {{
+                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {{
+                              WindowManager.LayoutParams lp = getWindow().getAttributes();
+                              lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                              getWindow().setAttributes(lp);
+                          }}
+                          View decorView = getWindow().getDecorView();
+                          decorView.setSystemUiVisibility(
+                              View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                              | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                              | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                              | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                              | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                              | View.SYSTEM_UI_FLAG_FULLSCREEN
+                          );
                       }}
-                      View decorView = getWindow().getDecorView();
-                      decorView.setSystemUiVisibility(
-                          View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                          | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                          | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                          | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                          | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                          | View.SYSTEM_UI_FLAG_FULLSCREEN
-                      );
                   }}
               }}
-          }}
-          """
-              lines = [ln[10:] if ln.startswith("          ") else ln for ln in new_java.splitlines()]
-              with open(jpath, "w", encoding="utf-8") as f:
-                  f.write("\n".join(lines) + "\n")
-              print("Patched MainActivity.java -> Forced sensorLandscape + Immersive Fullscreen + WideViewPort")
-          EOF
+              """
+                  lines = [ln[10:] if ln.startswith("          ") else ln for ln in new_java.splitlines()]
+                  with open(jpath, "w", encoding="utf-8") as f:
+                      f.write("\n".join(lines) + "\n")
+                  print("Patched MainActivity.java -> Forced sensorLandscape + Immersive Fullscreen + WideViewPort")
+              EOF
+        
+          - name: Generate Android App Icons from logo.jpg
+            run: |
+              LOGO_SRC=""
+              if [ -f "www/logo.jpg" ]; then
+                LOGO_SRC="www/logo.jpg"
+              elif [ -f "logo.jpg" ]; then
+                LOGO_SRC="logo.jpg"
+              fi
+        
+              if [ -n "$LOGO_SRC" ]; then
+                python3 -m pip install --quiet pillow || true
+                python3 - << 'EOF'
+              import os
+              from PIL import Image
+        
+              src = "www/logo.jpg" if os.path.exists("www/logo.jpg") else "logo.jpg"
+              img = Image.open(src).convert("RGBA")
+        
+              res_dir = "android/app/src/main/res"
+              densities = {
+                  "mipmap-mdpi": (48, 108),
+                  "mipmap-hdpi": (72, 162),
+                  "mipmap-xhdpi": (96, 216),
+                  "mipmap-xxhdpi": (144, 324),
+                  "mipmap-xxxhdpi": (192, 432),
+              }
+        
+              for folder, (icon_sz, fg_sz) in densities.items():
+                  out_dir = os.path.join(res_dir, folder)
+                  os.makedirs(out_dir, exist_ok=True)
+        
+                  resized = img.resize((icon_sz, icon_sz), Image.Resampling.LANCZOS)
+                  resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+                  resized.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+        
+                  canvas = Image.new("RGBA", (fg_sz, fg_sz), (5, 9, 24, 255))
+                  inner_sz = int(fg_sz * 0.68)
+                  inner = img.resize((inner_sz, inner_sz), Image.Resampling.LANCZOS)
+                  offset = (fg_sz - inner_sz) // 2
+                  canvas.paste(inner, (offset, offset), inner)
+                  canvas.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
+        
+              bg_xml = os.path.join(res_dir, "values", "ic_launcher_background.xml")
+              os.makedirs(os.path.dirname(bg_xml), exist_ok=True)
+              with open(bg_xml, "w", encoding="utf-8") as f:
+                  f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#050918</color>\n</resources>\n')
+        
+              print("Successfully generated Android icons from", src)
+              EOF
+              fi
+        
+          - name: Build & Rename APK
+            run: |
+              cd android
+              chmod +x gradlew
+              ./gradlew assembleDebug
+              cp app/build/outputs/apk/debug/app-debug.apk ../AnimeBattleDefense.apk
+        
+          - name: Upload APK Artifact
+            uses: actions/upload-artifact@v4
+            with:
+              name: AnimeBattleDefense
+              path: AnimeBattleDefense.apk
     
-      - name: Generate Android App Icons from logo.jpg
-        run: |
-          LOGO_SRC=""
-          if [ -f "www/logo.jpg" ]; then
-            LOGO_SRC="www/logo.jpg"
-          elif [ -f "logo.jpg" ]; then
-            LOGO_SRC="logo.jpg"
-          fi
     
-          if [ -n "$LOGO_SRC" ]; then
-            python3 -m pip install --quiet pillow || true
-            python3 - << 'EOF'
-          import os
-          from PIL import Image
-    
-          src = "www/logo.jpg" if os.path.exists("www/logo.jpg") else "logo.jpg"
-          img = Image.open(src).convert("RGBA")
-    
-          res_dir = "android/app/src/main/res"
-          densities = {
-              "mipmap-mdpi": (48, 108),
-              "mipmap-hdpi": (72, 162),
-              "mipmap-xhdpi": (96, 216),
-              "mipmap-xxhdpi": (144, 324),
-              "mipmap-xxxhdpi": (192, 432),
-          }
-    
-          for folder, (icon_sz, fg_sz) in densities.items():
-              out_dir = os.path.join(res_dir, folder)
-              os.makedirs(out_dir, exist_ok=True)
-    
-              resized = img.resize((icon_sz, icon_sz), Image.Resampling.LANCZOS)
-              resized.save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
-              resized.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
-    
-              canvas = Image.new("RGBA", (fg_sz, fg_sz), (5, 9, 24, 255))
-              inner_sz = int(fg_sz * 0.68)
-              inner = img.resize((inner_sz, inner_sz), Image.Resampling.LANCZOS)
-              offset = (fg_sz - inner_sz) // 2
-              canvas.paste(inner, (offset, offset), inner)
-              canvas.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
-    
-          bg_xml = os.path.join(res_dir, "values", "ic_launcher_background.xml")
-          os.makedirs(os.path.dirname(bg_xml), exist_ok=True)
-          with open(bg_xml, "w", encoding="utf-8") as f:
-              f.write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#050918</color>\n</resources>\n')
-    
-          print("Successfully generated Android icons from", src)
-          EOF
-          fi
-    
-      - name: Build & Rename APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../AnimeBattleDefense.apk
-    
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: AnimeBattleDefense
-          path: AnimeBattleDefense.apk
-
-
