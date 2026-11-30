@@ -4,6 +4,7 @@
    - Daily: 5 core quests (Kill, Play Time, Stage, Summon, Challenge) + Complete All bonus quest
    - Weekly: 5 higher-tier quests + Complete All bonus quest
    - Special: Empty placeholder ready for future events
+   - Gift Codes Modal includes Official Discord Server link button
    - Auto-tracks Kills, Play Time, Stage Clears, Challenges & Summons */
 
 const QuestModule = {
@@ -656,6 +657,7 @@ const QuestModule = {
 
 const CodeModule = {
   modalOpen: false,
+  DISCORD_URL: 'https://discord.gg/Ez47NhMWpp',
 
   CODES: {
     RELEASE: { yen: 900, exp: 2000, traitRerolls: 10, statRerolls: 10, energyRefill: 1, desc: 'Release Launch Celebration!' }
@@ -764,6 +766,23 @@ const CodeModule = {
               </div>
             `}
           </div>
+
+          <!-- Official Discord Server Banner -->
+          <a href="${this.DISCORD_URL}" target="_blank" rel="noopener noreferrer"
+             class="w-full px-4 py-3 rounded-2xl bg-[#5865F2] hover:bg-[#4752C4] border-2 border-indigo-300/70 shadow-[0_0_22px_rgba(88,101,242,0.45)] flex items-center justify-between gap-3 transition hover:scale-[1.015] active:scale-95">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                <svg class="w-6 h-6 text-white fill-current" viewBox="0 0 127.14 96.36" aria-hidden="true">
+                  <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/>
+                </svg>
+              </div>
+              <div class="min-w-0 text-left">
+                <div class="font-game text-sm font-bold uppercase tracking-wide text-white leading-tight">Join Official Discord</div>
+                <div class="text-[11px] font-bold text-indigo-100/90 truncate">New Gift Codes, Banner &amp; Challenge Alerts!</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-white/20 text-white text-[10px] font-extrabold uppercase shrink-0">JOIN &gt;</span>
+          </a>
 
         </div>
       </div>
