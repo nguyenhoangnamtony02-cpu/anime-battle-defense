@@ -186,8 +186,8 @@ jobs:
                   print("Patched MainActivity.java -> Forced sensorLandscape + Immersive Fullscreen + WideViewPort")
               EOF
         
-          - name: Generate Android App Icons from logo.jpg
-            run: |
+      - name: Generate Android App Icons from logo.jpg
+        run: |
               LOGO_SRC=""
               if [ -f "www/logo.jpg" ]; then
                 LOGO_SRC="www/logo.jpg"
@@ -237,16 +237,16 @@ jobs:
               EOF
               fi
         
-          - name: Build & Rename APK
-            run: |
+      - name: Build & Rename APK
+        run: |
               cd android
               chmod +x gradlew
               ./gradlew assembleDebug
               cp app/build/outputs/apk/debug/app-debug.apk ../AnimeBattleDefense.apk
         
-          - name: Upload APK Artifact
-            uses: actions/upload-artifact@v4
-            with:
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
               name: AnimeBattleDefense
               path: AnimeBattleDefense.apk
     
