@@ -1,0 +1,27 @@
+name: Notify Discord Banner & Challenge
+
+on:
+  schedule:
+# Runs at :01 and :31 every hour (UTC) to match 30m Challenge & 1h Banner resets
+    - cron: '1,31 * * * *'
+  workflow_dispatch:
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+            node-version: 20
+
+    - name: Send Banner & Challenge Embeds to Discord
+      env:
+        DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+        DISCORD_BANNER_WEBHOOK: ${{ secrets.DISCORD_BANNER_WEBHOOK }}
+        DISCORD_CHALLENGE_WEBHOOK: ${{ secrets.DISCORD_CHALLENGE_WEBHOOK }}
+        FORCE_SEND_ALL: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
+      run: node scripts/notify_discord.js
+   
