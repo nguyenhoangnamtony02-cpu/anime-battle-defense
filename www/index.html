@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta id="game-viewport" name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#050918" />
@@ -11,6 +11,45 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" href="logo.jpg" />
   <link rel="apple-touch-icon" href="logo.jpg" />
+
+  <!-- Smart Mobile Auto-Fit Viewport: Scales desktop 1280x720+ UI to fill 100% of any phone screen with zero black bars -->
+  <script>
+    (function () {
+      var isMobileUA = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent || '');
+      var initW = window.innerWidth || 1280;
+      var initH = window.innerHeight || 720;
+      var baseShort = Math.min(initW, initH);
+      var baseLong = Math.max(initW, initH);
+      var isSmallDevice = isMobileUA || (navigator.maxTouchPoints > 0 && baseShort < 700);
+
+      function applySmartViewport() {
+        var vp = document.getElementById('game-viewport');
+        if (!vp || !isSmallDevice || baseShort >= 720) return;
+
+        // Always compute exact aspect ratio of the phone so virtual viewport matches 100% edge-to-edge
+        var ratio = Math.max(1.5, baseLong / Math.max(1, baseShort));
+        var virtualW = Math.max(1280, Math.round(720 * ratio));
+        var scale = (baseLong / virtualW).toFixed(4);
+
+        vp.setAttribute(
+          'content',
+          'width=' + virtualW + ', initial-scale=' + scale + ', minimum-scale=' + scale + ', maximum-scale=' + scale + ', user-scalable=no, viewport-fit=cover'
+        );
+      }
+
+      applySmartViewport();
+      window.addEventListener('orientationchange', function () {
+        setTimeout(applySmartViewport, 120);
+      });
+
+      // Best-effort landscape lock when opened in mobile browser / PWA
+      window.addEventListener('pointerdown', function lockLand() {
+        if (isSmallDevice && screen.orientation && typeof screen.orientation.lock === 'function') {
+          screen.orientation.lock('landscape').catch(function () {});
+        }
+      }, { once: true, passive: true });
+    })();
+  </script>
 
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -35,6 +74,7 @@
       padding: 0;
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
       font-family: 'Nunito', system-ui, -apple-system, sans-serif;
       background: radial-gradient(circle at 20% 15%, #0c1b44 0%, #050918 58%, #020510 100%);
@@ -456,36 +496,6 @@
     .evo-reveal-unit {
       animation: evoRevealUnit 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-
-    /* Compact Landscape Fit for Phones (Zero Clipping / Zero Black Bars) */
-    @media (max-height: 500px) and (orientation: landscape) {
-      header {
-        height: 46px !important;
-        padding-left: max(10px, env(safe-area-inset-left)) !important;
-        padding-right: max(10px, env(safe-area-inset-right)) !important;
-      }
-      #app-content {
-        padding: 8px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left)) !important;
-      }
-      .menu-tile {
-        padding: 10px 14px !important;
-        border-radius: 1rem !important;
-      }
-      .team-panel-glow {
-        padding: 6px 10px !important;
-      }
-      .team-slot {
-        min-height: 62px !important;
-        padding: 4px !important;
-      }
-    }
-
-    /* Show portrait rotate hint only on portrait phones */
-    @media (orientation: portrait) and (max-width: 900px) {
-      #portrait-rotate-hint {
-        display: block !important;
-      }
-    }
   </style>
 </head>
 <body class="w-screen h-screen flex flex-col overflow-hidden relative bg-slate-950 text-slate-100">
@@ -543,11 +553,6 @@
       box.innerHTML += `<div class="mb-1">❌ <b>${file}</b> (line ${e.lineno}): ${e.message}</div>`;
     });
   </script>
-
-  <!-- PORTRAIT ROTATE HINT (Only shown when holding phone vertically) -->
-  <div id="portrait-rotate-hint" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[120] px-4 py-2 rounded-full bg-slate-950/90 border border-sky-400/70 text-sky-200 text-xs font-extrabold tracking-wide shadow-xl whitespace-nowrap pointer-events-none">
-    📱 Rotate your phone horizontally for fullscreen!
-  </div>
 
   <!-- CORE GAME SCRIPTS (ORDERED BY DEPENDENCY) -->
   <script src="data.js"></script>
