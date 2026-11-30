@@ -232,16 +232,17 @@ jobs:
           EOF
           fi
     
-      - name: Build Debug APK
+      - name: Build & Rename APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../AnimeBattleDefense.apk
     
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: TheBattleDefense-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: AnimeBattleDefense
+          path: AnimeBattleDefense.apk
 
 
