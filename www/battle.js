@@ -628,12 +628,8 @@ const BattleModule = {
     }
     this.preloadBaseImg(PlayerState.equippedBase || 'free_base');
 
-    if (typeof QuestModule !== 'undefined') {
-      QuestModule.track('challengesPlayed', 1);
-    }
-
     if (typeof MusicManager !== 'undefined') {
-      MusicManager.playMode('challenge', ['battle', 'story']);
+      MusicManager.playMode('story', ['battle']);
     }
 
     UI.switchTab('battle', true);
@@ -725,8 +721,8 @@ const BattleModule = {
     }
     this.preloadBaseImg(PlayerState.equippedBase || 'free_base');
 
-    if (typeof MusicManager !== 'undefined') {
-      MusicManager.playMode('story', ['battle']);
+     if (typeof MusicManager !== 'undefined') {
+      MusicManager.playMode('legend', ['legend_stage', 'challenge', 'battle', 'story']);
     }
 
     UI.switchTab('battle', true);
@@ -835,13 +831,6 @@ const BattleModule = {
 
     if (typeof MusicManager !== 'undefined') {
       MusicManager.playMode('challenge', ['battle', 'story']);
-    }
-
-    UI.switchTab('battle', true);
-  },
-
-  startLegendStage(legendCfg, map, opts = {}) {
-      MusicManager.playMode('legend', ['legend_stage', 'challenge', 'battle', 'story']);
     }
 
     UI.switchTab('battle', true);
