@@ -410,7 +410,7 @@ const LimitBreakModule = {
       this.selectedUid = invItem.uid;
     }
     const unit = invItem ? DataHelper.getUnit(invItem.unitId) : null;
-    const rarities = ['All', 'Common', 'Rare', 'Epic', 'Legend', 'Mythical', 'Secret'];
+    const rarities = ['All', 'Common', 'Rare', 'Epic', 'Legend', 'Mythical', 'Secret', 'Exclusive'];
 
     return `
       <div class="h-full grid grid-cols-12 gap-4 min-h-0">

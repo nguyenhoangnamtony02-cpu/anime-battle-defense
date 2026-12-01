@@ -1,6 +1,6 @@
 /* File: data.js
    Complete Database + Zero-Flash Auto PNG / 3x3 / 6x3 Sheet Asset Loader
-   Includes Unit Stat Ranks (D -> Z+), Stats Rerolls, Machine Upgrades & Battle Boosters. */
+   Includes Unit Stat Ranks (D -> Z+), Stats Rerolls, Machine Upgrades, Limit Break, Battle Pass Exclusives, Unit Skins & Boosters. */
 
 // 1. RARITY CONFIGURATION
 const RARITY_CONFIG = {
@@ -10,6 +10,7 @@ const RARITY_CONFIG = {
   Legend:   { order: 4, color: '#facc15', border: '#eab308', bg: 'rgba(234, 179, 8, 0.20)' },
   Mythical: { order: 5, color: '#fb923c', border: '#f97316', bg: 'rgba(249, 115, 22, 0.22)' },
   Secret:   { order: 6, color: '#f87171', border: '#ef4444', bg: 'rgba(239, 68, 68, 0.24)' },
+  Exclusive:{ order: 6.5, color: '#f472b6', border: '#ec4899', bg: 'rgba(236, 72, 153, 0.26)' },
   Divine:   { order: 7, color: '#fde047', border: '#facc15', bg: 'rgba(250, 204, 21, 0.26)' },
   Astral:   { order: 8, color: '#c084fc', border: '#a855f7', bg: 'rgba(168, 85, 247, 0.28)' }
 };
@@ -22,6 +23,7 @@ const RARITY_TOKEN_REWARD = {
   Legend: 120,
   Mythical: 350,
   Secret: 1000,
+  Exclusive: 1000,
   Divine: 2500,
   Astral: 5000
 };
@@ -30,7 +32,7 @@ const RARITY_TOKEN_REWARD = {
 const STAR_LIST = [
   { id: 'star_green',   name: 'Green Star',   rarity: 'Common',   color: '#4ade80' },
   { id: 'star_blue',    name: 'Blue Star',    rarity: 'Rare',     color: '#38bdf8' },
-  { id: 'star_red',    name: 'Red Star',     rarity: 'Epic',     color: '#f87171' },
+  { id: 'star_red',     name: 'Red Star',     rarity: 'Epic',     color: '#f87171' },
   { id: 'star_purple',  name: 'Purple Star',  rarity: 'Legend',   color: '#c084fc' },
   { id: 'star_gold',    name: 'Gold Star',    rarity: 'Mythical', color: '#facc15' },
   { id: 'star_rainbow', name: 'Rainbow Star', rarity: 'Secret',   color: '#f472b6' }
@@ -136,6 +138,32 @@ const BASE_LIST = [
   }
 ];
 
+// 1A-4. UNIT SKIN CATALOG (Cosmetic Skins applied across Lobby, Inventory & Live Battle)
+const UNIT_SKIN_LIST = [
+  {
+    id: 'skin_bp_s1_25',
+    unitId: 'u_r06',
+    name: 'Reindeer Megomi',
+    subtitle: 'Winter Reindeer Costume • Megomi',
+    rarity: 'Exclusive',
+    icon: '🦌',
+    source: 'Battle Pass S1 • VIP Tier Lv.25',
+    img: 'assets/skins/skin_bp_s1_25.png',
+    desc: 'Festive Reindeer winter outfit for Megomi. Replaces Megomi sprite across Lobby, Inventory & Battle!'
+  },
+  {
+    id: 'skin_bp_s1_50',
+    unitId: 'u_m04',
+    name: 'Santa Mite',
+    subtitle: 'Heroic Santa Claus Costume • All Mite',
+    rarity: 'Exclusive',
+    icon: '🎅',
+    source: 'Battle Pass S1 • VIP Tier Lv.50',
+    img: 'assets/skins/skin_bp_s1_50.png',
+    desc: 'Heroic Santa Claus holiday costume for All Mite. Replaces All Mite sprite across Lobby, Inventory & Battle!'
+  }
+];
+
 // 1B. STAT RANK CONFIGURATION
 const STAT_RANK_LIST = [
   { rank: 'D',   mult: 0.95, rate: 15.0, color: '#94a3b8', bg: 'rgba(148, 163, 184, 0.16)', label: '-5%' },
@@ -158,7 +186,7 @@ const LIMIT_BREAK_CONFIG = [
   { star: 5, cost: 20, hpMult: 1.75, atkMult: 1.75, rangeMult: 1.20, cdMult: 0.85, label: '+75% HP & ATK • +20% Range • -15% CD' }
 ];
 
-// 2. UNIT LIST (47 Units including Enal Thunder God u_s02)
+// 2. UNIT LIST (49 Units including Battle Pass Exclusives u_bp01 & u_bp02)
 const UNIT_LIST = [
   // --- COMMON ---
   { id: 'u_c01', name: 'Laffy',           rarity: 'Common',   hp: 320,   atk: 45,    range: 70,  cost: 100,  cooldown: 3.8,  speed: 12, type: 'Single', canEvo: false, img: '' },
@@ -216,8 +244,48 @@ const UNIT_LIST = [
   { id: 'u_m05', name: 'Gaku SSJ2',       rarity: 'Mythical', hp: 16800, atk: 4650,  range: 245, cost: 1320, cooldown: 60.0, speed: 21, type: 'AoE',    canEvo: false, evoOnly: true, img: '' },
 
   // --- SECRET ---
-  { id: 'u_s01', name: 'Birus',            rarity: 'Secret',   hp: 45000, atk: 12500, range: 280, cost: 2200, cooldown: 120.0, speed: 20, type: 'AoE',    canEvo: false, img: '' },
-  { id: 'u_s02', name: 'Enal Thunder God', rarity: 'Secret',   hp: 42000, atk: 13400, range: 300, cost: 2150, cooldown: 120.0, speed: 23, type: 'AoE',    canEvo: false, evoOnly: true, img: '' }
+  { id: 'u_s01',  name: 'Birus',            rarity: 'Secret', hp: 45000, atk: 12500, range: 280, cost: 2200, cooldown: 120.0, speed: 20, type: 'AoE',    canEvo: false, img: '' },
+  { id: 'u_s02',  name: 'Enal Thunder God', rarity: 'Secret', hp: 42000, atk: 13400, range: 300, cost: 2150, cooldown: 120.0, speed: 23, type: 'AoE',    canEvo: false, evoOnly: true, img: '' },
+
+  // --- EXCLUSIVE (BATTLE PASS) ---
+  {
+    id: 'u_bp01',
+    name: 'Black Stickman',
+    rarity: 'Exclusive',
+    hp: 1500,
+    atk: 450,
+    range: 38,
+    cost: 550,
+    cooldown: 14.0,
+    speed: 26,
+    type: 'Single',
+    canEvo: false,
+    bpExclusive: true,
+    copyRatio: 0.5,
+    customAtkInterval: 0.22,
+    customAtkDuration: 0.22,
+    passiveDesc: 'Always copies 50% HP & ATK of the strongest unit in your Equipped Team. Fast short-range striker.',
+    img: ''
+  },
+  {
+    id: 'u_bp02',
+    name: 'Red Stickman',
+    rarity: 'Exclusive',
+    hp: 3000,
+    atk: 900,
+    range: 32,
+    cost: 750,
+    cooldown: 16.0,
+    speed: 30,
+    type: 'Single',
+    canEvo: false,
+    bpExclusive: true,
+    copyRatio: 1.0,
+    customAtkInterval: 0.08,
+    customAtkDuration: 0.14,
+    passiveDesc: 'Always copies 100% HP & ATK of the strongest unit in your Equipped Team! Ultra-fast flurry at point-blank range.',
+    img: ''
+  }
 ];
 
 // 3. ENEMY LIST
@@ -345,8 +413,12 @@ const PlayerState = {
   relics: {},
   relicInventory: [],
   unlockedBases: ['free_base'],
+  unlockedUnitSkins: [],
+  equippedUnitSkins: {}, // { [unitId]: skinId }
   equippedBase: 'free_base',
   claimedUserRanks: [],
+  battlePass: null,
+  dailyReward: null,
   pity: {
     legend: 0,
     mythic: 0,
@@ -399,6 +471,26 @@ const DataHelper = {
       return { star: 0, hpMult: 1.0, atkMult: 1.0, rangeMult: 1.0, cdMult: 1.0, label: 'No Limit Break Bonus' };
     }
     return this.getLimitBreakTier(s) || { star: 0, hpMult: 1.0, atkMult: 1.0, rangeMult: 1.0, cdMult: 1.0, label: 'No Limit Break Bonus' };
+  },
+
+  // --- UNIT SKIN HELPERS ---
+  getUnitSkin(skinId) {
+    if (!skinId || typeof UNIT_SKIN_LIST === 'undefined') return null;
+    return UNIT_SKIN_LIST.find(s => s.id === skinId) || null;
+  },
+  getUnitSkinsForUnit(unitId) {
+    if (!unitId || typeof UNIT_SKIN_LIST === 'undefined') return [];
+    return UNIT_SKIN_LIST.filter(s => s.unitId === unitId);
+  },
+  isUnitSkinUnlocked(skinId) {
+    if (!skinId || typeof PlayerState === 'undefined') return false;
+    return Array.isArray(PlayerState.unlockedUnitSkins) && PlayerState.unlockedUnitSkins.includes(skinId);
+  },
+  getEquippedSkinForUnit(unitId) {
+    if (!unitId || typeof PlayerState === 'undefined' || !PlayerState.equippedUnitSkins) return null;
+    const skinId = PlayerState.equippedUnitSkins[unitId];
+    if (!skinId || !this.isUnitSkinUnlocked(skinId)) return null;
+    return this.getUnitSkin(skinId);
   },
 
   markUnitDiscovered(unitId) {
@@ -528,7 +620,7 @@ const DataHelper = {
       baseHpBonus: (baseHpLv - 1) * 500,
       walletIncomeMult: 1 + (walletLv - 1) * 0.08,
       walletCapBonus: (walletLv - 1) * 150,
-      walletCostMult: Math.max(0.60, 1 - (walletLv - 1) * 0.02),
+      walletCostMult: Math.max(0.45, 1 - (walletLv - 1) * 0.012),
       maxEnergy: 50 + (energyLv - 1) * 5 + fullGoldCount * 50
     };
   },
@@ -600,7 +692,34 @@ const DataHelper = {
     return plus > 0 ? `Lv.${invItem.level} (+${plus})` : `Lv.${invItem.level}`;
   },
 
-  getUnitStats(invItem) {
+  // Finds the strongest non-copy unit currently equipped in PlayerState.deck
+  getStrongestTeamUnit(excludeUid = null) {
+    if (typeof PlayerState === 'undefined' || !Array.isArray(PlayerState.deck) || !Array.isArray(PlayerState.inventory)) {
+      return null;
+    }
+
+    let best = null;
+    let bestScore = -1;
+
+    PlayerState.deck.forEach(uid => {
+      if (!uid || uid === excludeUid) return;
+      const item = PlayerState.inventory.find(i => i.uid === uid);
+      if (!item) return;
+      const u = this.getUnit(item.unitId);
+      if (!u || u.copyRatio) return;
+
+      const st = this.getUnitStats(item, { skipCopy: true });
+      const score = st.hp + st.atk * 3;
+      if (score > bestScore) {
+        bestScore = score;
+        best = { invItem: item, unit: u, stats: st };
+      }
+    });
+
+    return best;
+  },
+
+  getUnitStats(invItem, opts = {}) {
     const base = this.getUnit(invItem.unitId);
     const trait = this.getTrait(invItem.traitId);
     const ranks = this.ensureUnitStatRanks(invItem);
@@ -621,13 +740,24 @@ const DataHelper = {
     const limitBreak = Math.max(0, Math.min(5, Number(invItem.limitBreak) || 0));
     const lbBonus = this.getLimitBreakBonus(limitBreak);
 
-    const hp = Math.round(base.hp * lvMult * evoMult * trait.hpMult * hpRank.mult * relBonus.hpMult * lbBonus.hpMult);
-    const atk = Math.round(base.atk * lvMult * plusAtkMult * evoMult * trait.atkMult * atkRank.mult * relBonus.atkMult * lbBonus.atkMult);
+    let hp = Math.round(base.hp * lvMult * evoMult * trait.hpMult * hpRank.mult * relBonus.hpMult * lbBonus.hpMult);
+    let atk = Math.round(base.atk * lvMult * plusAtkMult * evoMult * trait.atkMult * atkRank.mult * relBonus.atkMult * lbBonus.atkMult);
     const range = Math.round(base.range * trait.rangeMult * rangeRank.mult * lbBonus.rangeMult);
     const cooldown = Number(Math.max(0.8, base.cooldown * trait.cdMult * relBonus.cdMult * lbBonus.cdMult).toFixed(2));
     const speed = Math.round(base.speed * trait.speedMult);
     const lvStep = Math.max(0, invItem.level - 1);
     const expToNext = Math.round((80 + lvStep * 70 + lvStep * lvStep * 18) * trait.expMult);
+
+    let copiedFromName = null;
+    const copyRatio = base.copyRatio || 0;
+    if (copyRatio > 0 && !opts.skipCopy) {
+      const strongest = this.getStrongestTeamUnit(invItem.uid);
+      if (strongest && strongest.stats) {
+        hp = Math.max(1, Math.round(strongest.stats.hp * copyRatio));
+        atk = Math.max(1, Math.round(strongest.stats.atk * copyRatio));
+        copiedFromName = strongest.unit.name;
+      }
+    }
 
     return {
       hp,
@@ -642,6 +772,8 @@ const DataHelper = {
       plusAtkBonusPct: plusLv * 10,
       limitBreak,
       lbBonus,
+      copyRatio,
+      copiedFromName,
       statRanks: ranks,
       statRankObjs: { hp: hpRank, atk: atkRank, range: rangeRank },
       equippedRelic: eqRel
@@ -649,21 +781,31 @@ const DataHelper = {
   }
 };
 
-// 8. ZERO-FLASH ASSET LOADER (Auto-detects 6x3 & 3x3 Sprite Sheets vs 1x1 Static Image)
+// 8. ZERO-FLASH ASSET LOADER (Auto-detects 6x3 & 3x3 Sprite Sheets vs 1x1 Static Image + Active Unit Skins)
 const AvatarHelper = {
   _sheetCache: {},
-  // Units whose PNGs should always be sliced as 6x3 or 3x3 sprite sheets regardless of aspect ratio
   FORCE_SHEET_6X3_IDS: [],
   FORCE_SHEET_3X3_IDS: [],
 
-  getAssetPath(entity, category) {
+  getActiveUnitSkin(entity, category) {
+    if (category !== 'unit' || !entity || entity._ignoreSkin) return null;
+    if (typeof DataHelper === 'undefined' || typeof DataHelper.getEquippedSkinForUnit !== 'function') return null;
+    return DataHelper.getEquippedSkinForUnit(entity.id);
+  },
+
+  getBaseAssetPath(entity, category) {
     if (entity.img && entity.img.trim() !== '') return entity.img;
     const folder = category === 'unit' ? 'units' : category === 'enemy' ? 'enemies' : 'bosses';
     return `assets/${folder}/${entity.id}.png`;
   },
 
+  getAssetPath(entity, category) {
+    const activeSkin = this.getActiveUnitSkin(entity, category);
+    if (activeSkin && activeSkin.img) return activeSkin.img;
+    return this.getBaseAssetPath(entity, category);
+  },
+
   getSheetLayout(imgEl, entityId) {
-    // Never slice SVG fallback placeholders
     if (imgEl && imgEl.src && imgEl.src.startsWith('data:image/svg')) {
       return { cols: 1, rows: 1, type: '1x1' };
     }
@@ -689,13 +831,11 @@ const AvatarHelper = {
     const nh = imgEl.naturalHeight;
     const ratio = nw / nh;
 
-    // 6x3 Sprite Sheet (6 cols x 3 rows of 1:1 square frames => 2:1 landscape aspect ratio)
     if (Math.abs(ratio - 2.0) < 0.14 && nw >= 480 && nh >= 240) {
       if (entityId) this._sheetCache[entityId] = '6x3';
       return { cols: 6, rows: 3, type: '6x3' };
     }
 
-    // Legacy 3x3 Sprite Sheet (3 cols x 3 rows of 1:1 square frames => 1:1 square aspect ratio)
     if (Math.abs(ratio - 1.0) < 0.08 && nw >= 420 && nh >= 420) {
       if (entityId) this._sheetCache[entityId] = '3x3';
       return { cols: 3, rows: 3, type: '3x3' };
@@ -715,6 +855,8 @@ const AvatarHelper = {
       imgEl.className = 'sprite-6x3-img-idle';
     } else if (layout.type === '3x3') {
       imgEl.className = 'sprite-3x3-img-idle';
+    } else {
+      imgEl.className = 'w-full h-full object-contain';
     }
   },
 
@@ -797,21 +939,45 @@ const AvatarHelper = {
     </span>`;
   },
 
+  renderUnitSkinImg(skin, sizeClass = 'w-20 h-20', fallbackEmojiClass = 'text-4xl') {
+    if (!skin) return '';
+    const src = skin.img || `assets/skins/${skin.id}.png`;
+    const cached = this._sheetCache[skin.id];
+    const imgCls = cached === '6x3'
+      ? 'sprite-6x3-img-idle'
+      : cached === '3x3'
+        ? 'sprite-3x3-img-idle'
+        : 'w-full h-full object-contain';
+    const emoji = skin.icon || '🎭';
+
+    return `<div class="${sizeClass} relative overflow-hidden flex items-center justify-center shrink-0">
+      <img src="${src}" onload="AvatarHelper.onSpriteLoad(this,'${skin.id}')" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'" class="${imgCls}" alt="${skin.name}" />
+      <span style="display:none" class="w-full h-full items-center justify-center ${fallbackEmojiClass} leading-none">${emoji}</span>
+    </div>`;
+  },
+
   renderImg(entity, category, sizeClass = 'w-16 h-16', traitId = null) {
-    const src = this.getAssetPath(entity, category);
+    const activeSkin = this.getActiveUnitSkin(entity, category);
+    const cacheId = activeSkin ? activeSkin.id : entity.id;
+    const src = activeSkin ? activeSkin.img : this.getBaseAssetPath(entity, category);
+    const baseSrc = this.getBaseAssetPath(entity, category);
     const fallback = this.buildSVG(entity, category);
     const cosmetic = this.getTraitCosmeticClass(traitId);
-    const cached = this._sheetCache[entity.id];
-    const known6x3 = cached === '6x3' || this.FORCE_SHEET_6X3_IDS.includes(entity.id);
-    const known3x3 = cached === '3x3' || this.FORCE_SHEET_3X3_IDS.includes(entity.id);
+    const cached = this._sheetCache[cacheId];
+    const known6x3 = cached === '6x3' || this.FORCE_SHEET_6X3_IDS.includes(cacheId);
+    const known3x3 = cached === '3x3' || this.FORCE_SHEET_3X3_IDS.includes(cacheId);
     const imgCls = known6x3
       ? 'sprite-6x3-img-idle'
       : known3x3
         ? 'sprite-3x3-img-idle'
         : 'w-full h-full object-contain';
 
+    const onErrorAttr = activeSkin
+      ? `this.onerror=function(){this.onerror=null;this.className='w-full h-full object-contain';this.src='${fallback}';};this.onload=function(){AvatarHelper.onSpriteLoad(this,'${entity.id}');};this.src='${baseSrc}';`
+      : `this.onerror=null;this.className='w-full h-full object-contain';this.src='${fallback}';`;
+
     return `<div class="${sizeClass} relative overflow-hidden flex items-center justify-center shrink-0 ${cosmetic}">
-      <img src="${src}" onload="AvatarHelper.onSpriteLoad(this,'${entity.id}')" onerror="this.onerror=null;this.className='w-full h-full object-contain';this.src='${fallback}'" class="${imgCls}" alt="${entity.name}" />
+      <img src="${src}" onload="AvatarHelper.onSpriteLoad(this,'${cacheId}')" onerror="${onErrorAttr}" class="${imgCls}" alt="${entity.name}" />
     </div>`;
   }
 };

@@ -76,6 +76,10 @@ const BattleModule = {
     u_s01: { mode: 'sky_drop',     color: '#c084fc', accent: '#f97316', size: 245, duration: 0.95, shake: 11 },
     u_s02: { mode: 'sky_strike',   color: '#facc15', accent: '#38bdf8', size: 295, duration: 1.02, shake: 12 },
 
+    // --- EXCLUSIVE (BATTLE PASS) ---
+    u_bp01: { mode: 'smash_blast', color: '#ec4899', accent: '#cbd5e1', size: 155, duration: 0.34, shake: 3 },
+    u_bp02: { mode: 'smash_blast', color: '#ef4444', accent: '#f472b6', size: 165, duration: 0.24, shake: 4 },
+
     // --- MYTHICAL ---
     u_m01: { mode: 'beam',         color: '#e879f9', accent: '#fdf4ff', size: 165, duration: 0.62, shake: 6  },
     u_m02: { mode: 'ground_erupt', color: '#ef4444', accent: '#09090b', size: 230, duration: 0.96, shake: 7  },
@@ -152,6 +156,7 @@ const BattleModule = {
     Legend: 2.9,
     Mythical: 3.4,
     Secret: 4.0,
+    Exclusive: 0.45,
     Divine: 4.2,
     Astral: 4.5
   },
@@ -167,6 +172,8 @@ const BattleModule = {
   UNIT_EFFECTS: {
     u_s01: [{ type: 'burn', chance: 0.85, duration: 3.5, dpsRatio: 0.25 }, { type: 'knockback', chance: 0.75, force: 340 }],
     u_s02: [{ type: 'stun', chance: 0.85, duration: 1.8 }, { type: 'burn', chance: 0.80, duration: 3.5, dpsRatio: 0.24 }, { type: 'knockback', chance: 0.70, force: 320 }],
+    u_bp01: [{ type: 'bleed', chance: 0.35, duration: 2.5, dpsRatio: 0.16 }],
+    u_bp02: [{ type: 'bleed', chance: 0.45, duration: 2.5, dpsRatio: 0.18 }, { type: 'burn', chance: 0.35, duration: 2.5, dpsRatio: 0.15 }],
     u_m01: [{ type: 'bleed', chance: 0.75, duration: 3.2, dpsRatio: 0.24 }, { type: 'slow', chance: 0.55, duration: 2.8 }],
     u_m02: [{ type: 'burn', chance: 0.90, duration: 4.0, dpsRatio: 0.28 }, { type: 'slow', chance: 0.60, duration: 3.0 }],
     u_m03: [{ type: 'stun', chance: 0.70, duration: 1.4 }, { type: 'slow', chance: 0.65, duration: 2.8 }],
@@ -252,21 +259,40 @@ const BattleModule = {
   },
 
   preloadImage(entity, category) {
-    const key = `${category}_${entity.id}`;
+    const activeSkin = (category === 'unit' && typeof DataHelper !== 'undefined' && typeof DataHelper.getEquippedSkinForUnit === 'function')
+      ? DataHelper.getEquippedSkinForUnit(entity.id)
+      : null;
+    const key = `${category}_${entity.id}_${activeSkin ? activeSkin.id : 'base'}`;
     if (this.imgCache[key]) return this.imgCache[key];
 
     const img = new Image();
-    img.onerror = () => {
-      img.onerror = null;
-      img.src = AvatarHelper.buildSVG(entity, category);
-    };
-    img.src = AvatarHelper.getAssetPath(entity, category);
+    if (activeSkin && activeSkin.img) {
+      img.onerror = () => {
+        img.onerror = () => {
+          img.onerror = null;
+          img.src = AvatarHelper.buildSVG(entity, category);
+        };
+        img.src = typeof AvatarHelper.getBaseAssetPath === 'function'
+          ? AvatarHelper.getBaseAssetPath(entity, category)
+          : `assets/units/${entity.id}.png`;
+      };
+      img.src = activeSkin.img;
+    } else {
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = AvatarHelper.buildSVG(entity, category);
+      };
+      img.src = AvatarHelper.getAssetPath(entity, category);
+    }
     this.imgCache[key] = img;
     return img;
   },
 
-  preloadSheet3x3(entity) {
-    const key = entity.id;
+  preloadSheet3x3(entity, isUnit = false) {
+    const activeSkin = (isUnit && typeof DataHelper !== 'undefined' && typeof DataHelper.getEquippedSkinForUnit === 'function')
+      ? DataHelper.getEquippedSkinForUnit(entity.id)
+      : null;
+    const key = activeSkin ? activeSkin.id : entity.id;
     if (this.sheet3x3Cache[key]) return this.sheet3x3Cache[key];
 
     const record = { img: new Image(), ready: false, layout: { cols: 3, rows: 3 } };
@@ -286,7 +312,7 @@ const BattleModule = {
     record.img.onerror = () => {
       record.ready = false;
     };
-    record.img.src = `assets/sheets/${entity.id}.png`;
+    record.img.src = `assets/sheets/${key}.png`;
     this.sheet3x3Cache[key] = record;
     return record;
   },
@@ -615,7 +641,7 @@ const BattleModule = {
         const stats = DataHelper.getUnitStats(inv);
         this.maxCooldowns[uid] = stats.cooldown;
         this.preloadImage(u, 'unit');
-        this.preloadSheet3x3(u);
+        this.preloadSheet3x3(u, true);
         this.preloadVfxImage(u.id);
       }
     });
@@ -713,7 +739,7 @@ const BattleModule = {
         const stats = DataHelper.getUnitStats(inv);
         this.maxCooldowns[uid] = stats.cooldown;
         this.preloadImage(u, 'unit');
-        this.preloadSheet3x3(u);
+        this.preloadSheet3x3(u, true);
         this.preloadVfxImage(u.id);
       }
     });
@@ -814,7 +840,7 @@ const BattleModule = {
         const stats = DataHelper.getUnitStats(inv);
         this.maxCooldowns[uid] = stats.cooldown;
         this.preloadImage(u, 'unit');
-        this.preloadSheet3x3(u);
+        this.preloadSheet3x3(u, true);
         this.preloadVfxImage(u.id);
       }
     });
@@ -1100,7 +1126,7 @@ const BattleModule = {
         this.maxCooldowns[uid] = stats.cooldown;
         this.readyFlash[uid] = 0.6;
         this.preloadImage(u, 'unit');
-        this.preloadSheet3x3(u);
+        this.preloadSheet3x3(u, true);
         this.preloadVfxImage(u.id);
       }
     });
@@ -1275,35 +1301,51 @@ const BattleModule = {
       ? 156
       : base.rarity === 'Mythical'
         ? 142
-        : base.rarity === 'Legend'
-          ? 130
-          : base.rarity === 'Epic'
-            ? 124
-            : 118;
-    const skillInterval = (this.RARITY_ATK_INTERVAL[base.rarity] || 2.0) * (trait.cdMult || 1);
+        : base.rarity === 'Exclusive'
+          ? 132
+          : base.rarity === 'Legend'
+            ? 130
+            : base.rarity === 'Epic'
+              ? 124
+              : 118;
+    const baseInterval = typeof base.customAtkInterval === 'number'
+      ? base.customAtkInterval
+      : (this.RARITY_ATK_INTERVAL[base.rarity] || 2.0);
+    const skillInterval = baseInterval * (trait.cdMult || 1);
+    const minInterval = typeof base.customAtkInterval === 'number' ? 0.05 : 1.0;
+    const combatRange = base.copyRatio
+      ? Math.max(28, stats.range)
+      : Math.max(52, stats.range * 0.78);
+    const atkDur = typeof base.customAtkDuration === 'number'
+      ? base.customAtkDuration
+      : (base.id === 'u_s01' ? 1.50 : base.id === 'u_m05' ? 0.95 : base.id === 'u_m01' ? 0.90 : 0.58);
 
     this.preloadVfxImage(base.id);
+    const activeSkin = (typeof DataHelper !== 'undefined' && typeof DataHelper.getEquippedSkinForUnit === 'function')
+      ? DataHelper.getEquippedSkinForUnit(base.id)
+      : null;
 
     this.allies.push({
       uid: inv.uid,
       unitId: base.id,
+      skinId: activeSkin ? activeSkin.id : null,
       name: base.name,
       rarity: base.rarity,
       traitId: inv.traitId,
       trait,
       img: this.preloadImage(base, 'unit'),
-      sheet3x3: this.preloadSheet3x3(base),
+      sheet3x3: this.preloadSheet3x3(base, true),
       x: this.CAT_BASE_X + 52,
       y: this.GROUND_Y - sz / 2 + 8,
       hp: stats.hp,
       maxHp: stats.hp,
       atk: stats.atk,
-      range: Math.max(52, stats.range * 0.78),
+      range: combatRange,
       waveRange: base.waveRange || 0,
       speed: stats.speed * 3.3,
-      atkInterval: Math.max(1.0, skillInterval),
-      atkDuration: base.id === 'u_s01' ? 1.50 : base.id === 'u_m05' ? 0.95 : base.id === 'u_m01' ? 0.90 : 0.58,
-      atkTimer: 0.25,
+      atkInterval: Math.max(minInterval, skillInterval),
+      atkDuration: atkDur,
+      atkTimer: typeof base.customAtkInterval === 'number' ? 0.06 : 0.25,
       atkAnimTimer: 0,
       atkHitDone: false,
       type: stats.type,
@@ -1592,23 +1634,28 @@ const BattleModule = {
           else if (cfg.mode === 'beam' || cfg.mode === 'sky_strike') SoundFX.play('laser');
           else SoundFX.play(isHighTier ? 'explosion' : 'hit');
         }
-
-        if (cfg.mode !== 'projectile' && cfg.mode !== 'sky_drop') {
-          if (isHighTier && this.shockwaves.length < 14) {
-            this.shockwaves.push({
-              x: targetX,
-              y: targetY,
-              r: 18,
-              maxR: cfg.size * 0.75,
-              color: cfg.color,
-              life: 0.36,
-              maxLife: 0.36
-            });
-          }
-          this.spawnSparks(targetX, targetY, cfg.accent, isHighTier ? 14 : 6, isHighTier ? 210 : 145);
-        }
         return;
       }
+    }
+
+    if (isAlly && attacker.rarity === 'Exclusive') {
+      const sparkCol = attacker.unitId === 'u_bp02' ? '#f43f5e' : '#f472b6';
+      const accentCol = attacker.unitId === 'u_bp02' ? '#f472b6' : '#e2e8f0';
+      this.spawnSparks(targetX, targetY, sparkCol, 5, 165);
+      this.spawnSparks(targetX, targetY, accentCol, 3, 125);
+      if (this.shockwaves.length < 14) {
+        this.shockwaves.push({
+          x: targetX,
+          y: targetY,
+          r: 10,
+          maxR: 48,
+          color: sparkCol,
+          life: 0.16,
+          maxLife: 0.16
+        });
+      }
+      if (typeof SoundFX !== 'undefined') SoundFX.play('hit');
+      return;
     }
 
     if (isAlly && ['Common', 'Rare', 'Epic', 'Legend'].includes(attacker.rarity)) {
@@ -2117,6 +2164,22 @@ const BattleModule = {
               this.lastReward = StoryModule.onBattleVictory(this.map, this.stageNum, this.useGoldHunter);
             }
           }
+
+          if (typeof BattlePassModule !== 'undefined' && typeof BattlePassModule.addExp === 'function') {
+            let bpExpGain = 45;
+            if (this.battleMode === 'secret') bpExpGain = 300;
+            else if (this.battleMode === 'legend') bpExpGain = 250;
+            else if (this.battleMode === 'challenge' && this.challengeCfg) {
+              const tid = this.challengeCfg.tier.id;
+              bpExpGain = tid === 'c7d' ? 400 : tid === 'c24h' ? 220 : 120;
+            } else if (this.stageNum % 10 === 0) {
+              bpExpGain = 80;
+            }
+            BattlePassModule.addExp(bpExpGain, true);
+            if (this.lastReward && typeof this.lastReward === 'object') {
+              this.lastReward.bpExp = bpExpGain;
+            }
+          }
         } else {
           this.resultState = 'defeat';
         }
@@ -2433,15 +2496,15 @@ const BattleModule = {
   },
 
   getSkillAuraStyle(ent) {
-    const isHighRarity = ['Mythical', 'Secret', 'Divine', 'Astral'].includes(ent.rarity);
+    const isHighRarity = ['Mythical', 'Secret', 'Exclusive', 'Divine', 'Astral'].includes(ent.rarity);
     if (!isHighRarity) return null;
 
     const custom = {
-      u_s01: { primary: '#a855f7', secondary: '#fb923c', core: '#fef08a', ring: '#e879f9', bolts: true,  isSecret: true  },
-      u_s02: { primary: '#facc15', secondary: '#38bdf8', core: '#ffffff', ring: '#fde047', bolts: true,  isSecret: true  },
-      u_m01: { primary: '#d946ef', secondary: '#a855f7', core: '#fdf4ff', ring: '#f0abfc', bolts: false, isSecret: false },
-      u_m02: { primary: '#dc2626', secondary: '#18181b', core: '#fca5a5', ring: '#ef4444', bolts: false, isSecret: false },
-      u_m03: { primary: '#38bdf8', secondary: '#facc15', core: '#ffffff', ring: '#7dd3fc', bolts: true,  isSecret: false },
+      u_s01:  { primary: '#a855f7', secondary: '#fb923c', core: '#fef08a', ring: '#e879f9', bolts: true,  isSecret: true  },
+      u_s02:  { primary: '#facc15', secondary: '#38bdf8', core: '#ffffff', ring: '#fde047', bolts: true,  isSecret: true  },
+      u_bp01: { primary: '#ec4899', secondary: '#1e293b', core: '#f9a8d4', ring: '#f472b6', bolts: false, isSecret: false },
+      u_bp02: { primary: '#ef4444', secondary: '#ec4899', core: '#ffffff', ring: '#f472b6', bolts: true,  isSecret: false },
+      u_m01:  { primary: '#d946ef', secondary: '#a855f7', core: '#fdf4ff', ring: '#f0abfc', bolts: false, isSecret: false },
       u_m04: { primary: '#facc15', secondary: '#f97316', core: '#ffffff', ring: '#fde047', bolts: true,  isSecret: false },
       u_m05: { primary: '#facc15', secondary: '#38bdf8', core: '#ffffff', ring: '#fde047', bolts: true,  isSecret: false },
       u_m06: { primary: '#10b981', secondary: '#34d399', core: '#ffffff', ring: '#6ee7b7', bolts: false, isSecret: false }
@@ -2608,6 +2671,7 @@ const BattleModule = {
     }
 
     const entityId = isAlly ? ent.unitId : ent.id;
+    const spriteCacheId = (isAlly && ent.skinId) ? ent.skinId : entityId;
     let useImg = mainImg;
     let layout = { cols: 1, rows: 1 };
 
@@ -2616,8 +2680,8 @@ const BattleModule = {
       layout = sheetRec.layout || { cols: 3, rows: 3 };
     } else if (mainImg && mainImg.complete && mainImg.naturalWidth > 0) {
       layout = typeof AvatarHelper.getSheetLayout === 'function'
-        ? AvatarHelper.getSheetLayout(mainImg, entityId)
-        : (AvatarHelper.isSheet3x3(mainImg, entityId) ? { cols: 3, rows: 3 } : { cols: 1, rows: 1 });
+        ? AvatarHelper.getSheetLayout(mainImg, spriteCacheId)
+        : (AvatarHelper.isSheet3x3(mainImg, spriteCacheId) ? { cols: 3, rows: 3 } : { cols: 1, rows: 1 });
     }
 
     const isSheet = layout.cols > 1 && layout.rows > 1;
@@ -3621,10 +3685,11 @@ const BattleModule = {
           ${isWin ? 'VICTORY!' : 'DEFEAT'}
         </h2>
         ${isWin && r ? `
-          ${(r.yen > 0 || r.exp > 0 || r.rerolls > 0 || r.statRerolls > 0 || r.limitTokens > 0) ? `
+          ${(r.yen > 0 || r.exp > 0 || r.rerolls > 0 || r.statRerolls > 0 || r.limitTokens > 0 || r.bpExp > 0) ? `
             <div class="flex flex-wrap justify-center gap-2 mb-4">
               ${r.yen > 0 ? `<span class="px-3 py-1 rounded-lg bg-slate-950 border border-amber-400/50 text-amber-300 text-xs font-extrabold">+${r.yen.toLocaleString()} YEN</span>` : ''}
               ${r.exp > 0 ? `<span class="px-3 py-1 rounded-lg bg-slate-950 border border-emerald-400/50 text-emerald-400 text-xs font-extrabold">+${r.exp.toLocaleString()} EXP</span>` : ''}
+              ${r.bpExp > 0 ? `<span class="px-3 py-1 rounded-lg bg-slate-950 border border-orange-400/60 text-orange-300 text-xs font-extrabold">🎫 +${r.bpExp.toLocaleString()} BP EXP</span>` : ''}
               ${r.rerolls > 0 ? `<span class="px-3 py-1 rounded-lg bg-slate-950 border border-fuchsia-400/50 text-fuchsia-300 text-xs font-extrabold">+${r.rerolls} Trait Rerolls</span>` : ''}
               ${r.statRerolls > 0 ? `<span class="px-3 py-1 rounded-lg bg-slate-950 border border-cyan-400/50 text-cyan-300 text-xs font-extrabold">+${r.statRerolls} Stats Rerolls</span>` : ''}
               ${r.limitTokens > 0 ? `<span class="px-3 py-1 rounded-lg bg-slate-950 border border-yellow-400/70 text-yellow-300 text-xs font-extrabold inline-flex items-center gap-1.5">${AvatarHelper.renderCurrencyIcon('limit_token', 'w-4 h-4', '🌟')} +${r.limitTokens.toLocaleString()} Limit Token${r.limitTokens > 1 ? 's' : ''}</span>` : ''}

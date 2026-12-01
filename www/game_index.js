@@ -236,7 +236,9 @@ const IndexModule = {
           <div class="font-game text-xl font-bold text-slate-300">UNDISCOVERED</div>
           <div class="text-xs font-bold text-slate-400 max-w-xs">
             ${this.activeCategory === 'unit'
-              ? (item.secretStageOnly
+              ? (item.bpExclusive
+                  ? 'Reach Lv.25 or Lv.50 in the Battle Pass to unlock this exclusive unit and claim +50 Free YEN!'
+                  : item.secretStageOnly
                   ? 'Clear Map 1 • Stage 30 (25% Secret Stage trigger) and defeat Mihark to unlock this exclusive entry and claim +50 Free YEN!'
                   : item.evoOnly
                     ? 'Evolve the base unit in Evolution to unlock this exclusive entry and claim +50 Free YEN!'
@@ -325,6 +327,15 @@ const IndexModule = {
                 <div class="text-base font-extrabold text-cyan-300">${item.speed}</div>
               </div>
             </div>
+
+            ${item.passiveDesc ? `
+              <div class="mt-3 rounded-xl p-3 bg-pink-500/12 border border-pink-400/70">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-pink-300 mb-1">
+                  ✦ Exclusive Passive
+                </div>
+                <div class="text-xs font-bold text-pink-100 leading-relaxed">${item.passiveDesc}</div>
+              </div>
+            ` : ''}
           </div>
 
           <div class="pt-3 mt-4 border-t border-sky-400/20 text-xs text-slate-400 font-bold flex justify-between">
@@ -690,7 +701,7 @@ const IndexModule = {
   renderSubFilters() {
     let options = [];
     if (this.activeCategory === 'unit') {
-      options = ['All', 'Astral', 'Divine', 'Secret', 'Mythical', 'Legend', 'Epic', 'Rare', 'Common'];
+      options = ['All', 'Astral', 'Divine', 'Exclusive', 'Secret', 'Mythical', 'Legend', 'Epic', 'Rare', 'Common'];
     } else if (['enemy', 'boss', 'relic'].includes(this.activeCategory)) {
       options = ['All', 'Map 1: New Sea', 'Map 2: Leaf Village', 'Map 3: Earth'];
     } else if (this.activeCategory === 'base') {

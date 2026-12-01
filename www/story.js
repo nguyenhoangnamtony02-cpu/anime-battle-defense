@@ -31,6 +31,8 @@ const StoryModule = {
       id: 'm1',
       name: 'Map 1: New Sea',
       subtitle: 'Chapter 1 • East Waters',
+      gimmickTitle: "⚡ Conqueror's Haki",
+      gimmickDesc: 'Enemies have 5% (Boss 15%) chance on hit to stun ALL your units for 5s!',
       accent: '#38bdf8',
       baseExp: 120,
       unlockBaseId: 'base_1',
@@ -40,6 +42,8 @@ const StoryModule = {
       id: 'm2',
       name: 'Map 2: Leaf Village',
       subtitle: 'Chapter 2 • Hidden Forest',
+      gimmickTitle: '💨 Shadow Clone Jutsu',
+      gimmickDesc: 'Defeated enemies have a 5% chance to split into 2 Shadow Clones!',
       accent: '#4ade80',
       baseExp: 320,
       unlockBaseId: 'base_2',
@@ -49,6 +53,8 @@ const StoryModule = {
       id: 'm3',
       name: 'Map 3: Earth',
       subtitle: 'Chapter 3 • Alien Invasion',
+      gimmickTitle: '☄️ Planet Countdown',
+      gimmickDesc: 'Destroy the Enemy Base in 90s (150s on Boss) or Earth explodes (Instant Defeat)!',
       accent: '#fb923c',
       baseExp: 650,
       unlockBaseId: 'base_3',
@@ -493,6 +499,12 @@ const StoryModule = {
             <div class="text-[10px] font-bold text-slate-400 mt-0.5">
               ${reward.firstClear ? 'First Clear Bonus Available • Medal Drop Chance' : 'Stage Cleared • Farm EXP & Higher Medals (🥉🥈🥇)'}
             </div>
+            ${currentMap.gimmickTitle ? `
+              <div class="mt-1 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-rose-500/12 border border-rose-400/45 text-[10px] font-extrabold text-rose-200">
+                <span>${currentMap.gimmickTitle}:</span>
+                <span class="text-slate-200 font-bold">${currentMap.gimmickDesc}</span>
+              </div>
+            ` : ''}
           </div>
 
           <div class="flex flex-wrap items-center gap-2">
@@ -609,6 +621,7 @@ const StoryModule = {
                     </span>
                   </div>
                   <div class="text-[11px] font-bold text-slate-400">${m.subtitle}</div>
+                  ${m.gimmickTitle ? `<div class="text-[10px] font-extrabold text-rose-300 truncate mt-0.5">${m.gimmickTitle}</div>` : ''}
                   <div class="flex items-center justify-between text-[10px] font-extrabold mt-1.5">
                     <span class="text-amber-300">🏅 ${anyCount}/30</span>
                     <span class="text-yellow-300">🥇 ${goldCount}/30 ${goldCount >= this.STAGES_PER_MAP ? '(+50⚡)' : ''}</span>

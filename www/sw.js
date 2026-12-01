@@ -2,8 +2,7 @@
    Offline-Resilient Service Worker for THE BATTLE DEFENSE
    - Network-First for HTML / JS / JSON (always gets latest GitHub updates when online)
    - Cache-First + Silent Refresh for Tailwind, Fonts, Sprites, VFX & Audio */
-
-const CACHE_NAME = 'tbd-offline-cache-v3';
+const CACHE_NAME = 'tbd-offline-cache-v6';
 
 const CORE_ASSETS = [
   './',
@@ -29,7 +28,10 @@ const CORE_ASSETS = [
   './shop.js',
   './game_index.js',
   './quest_code.js',
+  './daily_reward.js',
+  './battlepass.js',
   './battle.js',
+  './battle_gimmicks_perf.js',
   './ui.js',
   './main.js'
 ];

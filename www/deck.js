@@ -264,6 +264,22 @@ const DeckModule = {
             <div class="text-[11px] font-bold text-slate-400 mt-0.5 truncate">${trait.desc}</div>
           </div>
 
+          ${unit.copyRatio ? `
+            <div class="rounded-xl px-3 py-2 bg-pink-500/12 border border-pink-400/70">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-pink-300">✦ Exclusive Passive</span>
+                <span class="px-1.5 py-0.2 rounded bg-pink-500/25 border border-pink-400/60 text-pink-200 text-[9px] font-extrabold uppercase">
+                  Copy ${Math.round(unit.copyRatio * 100)}%
+                </span>
+              </div>
+              <div class="text-[11px] font-bold text-pink-100 mt-0.5">
+                ${stats.copiedFromName
+                  ? `Copying <span class="text-white font-extrabold">${Math.round(unit.copyRatio * 100)}% HP &amp; ATK</span> from <span class="text-amber-300 font-extrabold">${stats.copiedFromName}</span>`
+                  : 'Equip another unit in your Team to copy its HP & ATK!'}
+              </div>
+            </div>
+          ` : ''}
+
           <!-- Equipped Relic on this Unit -->
           <div class="neon-box rounded-xl px-3 py-2 flex items-center justify-between gap-2"
                style="${relRarity ? `border-color: ${relRarity.border}88` : ''}">
@@ -352,7 +368,7 @@ const DeckModule = {
   },
 
   render() {
-    const rarities = ['All', 'Common', 'Rare', 'Epic', 'Legend', 'Mythical', 'Secret', 'Divine', 'Astral'];
+    const rarities = ['All', 'Common', 'Rare', 'Epic', 'Legend', 'Mythical', 'Secret', 'Exclusive', 'Divine', 'Astral'];
     const filtered = this.getFilteredInventory();
 
     const filterButtons = rarities.map(rName => {
@@ -383,7 +399,7 @@ const DeckModule = {
 
           return `
             <div onclick="DeckModule.selectUnit('${item.uid}')"
-                 class="unit-card p-2 flex flex-col justify-between relative ${isSelected ? 'selected' : ''}"
+                 class="unit-card p-2 flex flex-col justify-between relative ${isSelected ? 'selected' : ''} ${unit.rarity === 'Exclusive' ? 'shadow-[0_0_16px_rgba(236,72,153,0.45)]' : ''}"
                  style="border-color: ${r.border}">
               <div class="flex items-start justify-between gap-1 mb-1">
                 <span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded"

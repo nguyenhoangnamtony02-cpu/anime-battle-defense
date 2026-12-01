@@ -80,6 +80,8 @@ const App = {
       typeof ShopModule !== 'undefined' ? ShopModule : null,
       typeof IndexModule !== 'undefined' ? IndexModule : null,
       typeof QuestModule !== 'undefined' ? QuestModule : null,
+      typeof DailyRewardModule !== 'undefined' ? DailyRewardModule : null,
+      typeof BattlePassModule !== 'undefined' ? BattlePassModule : null,
       typeof BattleModule !== 'undefined' ? BattleModule : null
     ];
 

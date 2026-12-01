@@ -126,7 +126,7 @@ const SummonModule = {
   },
 
   getFeaturedMythicals() {
-    const allMythics = UNIT_LIST.filter(u => u.rarity === 'Mythical' && !u.evoOnly && !u.secretStageOnly);
+    const allMythics = UNIT_LIST.filter(u => u.rarity === 'Mythical' && !u.evoOnly && !u.secretStageOnly && !u.bpExclusive);
     if (allMythics.length <= 3) return allMythics;
 
     let seed = this.getCurrentHourBucket() * 2654435761;
@@ -175,7 +175,7 @@ const SummonModule = {
       PlayerState.pity.legend = 0;
     }
 
-    let pool = UNIT_LIST.filter(u => u.rarity === rarity && !u.evoOnly && !u.secretStageOnly);
+    let pool = UNIT_LIST.filter(u => u.rarity === rarity && !u.evoOnly && !u.secretStageOnly && !u.bpExclusive);
     if (rarity === 'Mythical' && featuredMythics.length > 0) {
       if (Math.random() < 0.80) {
         pool = featuredMythics;
@@ -1018,7 +1018,7 @@ const SummonModule = {
 
     const tierSectionsHTML = tiers.map(t => {
       const r = DataHelper.getRarity(t.rarity);
-      const pool = UNIT_LIST.filter(u => u.rarity === t.rarity && !u.evoOnly && !u.secretStageOnly);
+      const pool = UNIT_LIST.filter(u => u.rarity === t.rarity && !u.evoOnly && !u.secretStageOnly && !u.bpExclusive);
       if (pool.length === 0) return '';
 
       let entries = [];

@@ -3,6 +3,7 @@
    - Smooth tab switching (updates inner list only without tearing down modal shell)
    - Daily: 5 core quests (Kill, Play Time, Stage, Summon, Challenge) + Complete All bonus quest
    - Weekly: 5 higher-tier quests + Complete All bonus quest
+   - Automatically awards Battle Pass EXP on Daily/Weekly quest claims & DEVUNLOCKALL
    - Special: Empty placeholder ready for future events
    - Gift Codes Modal includes Official Discord Server link button
    - Auto-tracks Kills, Play Time, Stage Clears, Challenges & Summons */
@@ -278,6 +279,13 @@ const QuestModule = {
     return typeof q.getProgress === 'function' ? q.getProgress() : 0;
   },
 
+  getQuestBpExp(tab, q) {
+    if (!q) return 0;
+    if (tab === 'weekly') return q.isCompleteAll ? 800 : 350;
+    if (tab === 'daily') return q.isCompleteAll ? 300 : 120;
+    return (q.reward && q.reward.bpExp) ? q.reward.bpExp : 0;
+  },
+
   isClaimed(tab, questId) {
     this.ensureState();
     const qd = PlayerState.questData;
@@ -330,10 +338,11 @@ const QuestModule = {
     }
   },
 
-  formatRewardTags(reward) {
+  formatRewardTags(reward, bpExp = 0) {
     const tags = [];
     if (reward.yen) tags.push(`<span class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-400/50 text-amber-300 text-[10px] font-extrabold">+${reward.yen.toLocaleString()} YEN</span>`);
     if (reward.exp) tags.push(`<span class="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-[10px] font-extrabold">+${reward.exp.toLocaleString()} EXP</span>`);
+    if (bpExp > 0) tags.push(`<span class="px-2 py-0.5 rounded bg-orange-500/15 border border-orange-400/60 text-orange-300 text-[10px] font-extrabold">🎫 +${bpExp.toLocaleString()} BP EXP</span>`);
     if (reward.traitRerolls) tags.push(`<span class="px-2 py-0.5 rounded bg-fuchsia-500/15 border border-fuchsia-400/50 text-fuchsia-300 text-[10px] font-extrabold">+${reward.traitRerolls} Trait Reroll</span>`);
     if (reward.statRerolls) tags.push(`<span class="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/50 text-cyan-300 text-[10px] font-extrabold">+${reward.statRerolls} Stats Reroll</span>`);
     if (reward.energyRefill) tags.push(`<span class="px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/50 text-sky-300 text-[10px] font-extrabold">+${reward.energyRefill} Energy Refill</span>`);
@@ -353,9 +362,14 @@ const QuestModule = {
     else qd.specialClaimed.push(questId);
 
     this.applyReward(q.reward);
+    const bpGain = this.getQuestBpExp(tab, q);
+    if (bpGain > 0 && typeof BattlePassModule !== 'undefined' && typeof BattlePassModule.addExp === 'function') {
+      BattlePassModule.addExp(bpGain, false);
+    }
+
     if (typeof SoundFX !== 'undefined') SoundFX.play('claim');
     if (typeof SaveManager !== 'undefined') SaveManager.saveToStorage();
-    UI.showToast(`Claimed: ${q.title}!`, 'success');
+    UI.showToast(`Claimed: ${q.title}${bpGain > 0 ? ` (+${bpGain} BP EXP)` : ''}!`, 'success');
     UI.renderHUD();
     this.updateModalContent(false, true);
   },
@@ -366,6 +380,7 @@ const QuestModule = {
     const list = this.getListForTab(tab);
     const qd = PlayerState.questData;
     let count = 0;
+    let totalBp = 0;
 
     list.forEach(q => {
       if (!this.isClaimed(tab, q.id) && this.getQuestProgress(tab, q) >= q.target) {
@@ -373,14 +388,22 @@ const QuestModule = {
         else if (tab === 'weekly') qd.weeklyClaimed.push(q.id);
         else qd.specialClaimed.push(q.id);
         this.applyReward(q.reward);
+        const bpGain = this.getQuestBpExp(tab, q);
+        if (bpGain > 0) totalBp += bpGain;
         count++;
       }
     });
 
     if (count > 0) {
+      if (totalBp > 0 && typeof BattlePassModule !== 'undefined' && typeof BattlePassModule.addExp === 'function') {
+        BattlePassModule.addExp(totalBp, false);
+      }
       if (typeof SoundFX !== 'undefined') SoundFX.play('claim');
       if (typeof SaveManager !== 'undefined') SaveManager.saveToStorage();
-      UI.showToast(`Claimed ${count} ${tab.toUpperCase()} rewards!`, 'success');
+      UI.showToast(
+        `Claimed ${count} ${tab.toUpperCase()} rewards${totalBp > 0 ? ` (+${totalBp.toLocaleString()} BP EXP)` : ''}!`,
+        'success'
+      );
       UI.renderHUD();
       this.updateModalContent(false, true);
     }
@@ -528,6 +551,7 @@ const QuestModule = {
       const claimed = this.isClaimed(tab, q.id);
       const canClaim = !claimed && prog >= q.target;
       const isMaster = !!q.isCompleteAll;
+      const bpExp = this.getQuestBpExp(tab, q);
 
       const progLabel = q.formatType === 'time'
         ? `${this.formatDurationShort(prog)} / ${this.formatDurationShort(q.target)}`
@@ -560,7 +584,7 @@ const QuestModule = {
                    style="width: ${pct}%"></div>
             </div>
             <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
-              ${this.formatRewardTags(q.reward)}
+              ${this.formatRewardTags(q.reward, bpExp)}
             </div>
           </div>
 
@@ -661,7 +685,7 @@ const CodeModule = {
 
   CODES: {
     RELEASE: { yen: 900, exp: 2000, traitRerolls: 10, statRerolls: 10, energyRefill: 1, desc: 'Release Launch Celebration!' },
-    DEVUNLOCKALL: { unlockAll: true, isSecret: true, desc: 'Dev Test: Unlocked All Maps, Stages, Units & Max Resources!' }
+    DEVUNLOCKALL: { unlockAll: true, isSecret: true, desc: 'Dev Test: Unlocked All Maps, Stages, Units, Battle Pass Lv.50 & Max Resources!' }
   },
 
   ensureState() {
@@ -688,13 +712,16 @@ const CodeModule = {
   applyDevUnlockAll() {
     if (typeof PlayerState === 'undefined') return;
 
-    // 1. Full Currencies & Rerolls
+    // 1. Full Currencies, Rerolls & Battle Pass Lv.50
     PlayerState.yen = (PlayerState.yen || 0) + 9999999;
     PlayerState.exp = (PlayerState.exp || 0) + 9999999;
     PlayerState.tokens = (PlayerState.tokens || 0) + 999999;
     PlayerState.limitTokens = (PlayerState.limitTokens || 0) + 999;
     PlayerState.traitRerolls = (PlayerState.traitRerolls || 0) + 9999;
     PlayerState.statRerolls = (PlayerState.statRerolls || 0) + 9999;
+    if (typeof BattlePassModule !== 'undefined' && typeof BattlePassModule.addExp === 'function') {
+      BattlePassModule.addExp(15000, true);
+    }
 
     // 2. Full 6 Challenge Stars
     if (!PlayerState.stars) PlayerState.stars = {};
@@ -731,6 +758,7 @@ const CodeModule = {
             unitId: u.id,
             level: 10,
             plusLv: 0,
+            limitBreak: 0,
             traitId: 't_none',
             isEvo: false,
             statRanks: { hp: 'S', atk: 'S', range: 'S' }
@@ -781,9 +809,12 @@ const CodeModule = {
       });
     }
 
-    // 9. Discover All Enemies & Bosses in Index
+    // 9. Discover All Units, Enemies & Bosses in Index
     if (!PlayerState.indexData) {
-      PlayerState.indexData = { discoveredEnemies: [], discoveredBosses: [], claimedRewards: [] };
+      PlayerState.indexData = { discoveredUnits: [], discoveredEnemies: [], discoveredBosses: [], claimedRewards: [] };
+    }
+    if (typeof DataHelper !== 'undefined' && typeof DataHelper.syncDiscoveredUnits === 'function') {
+      DataHelper.syncDiscoveredUnits();
     }
     if (typeof ENEMY_LIST !== 'undefined') {
       ENEMY_LIST.forEach(e => {
