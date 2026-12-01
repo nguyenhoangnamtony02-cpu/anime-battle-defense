@@ -244,6 +244,11 @@ const DeckModule = {
               <div class="text-xs font-bold text-slate-300 mt-0.5">
                 ${DataHelper.formatLevel(invItem)} • Type: <span class="text-white">${stats.type}</span>
               </div>
+              ${(invItem.limitBreak || 0) > 0 ? `
+                <div class="text-xs font-extrabold text-yellow-300 mt-0.5 tracking-wider drop-shadow-[0_0_8px_rgba(250,204,21,0.75)]">
+                  ${'★'.repeat(Math.min(5, invItem.limitBreak || 0))}<span class="text-slate-600">${'★'.repeat(Math.max(0, 5 - (invItem.limitBreak || 0)))}</span>
+                </div>
+              ` : ''}
             </div>
           </div>
 
@@ -390,6 +395,11 @@ const DeckModule = {
 
               <div class="flex justify-center items-center my-0.5 relative">
                 ${AvatarHelper.renderImg(unit, 'unit', 'w-full h-24', item.traitId)}
+                ${(item.limitBreak || 0) > 0 ? `
+                  <span class="absolute top-0 left-0 px-1.5 py-0.2 rounded bg-slate-950/90 border border-yellow-400/70 text-yellow-300 text-[9px] font-extrabold">
+                    ${item.limitBreak}★
+                  </span>
+                ` : ''}
                 ${relMeta ? `
                   <div title="[${eqRel.rarity}] ${relMeta.name}"
                        class="absolute bottom-0 right-0 w-7 h-7 rounded-xl bg-slate-950/95 border-2 flex items-center justify-center p-0.5 shadow-lg"

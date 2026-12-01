@@ -1,5 +1,6 @@
 /* File: game_index.js
-   English Encyclopedia Index: Units (Rarest First), Enemies (by Map), and Bosses (by Map) */
+   English Encyclopedia Index: Units (Rarest First, permanently keeps pre-evolution units),
+   Enemies (by Map), Bosses (by Map), Relics & Base Skins */
 
 const IndexModule = {
   // Active tab: 'unit' | 'enemy' | 'boss' | 'relic' | 'base'
@@ -9,6 +10,9 @@ const IndexModule = {
   selectedId: null,
 
   init() {
+    if (typeof DataHelper !== 'undefined' && typeof DataHelper.syncDiscoveredUnits === 'function') {
+      DataHelper.syncDiscoveredUnits();
+    }
     console.log('[IndexModule] Ready');
   },
 
@@ -51,12 +55,26 @@ const IndexModule = {
     }
   },
 
+  // True if player currently has at least 1 copy in inventory
   isUnitOwned(unitId) {
-    return PlayerState.inventory.some(item => item.unitId === unitId);
+    return Array.isArray(PlayerState.inventory) && PlayerState.inventory.some(item => item.unitId === unitId);
+  },
+
+  // True if player currently owns OR has ever obtained/evolved this unit before
+  isUnitDiscovered(unitId) {
+    if (typeof DataHelper !== 'undefined' && typeof DataHelper.isUnitDiscovered === 'function') {
+      return DataHelper.isUnitDiscovered(unitId);
+    }
+    if (this.isUnitOwned(unitId)) return true;
+    return !!(
+      PlayerState.indexData &&
+      Array.isArray(PlayerState.indexData.discoveredUnits) &&
+      PlayerState.indexData.discoveredUnits.includes(unitId)
+    );
   },
 
   isEntityDiscovered(entity, category) {
-    if (category === 'unit')  return this.isUnitOwned(entity.id);
+    if (category === 'unit')  return this.isUnitDiscovered(entity.id);
     if (category === 'enemy') return PlayerState.indexData.discoveredEnemies.includes(entity.id);
     if (category === 'boss')  return PlayerState.indexData.discoveredBosses.includes(entity.id);
     if (category === 'relic') {
@@ -76,6 +94,7 @@ const IndexModule = {
     if (PlayerState.indexData.claimedRewards.includes(id)) return;
     PlayerState.indexData.claimedRewards.push(id);
     PlayerState.yen += 50;
+    if (typeof SaveManager !== 'undefined') SaveManager.saveToStorage();
     UI.renderHUD();
     this.refresh(true);
   },
@@ -114,6 +133,7 @@ const IndexModule = {
     });
     if (claimed > 0) {
       PlayerState.yen += claimed * 50;
+      if (typeof SaveManager !== 'undefined') SaveManager.saveToStorage();
       UI.renderHUD();
       this.refresh(true);
     }
@@ -130,7 +150,7 @@ const IndexModule = {
   },
 
   getOwnedUnitCount() {
-    return new Set(PlayerState.inventory.map(item => item.unitId)).size;
+    return UNIT_LIST.filter(u => this.isUnitDiscovered(u.id)).length;
   },
 
   getFilteredList() {
@@ -138,7 +158,7 @@ const IndexModule = {
       return UNIT_LIST
         .filter(u => {
           const match = this.filterSub === 'All' || u.rarity === this.filterSub;
-          const discovered = this.isUnitOwned(u.id);
+          const discovered = this.isUnitDiscovered(u.id);
           const matchSearch = !this.searchText || (discovered && u.name.toLowerCase().includes(this.searchText));
           return match && matchSearch;
         })
@@ -245,6 +265,7 @@ const IndexModule = {
     // 1. UNIT INSPECTOR
     if (this.activeCategory === 'unit') {
       const r = DataHelper.getRarity(item.rarity);
+      const currentlyOwned = this.isUnitOwned(item.id);
 
       return `
         <div class="h-full neon-panel neon-panel-sky rounded-2xl p-5 flex flex-col justify-between overflow-y-auto">
@@ -259,8 +280,12 @@ const IndexModule = {
                         style="background: ${r.bg}; color: ${r.color}; border: 1px solid ${r.border}">
                     ${item.rarity}
                   </span>
-                  <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
-                    Owned
+                  <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase tracking-wider ${
+                    currentlyOwned
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      : 'bg-sky-500/20 text-sky-300 border border-sky-400/40'
+                  }">
+                    ${currentlyOwned ? 'Owned' : 'Unlocked'}
                   </span>
                 </div>
                 <h3 class="font-game text-xl font-bold text-white leading-tight truncate">${item.name}</h3>
@@ -482,11 +507,12 @@ const IndexModule = {
     if (this.activeCategory === 'unit') {
       return list.map(unit => {
         const r = DataHelper.getRarity(unit.rarity);
-        const owned = this.isUnitOwned(unit.id);
+        const discovered = this.isUnitDiscovered(unit.id);
+        const currentlyOwned = this.isUnitOwned(unit.id);
         const claimable = this.isRewardClaimable(unit, 'unit');
         const isSelected = this.selectedId === unit.id;
 
-        if (!owned) {
+        if (!discovered) {
           return `
             <div onclick="IndexModule.selectItem('${unit.id}')"
                  class="unit-card p-2.5 flex flex-col justify-between opacity-55 ${isSelected ? 'selected' : ''}"
@@ -520,7 +546,9 @@ const IndexModule = {
               </span>
               ${claimable
                 ? `<span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 animate-pulse">+50 YEN</span>`
-                : `<span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-600/30 text-emerald-300 border border-emerald-500/40">Owned</span>`
+                : currentlyOwned
+                  ? `<span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-600/30 text-emerald-300 border border-emerald-500/40">Owned</span>`
+                  : `<span class="text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-sky-600/25 text-sky-300 border border-sky-400/40">Unlocked</span>`
               }
             </div>
 
@@ -689,12 +717,15 @@ const IndexModule = {
   },
 
   render() {
+    if (typeof DataHelper !== 'undefined' && typeof DataHelper.syncDiscoveredUnits === 'function') {
+      DataHelper.syncDiscoveredUnits();
+    }
     const list = this.getFilteredList();
 
     return `
       <div class="max-w-6xl mx-auto h-full flex flex-col gap-4">
 
-        <!-- Category Tabs: UNITS / ENEMIES / BOSSES -->
+        <!-- Category Tabs: UNITS / ENEMIES / BOSSES / RELICS / BASES -->
         <div class="neon-panel neon-panel-sky rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3 shrink-0">
           <div class="flex flex-wrap items-center gap-2">
             <button onclick="IndexModule.setCategory('unit')"

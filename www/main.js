@@ -71,6 +71,7 @@ const App = {
       typeof TraitModule !== 'undefined' ? TraitModule : null,
       typeof StatsRerollModule !== 'undefined' ? StatsRerollModule : null,
       typeof EvoModule !== 'undefined' ? EvoModule : null,
+      typeof LimitBreakModule !== 'undefined' ? LimitBreakModule : null,
       typeof StoryModule !== 'undefined' ? StoryModule : null,
       typeof ChallengeModule !== 'undefined' ? ChallengeModule : null,
       typeof LegendStageModule !== 'undefined' ? LegendStageModule : null,
@@ -102,6 +103,10 @@ const App = {
 
       // Test mode: unlock all units only (no currency/resource buffs)
       this.unlockAllUnitsForTest();
+
+      if (typeof DataHelper !== 'undefined' && typeof DataHelper.syncDiscoveredUnits === 'function') {
+        DataHelper.syncDiscoveredUnits();
+      }
 
       if (typeof DataHelper !== 'undefined' && typeof DataHelper.syncEnergy === 'function') {
         DataHelper.syncEnergy();

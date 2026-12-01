@@ -49,13 +49,13 @@
     })();
   </script>
 
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind CSS (Local Offline Bundle First, CDN Fallback for PC Dev) -->
+  <script src="vendor/tailwind.js" onerror="if(navigator.onLine){var s=document.createElement('script');s.src='https://cdn.tailwindcss.com';document.head.appendChild(s);}"></script>
 
-  <!-- Game Fonts -->
+  <!-- Game Fonts (Non-Blocking so Offline Never Freezes) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
 
   <style>
     :root {
@@ -556,6 +556,7 @@
   <script src="trait.js"></script>
   <script src="stats_reroll.js"></script>
   <script src="evo.js"></script>
+  <script src="limit_break.js"></script>
   <script src="machine.js"></script>
   <script src="story.js"></script>
   <script src="challenge.js"></script>
@@ -566,7 +567,6 @@
   <script src="game_index.js"></script>
   <script src="quest_code.js"></script>
   <script src="battle.js"></script>
-  <script src="secret_cinematic.js"></script>
   <script src="ui.js"></script>
   <script src="main.js"></script>
 
@@ -582,6 +582,7 @@
         ['trait.js', typeof TraitModule !== 'undefined'],
         ['stats_reroll.js', typeof StatsRerollModule !== 'undefined'],
         ['evo.js', typeof EvoModule !== 'undefined'],
+        ['limit_break.js', typeof LimitBreakModule !== 'undefined'],
         ['machine.js', typeof MachineModule !== 'undefined'],
         ['story.js', typeof StoryModule !== 'undefined'],
         ['challenge.js', typeof ChallengeModule !== 'undefined'],

@@ -149,6 +149,15 @@ const STAT_RANK_LIST = [
   { rank: 'Z+',  mult: 1.40, rate: 0.3,  color: '#ef4444', bg: 'rgba(239, 68, 68, 0.26)',   label: '+40%' }
 ];
 
+// 1C. LIMIT BREAK STAR CONFIGURATION (Exclusive to Challenge Mode Limit Tokens)
+const LIMIT_BREAK_CONFIG = [
+  { star: 1, cost: 1,  hpMult: 1.10, atkMult: 1.10, rangeMult: 1.00, cdMult: 1.00, label: '+10% HP & ATK' },
+  { star: 2, cost: 5,  hpMult: 1.22, atkMult: 1.22, rangeMult: 1.05, cdMult: 1.00, label: '+22% HP & ATK • +5% Range' },
+  { star: 3, cost: 10, hpMult: 1.36, atkMult: 1.36, rangeMult: 1.10, cdMult: 0.95, label: '+36% HP & ATK • +10% Range • -5% CD' },
+  { star: 4, cost: 15, hpMult: 1.52, atkMult: 1.52, rangeMult: 1.15, cdMult: 0.90, label: '+52% HP & ATK • +15% Range • -10% CD' },
+  { star: 5, cost: 20, hpMult: 1.75, atkMult: 1.75, rangeMult: 1.20, cdMult: 0.85, label: '+75% HP & ATK • +20% Range • -15% CD' }
+];
+
 // 2. UNIT LIST (47 Units including Enal Thunder God u_s02)
 const UNIT_LIST = [
   // --- COMMON ---
@@ -277,6 +286,7 @@ const PlayerState = {
   yen: 100,
   exp: 1000,
   tokens: 0,
+  limitTokens: 0,
   energy: 50,
   maxEnergy: 50,
   lastEnergyUpdate: Date.now(),
@@ -309,6 +319,7 @@ const PlayerState = {
       unitId: 'u_c04',
       level: 1,
       plusLv: 0,
+      limitBreak: 0,
       traitId: 't_none',
       isEvo: false,
       statRanks: { hp: 'C', atk: 'C', range: 'C' }
@@ -349,6 +360,7 @@ const PlayerState = {
     locked: false
   },
   indexData: {
+    discoveredUnits: ['u_c04'],
     discoveredEnemies: [],
     discoveredBosses: [],
     claimedRewards: []
@@ -377,6 +389,82 @@ const DataHelper = {
   },
   getStatRank(rankCode) {
     return STAT_RANK_LIST.find(r => r.rank === rankCode) || STAT_RANK_LIST[1];
+  },
+  getLimitBreakTier(star) {
+    return LIMIT_BREAK_CONFIG.find(x => x.star === star) || null;
+  },
+  getLimitBreakBonus(stars) {
+    const s = Math.max(0, Math.min(5, Number(stars) || 0));
+    if (s <= 0) {
+      return { star: 0, hpMult: 1.0, atkMult: 1.0, rangeMult: 1.0, cdMult: 1.0, label: 'No Limit Break Bonus' };
+    }
+    return this.getLimitBreakTier(s) || { star: 0, hpMult: 1.0, atkMult: 1.0, rangeMult: 1.0, cdMult: 1.0, label: 'No Limit Break Bonus' };
+  },
+
+  markUnitDiscovered(unitId) {
+    if (!unitId || typeof PlayerState === 'undefined') return;
+    if (!PlayerState.indexData) {
+      PlayerState.indexData = { discoveredUnits: [], discoveredEnemies: [], discoveredBosses: [], claimedRewards: [] };
+    }
+    if (!Array.isArray(PlayerState.indexData.discoveredUnits)) {
+      PlayerState.indexData.discoveredUnits = [];
+    }
+    if (!PlayerState.indexData.discoveredUnits.includes(unitId)) {
+      PlayerState.indexData.discoveredUnits.push(unitId);
+    }
+  },
+
+  syncDiscoveredUnits() {
+    if (typeof PlayerState === 'undefined') return;
+    if (!PlayerState.indexData) {
+      PlayerState.indexData = { discoveredUnits: [], discoveredEnemies: [], discoveredBosses: [], claimedRewards: [] };
+    }
+    if (!Array.isArray(PlayerState.indexData.discoveredUnits)) {
+      PlayerState.indexData.discoveredUnits = [];
+    }
+    const list = PlayerState.indexData.discoveredUnits;
+    const add = (id) => {
+      if (id && !list.includes(id)) list.push(id);
+    };
+
+    if (Array.isArray(PlayerState.inventory)) {
+      PlayerState.inventory.forEach(item => {
+        if (!item || !item.unitId) return;
+        add(item.unitId);
+
+        // Auto-restore pre-evolution base unit(s) if player already evolved before this patch
+        if (typeof UNIT_LIST !== 'undefined') {
+          let curId = item.unitId;
+          let guard = 0;
+          while (guard < 5) {
+            const preUnit = UNIT_LIST.find(u => u.evoTargetId === curId);
+            if (!preUnit) break;
+            add(preUnit.id);
+            curId = preUnit.id;
+            guard++;
+          }
+        }
+      });
+    }
+
+    if (Array.isArray(PlayerState.indexData.claimedRewards)) {
+      PlayerState.indexData.claimedRewards.forEach(key => {
+        if (typeof key !== 'string') return;
+        const m = key.match(/(u_[a-z0-9]+)/i);
+        if (m) add(m[1]);
+      });
+    }
+  },
+
+  isUnitDiscovered(unitId) {
+    if (!unitId || typeof PlayerState === 'undefined') return false;
+    if (Array.isArray(PlayerState.inventory) && PlayerState.inventory.some(i => i.unitId === unitId)) {
+      return true;
+    }
+    if (PlayerState.indexData && Array.isArray(PlayerState.indexData.discoveredUnits)) {
+      return PlayerState.indexData.discoveredUnits.includes(unitId);
+    }
+    return false;
   },
 
   rollRelicRarity() {
@@ -530,10 +618,13 @@ const DataHelper = {
       ? this.getRelicStats(eqRel.relicId, eqRel.rarity)
       : { hpMult: 1, atkMult: 1, cdMult: 1 };
 
-    const hp = Math.round(base.hp * lvMult * evoMult * trait.hpMult * hpRank.mult * relBonus.hpMult);
-    const atk = Math.round(base.atk * lvMult * plusAtkMult * evoMult * trait.atkMult * atkRank.mult * relBonus.atkMult);
-    const range = Math.round(base.range * trait.rangeMult * rangeRank.mult);
-    const cooldown = Number(Math.max(0.8, base.cooldown * trait.cdMult * relBonus.cdMult).toFixed(2));
+    const limitBreak = Math.max(0, Math.min(5, Number(invItem.limitBreak) || 0));
+    const lbBonus = this.getLimitBreakBonus(limitBreak);
+
+    const hp = Math.round(base.hp * lvMult * evoMult * trait.hpMult * hpRank.mult * relBonus.hpMult * lbBonus.hpMult);
+    const atk = Math.round(base.atk * lvMult * plusAtkMult * evoMult * trait.atkMult * atkRank.mult * relBonus.atkMult * lbBonus.atkMult);
+    const range = Math.round(base.range * trait.rangeMult * rangeRank.mult * lbBonus.rangeMult);
+    const cooldown = Number(Math.max(0.8, base.cooldown * trait.cdMult * relBonus.cdMult * lbBonus.cdMult).toFixed(2));
     const speed = Math.round(base.speed * trait.speedMult);
     const lvStep = Math.max(0, invItem.level - 1);
     const expToNext = Math.round((80 + lvStep * 70 + lvStep * lvStep * 18) * trait.expMult);
@@ -549,6 +640,8 @@ const DataHelper = {
       expToNext,
       plusLv,
       plusAtkBonusPct: plusLv * 10,
+      limitBreak,
+      lbBonus,
       statRanks: ranks,
       statRankObjs: { hp: hpRank, atk: atkRank, range: rangeRank },
       equippedRelic: eqRel

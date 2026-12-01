@@ -212,6 +212,12 @@ const EvoModule = {
     const starIds = Object.keys(recipe.stars || {});
     const oldRanks = { ...DataHelper.ensureUnitStatRanks(invItem) };
     const keptTraitId = invItem.traitId || 't_none';
+    const keptLimitBreak = Math.max(0, Math.min(5, Number(invItem.limitBreak) || 0));
+
+    if (typeof DataHelper.markUnitDiscovered === 'function') {
+      DataHelper.markUnitDiscovered(unit.id);
+      if (unit.evoTargetId) DataHelper.markUnitDiscovered(unit.evoTargetId);
+    }
 
     PlayerState.evoItems[recipe.evoItemId] -= recipe.evoItemQty;
     if ((recipe.yen || 0) > 0) PlayerState.yen -= recipe.yen;
@@ -255,6 +261,12 @@ const EvoModule = {
             mergedRanks.range !== existingRanks.range;
           existingTarget.statRanks = mergedRanks;
 
+          // Preserve the highest Limit Break star level when merging duplicate Evo
+          const existingLb = Math.max(0, Math.min(5, Number(existingTarget.limitBreak) || 0));
+          const mergedLb = Math.max(existingLb, keptLimitBreak);
+          const lbImproved = mergedLb > existingLb;
+          existingTarget.limitBreak = mergedLb;
+
           const maxPlus = typeof UserRank !== 'undefined' ? UserRank.getMaxPlusLevel(targetUnit.rarity) : 100;
           const currentPlus = existingTarget.plusLv || 0;
           if (currentPlus < maxPlus) {
@@ -272,6 +284,10 @@ const EvoModule = {
               oldRanks: existingRanks,
               newRanks: mergedRanks,
               statsImproved,
+              oldLimitBreak: existingLb,
+              newLimitBreak: mergedLb,
+              lbImproved,
+              keptLimitBreak: mergedLb,
               isTransform: true,
               dupeMode: 'PLUS',
               plusGain,
@@ -293,6 +309,10 @@ const EvoModule = {
               oldRanks: existingRanks,
               newRanks: mergedRanks,
               statsImproved,
+              oldLimitBreak: existingLb,
+              newLimitBreak: mergedLb,
+              lbImproved,
+              keptLimitBreak: mergedLb,
               isTransform: true,
               dupeMode: 'TOKEN',
               tokenGain,
@@ -311,8 +331,10 @@ const EvoModule = {
         invItem.level = 1;
         invItem.plusLv = 0;
         invItem.isEvo = true;
+        invItem.limitBreak = keptLimitBreak;
         invItem.statRanks = newRanks;
 
+        if (typeof SaveManager !== 'undefined') SaveManager.saveToStorage();
         UI.renderHUD();
         this.startEvolutionCinematic({
           beforeUnit: unit,
@@ -322,6 +344,7 @@ const EvoModule = {
           starIds,
           oldRanks,
           newRanks,
+          keptLimitBreak,
           isTransform: true,
           dupeMode: 'NEW'
         });
@@ -330,6 +353,8 @@ const EvoModule = {
     }
 
     invItem.isEvo = true;
+    invItem.limitBreak = keptLimitBreak;
+    if (typeof SaveManager !== 'undefined') SaveManager.saveToStorage();
     UI.renderHUD();
     this.startEvolutionCinematic({
       beforeUnit: unit,
@@ -339,6 +364,7 @@ const EvoModule = {
       starIds,
       oldRanks,
       newRanks: oldRanks,
+      keptLimitBreak,
       isTransform: false
     });
   },
@@ -568,6 +594,9 @@ const EvoModule = {
                     <span class="text-sky-400">RNG: ${c.oldRanks.range} → ${c.newRanks.range}</span>
                   </div>
                 ` : ''}
+                ${c.lbImproved ? `
+                  <div class="text-yellow-300 text-[11px] font-extrabold mt-0.5">★ Limit Break Inherited: ${c.oldLimitBreak}★ → ${c.newLimitBreak}★</div>
+                ` : ''}
               ` : c.dupeMode === 'TOKEN' ? `
                 <div class="flex flex-wrap items-center justify-center gap-2">
                   <span class="px-2.5 py-0.5 rounded-lg bg-amber-500/20 border border-amber-400/70 text-amber-300 font-extrabold">
@@ -587,12 +616,20 @@ const EvoModule = {
                     <span class="text-sky-400">RNG: ${c.oldRanks.range} → ${c.newRanks.range}</span>
                   </div>
                 ` : ''}
+                ${c.lbImproved ? `
+                  <div class="text-yellow-300 text-[11px] font-extrabold mt-0.5">★ Limit Break Inherited: ${c.oldLimitBreak}★ → ${c.newLimitBreak}★</div>
+                ` : ''}
               ` : `
                 <div class="flex flex-wrap items-center justify-center gap-2">
                   <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 border border-sky-400/50 text-sky-300">Lv.1</span>
                   <span class="px-2.5 py-0.5 rounded-lg bg-slate-900 border border-slate-700" style="color: ${trait.color}">
                     Trait Kept: ${trait.name}
                   </span>
+                  ${c.keptLimitBreak > 0 ? `
+                    <span class="px-2.5 py-0.5 rounded-lg bg-yellow-500/20 border border-yellow-400/60 text-yellow-300 font-extrabold">
+                      ★ ${c.keptLimitBreak}★ Kept
+                    </span>
+                  ` : ''}
                 </div>
                 ${c.isTransform ? `
                   <div class="flex flex-wrap items-center justify-center gap-2 text-[11px] font-extrabold mt-0.5">
@@ -795,6 +832,9 @@ const EvoModule = {
     const existingPlus = existingTarget ? (existingTarget.plusLv || 0) : 0;
     const dupeTokenReward = targetUnit ? (RARITY_TOKEN_REWARD[targetUnit.rarity] || 100) : 0;
     const oldRanks = DataHelper.ensureUnitStatRanks(invItem);
+    const keptLb = Math.max(0, Math.min(5, Number(invItem.limitBreak) || 0));
+    const existingLb = existingTarget ? Math.max(0, Math.min(5, Number(existingTarget.limitBreak) || 0)) : 0;
+    const mergedLb = Math.max(existingLb, keptLb);
     const beforeStats = DataHelper.getUnitStats({ ...invItem, isEvo: false });
 
     let afterStats;
@@ -826,6 +866,7 @@ const EvoModule = {
         level: 1,
         plusLv: 0,
         isEvo: true,
+        limitBreak: existingTarget ? mergedLb : keptLb,
         statRanks: mergedRanks || upgradedRanks
       });
     } else {
@@ -886,7 +927,7 @@ const EvoModule = {
             `}
           `) : `
             <div class="text-slate-200 font-bold">• Transforms into exclusive <span class="text-orange-400">${targetUnit.name} (${targetUnit.rarity})</span> — cannot be rolled in Summon!</div>
-            <div class="text-slate-200 font-bold">• Resets to <span class="text-sky-300">Lv.1</span> (no +1 dupe bonus) &amp; <span class="text-fuchsia-300">keeps current Trait</span>.</div>
+            <div class="text-slate-200 font-bold">• Resets to <span class="text-sky-300">Lv.1</span> (no +1 dupe bonus), <span class="text-fuchsia-300">keeps current Trait</span> &amp; <span class="text-yellow-300">keeps ${keptLb}★ Limit Break</span>.</div>
             <div class="text-slate-200 font-bold">• Upgrades all Stat Ranks by <span class="text-amber-300">+1 Tier</span>: HP <span class="text-emerald-300">${oldRanks.hp}→${upgradedRanks.hp}</span> • ATK <span class="text-rose-300">${oldRanks.atk}→${upgradedRanks.atk}</span> • RNG <span class="text-sky-300">${oldRanks.range}→${upgradedRanks.range}</span>.</div>
           `) : `
             <div class="text-slate-200 font-bold">• Permanently grants <span class="text-emerald-400">+35% HP</span> and <span class="text-rose-400">+35% ATK</span> (stacks with Level, Trait &amp; Potential Ranks).</div>

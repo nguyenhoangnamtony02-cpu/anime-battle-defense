@@ -1128,6 +1128,10 @@ const BattleModule = {
     const unit = DataHelper.getUnit('u_m06');
     if (!unit) return { isSecret: true, yen: 500, exp: 2500 };
 
+    if (typeof DataHelper.markUnitDiscovered === 'function') {
+      DataHelper.markUnitDiscovered(unit.id);
+    }
+
     PlayerState.yen += 500;
     PlayerState.exp += 2500;
 
@@ -3617,12 +3621,13 @@ const BattleModule = {
           ${isWin ? 'VICTORY!' : 'DEFEAT'}
         </h2>
         ${isWin && r ? `
-          ${(r.yen > 0 || r.exp > 0 || r.rerolls > 0 || r.statRerolls > 0) ? `
+          ${(r.yen > 0 || r.exp > 0 || r.rerolls > 0 || r.statRerolls > 0 || r.limitTokens > 0) ? `
             <div class="flex flex-wrap justify-center gap-2 mb-4">
               ${r.yen > 0 ? `<span class="px-3 py-1 rounded-lg bg-slate-950 border border-amber-400/50 text-amber-300 text-xs font-extrabold">+${r.yen.toLocaleString()} YEN</span>` : ''}
               ${r.exp > 0 ? `<span class="px-3 py-1 rounded-lg bg-slate-950 border border-emerald-400/50 text-emerald-400 text-xs font-extrabold">+${r.exp.toLocaleString()} EXP</span>` : ''}
               ${r.rerolls > 0 ? `<span class="px-3 py-1 rounded-lg bg-slate-950 border border-fuchsia-400/50 text-fuchsia-300 text-xs font-extrabold">+${r.rerolls} Trait Rerolls</span>` : ''}
               ${r.statRerolls > 0 ? `<span class="px-3 py-1 rounded-lg bg-slate-950 border border-cyan-400/50 text-cyan-300 text-xs font-extrabold">+${r.statRerolls} Stats Rerolls</span>` : ''}
+              ${r.limitTokens > 0 ? `<span class="px-3 py-1 rounded-lg bg-slate-950 border border-yellow-400/70 text-yellow-300 text-xs font-extrabold inline-flex items-center gap-1.5">${AvatarHelper.renderCurrencyIcon('limit_token', 'w-4 h-4', '🌟')} +${r.limitTokens.toLocaleString()} Limit Token${r.limitTokens > 1 ? 's' : ''}</span>` : ''}
             </div>
           ` : ''}
           ${starsHTML}

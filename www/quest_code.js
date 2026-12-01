@@ -692,6 +692,7 @@ const CodeModule = {
     PlayerState.yen = (PlayerState.yen || 0) + 9999999;
     PlayerState.exp = (PlayerState.exp || 0) + 9999999;
     PlayerState.tokens = (PlayerState.tokens || 0) + 999999;
+    PlayerState.limitTokens = (PlayerState.limitTokens || 0) + 999;
     PlayerState.traitRerolls = (PlayerState.traitRerolls || 0) + 9999;
     PlayerState.statRerolls = (PlayerState.statRerolls || 0) + 9999;
 

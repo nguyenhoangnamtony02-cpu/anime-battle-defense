@@ -38,7 +38,8 @@ const ChallengeModule = {
         traitRerolls: 5,
         statRerolls: 3,
         yen: 50,
-        randomStars: 2
+        randomStars: 2,
+        limitTokens: 1
       }
     },
     {
@@ -65,7 +66,8 @@ const ChallengeModule = {
         traitRerolls: 25,
         statRerolls: 15,
         yen: 250,
-        randomStars: 5
+        randomStars: 5,
+        limitTokens: 5
       }
     },
     {
@@ -92,7 +94,8 @@ const ChallengeModule = {
         traitRerolls: 150,
         statRerolls: 100,
         yen: 900,
-        randomStars: 15
+        randomStars: 15,
+        limitTokens: 15
       }
     }
   ],
@@ -367,6 +370,7 @@ const ChallengeModule = {
     PlayerState.traitRerolls += r.traitRerolls;
     PlayerState.statRerolls += r.statRerolls;
     PlayerState.yen += r.yen;
+    PlayerState.limitTokens = (PlayerState.limitTokens || 0) + (r.limitTokens || 0);
 
     const starCounts = {};
     const pool = typeof STAR_LIST !== 'undefined' ? STAR_LIST : [];
@@ -404,6 +408,7 @@ const ChallengeModule = {
       exp: r.exp,
       rerolls: r.traitRerolls,
       statRerolls: r.statRerolls,
+      limitTokens: r.limitTokens || 0,
       rolledStars
     };
   },
@@ -595,6 +600,13 @@ const ChallengeModule = {
                           <span class="text-amber-200">Random ${r.randomStars} Stars</span>
                         </div>
                         <span class="text-[10px] font-bold text-slate-400">(from 6 Stars)</span>
+                      </div>
+                      <div class="col-span-2 neon-box rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2 border border-yellow-400/55 bg-yellow-500/10">
+                        <div class="flex items-center gap-2">
+                          ${AvatarHelper.renderCurrencyIcon('limit_token', 'w-5 h-5', '🌟')}
+                          <span class="text-yellow-300">+${r.limitTokens || 0} Limit Token${(r.limitTokens || 0) > 1 ? 's' : ''}</span>
+                        </div>
+                        <span class="text-[10px] font-extrabold text-yellow-200/80 uppercase">Exclusive</span>
                       </div>
                     </div>
                   </div>

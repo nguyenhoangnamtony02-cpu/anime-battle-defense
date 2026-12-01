@@ -33,7 +33,7 @@ const CHALLENGE_TIERS = [
     diff: 'EASY',
     emoji: '🟢',
     durationMs: 30 * 60 * 1000,
-    rewards: '+500 EXP • +50 YEN • +5 Trait • +3 Stats • 2 Random Stars'
+    rewards: '+500 EXP • +50 YEN • +5 Trait • +3 Stats • 2 Random Stars • +1 Limit Token'
   },
   {
     id: 'c24h',
@@ -41,7 +41,7 @@ const CHALLENGE_TIERS = [
     diff: 'HARD',
     emoji: '🟠',
     durationMs: 24 * 60 * 60 * 1000,
-    rewards: '+3,500 EXP • +250 YEN • +25 Trait • +15 Stats • 5 Random Stars'
+    rewards: '+3,500 EXP • +250 YEN • +25 Trait • +15 Stats • 5 Random Stars • +5 Limit Tokens'
   },
   {
     id: 'c7d',
@@ -49,7 +49,7 @@ const CHALLENGE_TIERS = [
     diff: 'EXTREME',
     emoji: '🔴',
     durationMs: 7 * 24 * 60 * 60 * 1000,
-    rewards: '+15,000 EXP • +900 YEN • +150 Trait • +100 Stats • 15 Random Stars'
+    rewards: '+15,000 EXP • +900 YEN • +150 Trait • +100 Stats • 15 Random Stars • +15 Limit Tokens'
   }
 ];
 

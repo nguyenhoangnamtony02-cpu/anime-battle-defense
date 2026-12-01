@@ -619,8 +619,54 @@ const UserRank = {
 
 const SaveManager = {
   STORAGE_KEY: 'animebattle_save_v2',
+  PREFS_KEY: 'tbd_ui_prefs_v1',
+  skipSummonAnim: false,
+  _prefsLoaded: false,
   modalOpen: false,
   autoSaveTimer: null,
+
+  loadPrefs() {
+    if (this._prefsLoaded) return;
+    this._prefsLoaded = true;
+    try {
+      const raw = localStorage.getItem(this.PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (typeof parsed.skipSummonAnim === 'boolean') {
+          this.skipSummonAnim = parsed.skipSummonAnim;
+        }
+      }
+    } catch (e) {}
+  },
+
+  savePrefs() {
+    try {
+      localStorage.setItem(this.PREFS_KEY, JSON.stringify({
+        skipSummonAnim: !!this.skipSummonAnim
+      }));
+    } catch (e) {}
+  },
+
+  isSkipSummonAnim() {
+    this.loadPrefs();
+    return !!this.skipSummonAnim;
+  },
+
+  toggleSkipSummonAnim() {
+    this.loadPrefs();
+    this.skipSummonAnim = !this.skipSummonAnim;
+    this.savePrefs();
+    if (typeof SoundFX !== 'undefined') SoundFX.play('click');
+    if (typeof UI !== 'undefined') {
+      UI.showToast(
+        this.skipSummonAnim
+          ? 'Skip Summon Animation: ON (Instant results)'
+          : 'Skip Summon Animation: OFF (Reveal 1-by-1)',
+        'info'
+      );
+    }
+    if (this.modalOpen) this.renderSettingsModal();
+  },
 
   saveToStorage() {
     if (typeof PlayerState === 'undefined') return;
@@ -766,6 +812,9 @@ const SaveManager = {
       Object.assign(PlayerState, parsed);
 
       // Re-sync derived states & modules safely after importing
+      if (typeof DataHelper !== 'undefined' && typeof DataHelper.syncDiscoveredUnits === 'function') {
+        DataHelper.syncDiscoveredUnits();
+      }
       if (typeof UserRank !== 'undefined') UserRank.ensureState();
       if (typeof QuestModule !== 'undefined') {
         QuestModule.ensureState();
@@ -828,6 +877,7 @@ const SaveManager = {
     const sfxPct = Math.round((SoundFX.volume || 0) * 100);
     const bgmPct = Math.round((MusicManager.volume || 0) * 100);
     const exportCode = this.exportSaveCode();
+    const skipSummon = this.isSkipSummonAnim();
 
     root.innerHTML = `
       <div onclick="if (event.target === this) SaveManager.closeSettingsModal()"
@@ -874,6 +924,24 @@ const SaveManager = {
                      class="flex-1 accent-purple-400 cursor-pointer" />
               <span id="bgm-vol-lbl" class="text-xs font-extrabold text-slate-200 w-10 text-right">${bgmPct}%</span>
             </div>
+          </div>
+
+          <!-- SUMMON ANIMATION TOGGLE -->
+          <div class="neon-box rounded-2xl p-3.5 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Skip Summon Animation</div>
+              <div class="text-[11px] font-bold text-slate-400">
+                ${skipSummon ? 'ON: Hiện thẳng bảng kết quả như cũ.' : 'OFF: Chạy hiệu ứng mở từng con một.'}
+              </div>
+            </div>
+            <button onclick="SaveManager.toggleSkipSummonAnim()"
+                    class="px-3.5 py-1.5 rounded-xl border text-xs font-extrabold uppercase shrink-0 transition ${
+                      skipSummon
+                        ? 'bg-amber-500/25 text-amber-300 border-amber-400/75 shadow-[0_0_12px_rgba(251,191,36,0.3)]'
+                        : 'bg-slate-800 text-slate-300 border-slate-600 hover:text-white'
+                    }">
+              ${skipSummon ? '⚡ SKIP: ON' : '🎬 ANIM: ON'}
+            </button>
           </div>
 
           <!-- EXPORT SAVE -->
@@ -1181,6 +1249,7 @@ const UI = {
   init() {
     SoundFX.init();
     MusicManager.init();
+    SaveManager.loadPrefs();
     UserRank.ensureState();
     if (typeof StageModule !== 'undefined') {
       this.defaultStageMode = StageModule.activeMode;
@@ -1427,7 +1496,7 @@ const UI = {
         }
       } else if (['unit', 'bag', 'skin', 'relic'].includes(tab)) {
         main.innerHTML = this.renderInventoryHub(tab);
-      } else if (['trait', 'stats_reroll', 'evo', 'machine'].includes(tab)) {
+      } else if (['trait', 'stats_reroll', 'evo', 'limit_break', 'machine'].includes(tab)) {
         main.innerHTML = this.renderUpgradeHub(tab);
       } else if (tab === 'summon') {
         main.innerHTML = typeof SummonModule !== 'undefined' ? SummonModule.render() : '';
@@ -1632,10 +1701,10 @@ const UI = {
               <button onclick="UI.switchTab('trait')" class="menu-tile tile-upgrade flex-1 text-left p-5 ui-stagger-in" style="--stagger: 160ms">
                 <div class="tile-inner items-end justify-between gap-2">
                   <div class="flex flex-col justify-between h-full min-w-0">
-                    <span class="text-xs font-extrabold uppercase tracking-widest text-purple-200/90">Trait • Stats • Evo • Tech</span>
+                    <span class="text-xs font-extrabold uppercase tracking-widest text-purple-200/90">Trait • Stats • Evo • Limit Break</span>
                     <div>
                       <div class="font-game text-3xl sm:text-4xl font-bold italic uppercase text-white drop-shadow">UPGRADE</div>
-                      <div class="text-xs font-bold text-purple-100/85 mt-0.5">Reroll Traits, Potential &amp; Evolve</div>
+                      <div class="text-xs font-bold text-purple-100/85 mt-0.5">Reroll, Evolve, Limit Break &amp; Tech</div>
                     </div>
                   </div>
                   ${tileChar('u_m05', 'w-24 h-24 sm:w-28 sm:h-28', '0.35s')}
@@ -1738,6 +1807,7 @@ const UI = {
       { id: 'trait',        label: 'Trait Reroll', color: 'from-fuchsia-600 to-purple-600 border-fuchsia-300' },
       { id: 'stats_reroll', label: 'Stats Reroll', color: 'from-cyan-600 to-sky-600 border-cyan-300' },
       { id: 'evo',          label: 'Evolution',    color: 'from-amber-500 to-orange-600 border-amber-300' },
+      { id: 'limit_break',  label: 'Limit Break',  color: 'from-yellow-500 to-amber-500 border-yellow-200' },
       { id: 'machine',      label: 'Machine',      color: 'from-emerald-600 to-teal-600 border-emerald-300' }
     ];
 
@@ -1745,6 +1815,7 @@ const UI = {
     if (activeSub === 'trait' && typeof TraitModule !== 'undefined') bodyHTML = TraitModule.render();
     else if (activeSub === 'stats_reroll' && typeof StatsRerollModule !== 'undefined') bodyHTML = StatsRerollModule.render();
     else if (activeSub === 'evo' && typeof EvoModule !== 'undefined') bodyHTML = EvoModule.render();
+    else if (activeSub === 'limit_break' && typeof LimitBreakModule !== 'undefined') bodyHTML = LimitBreakModule.render();
     else if (activeSub === 'machine' && typeof MachineModule !== 'undefined') bodyHTML = MachineModule.render();
 
     return `

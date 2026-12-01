@@ -1,7 +1,8 @@
 /* File: summon.js
    Hourly Rotating Banner (3 Random Mythicals Rate-Up every hour),
-   Live Pity Progress integrated directly into the Summon Reveal Popup (fits all 10 cards with zero scroll),
-   Cutscenes only for Mythical & Secret pulls + SoundFX */
+   Full Anime Gacha Intro Cinematic (Shooting Star + Summon Portal colored by highest pulled rarity)
+   + 1-by-1 Unit Reveal Sequence (respects Settings -> Skip Summon Animation)
+   + Live Pity Progress integrated into Summon Reveal Popup + SoundFX */
 
 const SummonModule = {
   COST_X1: 100,
@@ -9,14 +10,36 @@ const SummonModule = {
   lastResults: [],
   showResultModal: false,
   showRatesModal: false,
-  effectUnit: null, // Cutscene overlay for Mythical & Secret only
+
+  // Legacy instant-mode Mythical/Secret cutscene state (when Skip Summon Animation is ON)
+  effectUnit: null,
   effectPhase: 'reveal', // 'blackout' | 'reveal'
   effectLocked: false,
   effectTimers: [],
+
+  // Full Gacha Cinematic + 1-by-1 Reveal state (when Skip Summon Animation is OFF)
+  seqActive: false,
+  seqPhase: null, // 'intro' | 'reveal'
+  seqIntroStage: 'drop', // 'drop' | 'charge' | 'fakeout'
+  seqHighestRarity: 'Common',
+  seqIndex: 0,
+  seqSubPhase: 'reveal', // 'blackout' | 'reveal' (for Secret cards)
+  seqLocked: false,
+
   noticeMsg: '',
   timerHandle: null,
 
+  RARITY_FX: {
+    Common:   { primary: '#94a3b8', secondary: '#e2e8f0', glow: 'rgba(148,163,184,0.42)', bg: 'radial-gradient(circle, rgba(100,116,139,0.42) 0%, rgba(15,23,42,0.92) 55%, rgba(2,6,23,0.99) 100%)' },
+    Rare:     { primary: '#22d3ee', secondary: '#7dd3fc', glow: 'rgba(34,211,238,0.55)',  bg: 'radial-gradient(circle, rgba(6,182,212,0.5) 0%, rgba(12,74,110,0.78) 48%, rgba(2,6,23,0.98) 100%)' },
+    Epic:     { primary: '#e879f9', secondary: '#c084fc', glow: 'rgba(217,70,239,0.62)',  bg: 'radial-gradient(circle, rgba(192,38,211,0.55) 0%, rgba(88,28,135,0.82) 48%, rgba(2,6,23,0.98) 100%)' },
+    Legend:   { primary: '#facc15', secondary: '#fef08a', glow: 'rgba(250,204,21,0.72)',  bg: 'radial-gradient(circle, rgba(234,179,8,0.58) 0%, rgba(113,63,18,0.82) 48%, rgba(2,6,23,0.98) 100%)' },
+    Mythical: { primary: '#fb923c', secondary: '#fde047', glow: 'rgba(249,115,22,0.82)',  bg: 'radial-gradient(circle, rgba(249,115,22,0.62) 0%, rgba(124,45,18,0.84) 48%, rgba(2,6,23,0.98) 100%)' },
+    Secret:   { primary: '#ef4444', secondary: '#c084fc', glow: 'rgba(239,68,68,0.9)',    bg: 'radial-gradient(circle, rgba(239,68,68,0.65) 0%, rgba(126,34,206,0.78) 42%, rgba(2,6,23,0.99) 84%)' }
+  },
+
   init() {
+    this.injectSummonStyles();
     console.log('[SummonModule] Ready');
     if (this.timerHandle) clearInterval(this.timerHandle);
     this.timerHandle = setInterval(() => {
@@ -25,6 +48,68 @@ const SummonModule = {
         if (el) el.textContent = this.getCountdownText();
       }
     }, 1000);
+  },
+
+  injectSummonStyles() {
+    if (document.getElementById('summon-cinematic-styles')) return;
+    const style = document.createElement('style');
+    style.id = 'summon-cinematic-styles';
+    style.textContent = `
+      @keyframes smMeteorDrop {
+        0%   { transform: translate(42vw, -46vh) rotate(135deg) scale(0.55); opacity: 0; }
+        12%  { opacity: 1; }
+        82%  { transform: translate(0, 0) rotate(135deg) scale(1.25); opacity: 1; }
+        100% { transform: translate(-2vw, 2vh) rotate(135deg) scale(2.4); opacity: 0; }
+      }
+      @keyframes smPortalSpin {
+        0%   { transform: rotate(0deg) scale(0.86); }
+        50%  { transform: rotate(180deg) scale(1.06); }
+        100% { transform: rotate(360deg) scale(0.86); }
+      }
+      @keyframes smPortalSpinRev {
+        0%   { transform: rotate(360deg) scale(1.04); }
+        50%  { transform: rotate(180deg) scale(0.92); }
+        100% { transform: rotate(0deg) scale(1.04); }
+      }
+      @keyframes smCoreCharge {
+        0%   { transform: scale(0.35); opacity: 0.45; }
+        60%  { transform: scale(1.25); opacity: 1; }
+        100% { transform: scale(2.6); opacity: 0; }
+      }
+      @keyframes smCardRevealPop {
+        0%   { opacity: 0; transform: scale(0.58) translateY(26px); }
+        62%  { opacity: 1; transform: scale(1.05) translateY(-4px); }
+        100% { opacity: 1; transform: scale(1) translateY(0); }
+      }
+      @keyframes smCardFlash {
+        0%   { opacity: 0.9; }
+        100% { opacity: 0; }
+      }
+      @keyframes smTwinkle {
+        0%, 100% { opacity: 0.2; transform: scale(0.7); }
+        50%      { opacity: 0.95; transform: scale(1.25); }
+      }
+      @keyframes smBeamSweep {
+        0%   { transform: scaleY(0.1) scaleX(0.3); opacity: 0; }
+        35%  { transform: scaleY(1.2) scaleX(1.1); opacity: 0.95; }
+        100% { transform: scaleY(1.6) scaleX(2.4); opacity: 0; }
+      }
+      .sm-meteor-drop    { animation: smMeteorDrop 1.05s cubic-bezier(0.22, 0.85, 0.36, 1) forwards; }
+      .sm-portal-spin    { animation: smPortalSpin 6s linear infinite; }
+      .sm-portal-spin-r  { animation: smPortalSpinRev 4.5s linear infinite; }
+      .sm-core-charge    { animation: smCoreCharge 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+      .sm-card-pop       { animation: smCardRevealPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+      .sm-card-flash     { animation: smCardFlash 0.45s ease-out forwards; }
+      .sm-twinkle        { animation: smTwinkle var(--dur, 1.8s) ease-in-out var(--delay, 0s) infinite; }
+      .sm-beam-sweep     { animation: smBeamSweep 0.72s ease-out forwards; }
+    `;
+    document.head.appendChild(style);
+  },
+
+  isSkipAnimEnabled() {
+    return typeof SaveManager !== 'undefined' &&
+      typeof SaveManager.isSkipSummonAnim === 'function' &&
+      SaveManager.isSkipSummonAnim();
   },
 
   getCurrentHourBucket() {
@@ -101,6 +186,9 @@ const SummonModule = {
     }
 
     const unit = pool[Math.floor(Math.random() * pool.length)];
+    if (typeof DataHelper.markUnitDiscovered === 'function') {
+      DataHelper.markUnitDiscovered(unit.id);
+    }
     // Duplicate Check: Existing unit gains +1 (up to UserRank maxPlus), overflow converts into Tokens by rarity
     const existing = PlayerState.inventory.find(i => i.unitId === unit.id);
     if (existing) {
@@ -133,9 +221,13 @@ const SummonModule = {
     const cost = count === 10 ? this.COST_X10 : this.COST_X1;
     if (PlayerState.yen < cost) {
       this.noticeMsg = `Not enough YEN! Need ${cost.toLocaleString()} YEN.`;
+      if (typeof SoundFX !== 'undefined') SoundFX.play('error');
       this.refresh();
       return;
     }
+
+    this.injectSummonStyles();
+    this.clearEffectTimers();
 
     this.noticeMsg = '';
     PlayerState.yen -= cost;
@@ -146,50 +238,208 @@ const SummonModule = {
       pulled.push(this.rollOneUnit(featured));
     }
 
+    if (typeof SaveManager !== 'undefined') SaveManager.saveToStorage();
+    if (typeof QuestModule !== 'undefined' && typeof QuestModule.checkSummonDelta === 'function') {
+      QuestModule.checkSummonDelta();
+    }
+
     this.lastResults = pulled;
     this.showResultModal = true;
+    this.effectUnit = null;
+    this.seqActive = false;
+    this.seqPhase = null;
 
-    // Cutscene ONLY for Mythical and Secret
-    const cutscenePulls = pulled
-      .map(entry => entry.unit)
-      .filter(u => ['Mythical', 'Secret'].includes(u.rarity))
-      .sort((a, b) => DataHelper.getRarity(b.rarity).order - DataHelper.getRarity(a.rarity).order);
+    // 1. SKIP ANIMATION ON (Settings) -> Classic instant behavior
+    if (this.isSkipAnimEnabled()) {
+      const cutscenePulls = pulled
+        .map(entry => entry.unit)
+        .filter(u => ['Mythical', 'Secret'].includes(u.rarity))
+        .sort((a, b) => DataHelper.getRarity(b.rarity).order - DataHelper.getRarity(a.rarity).order);
 
-    this.clearEffectTimers();
-    this.effectUnit = cutscenePulls.length > 0 ? cutscenePulls[0] : null;
-    if (this.effectUnit) {
-      this.effectLocked = true;
-      const isSecret = this.effectUnit.rarity === 'Secret';
+      this.effectUnit = cutscenePulls.length > 0 ? cutscenePulls[0] : null;
+      if (this.effectUnit) {
+        this.effectLocked = true;
+        const isSecret = this.effectUnit.rarity === 'Secret';
 
-      if (isSecret) {
-        if (typeof SoundFX !== 'undefined') SoundFX.play('boss');
-        // Phase 1: Pitch-black screen for 2 full seconds
-        this.effectPhase = 'blackout';
+        if (isSecret) {
+          if (typeof SoundFX !== 'undefined') SoundFX.play('boss');
+          this.effectPhase = 'blackout';
 
-        // Phase 2: Explode, brighten screen & reveal Secret unit with radiant aura
-        this.effectTimers.push(setTimeout(() => {
-          if (!this.effectUnit) return;
-          if (typeof SoundFX !== 'undefined') SoundFX.play('secret');
+          this.effectTimers.push(setTimeout(() => {
+            if (!this.effectUnit) return;
+            if (typeof SoundFX !== 'undefined') SoundFX.play('secret');
+            this.effectPhase = 'reveal';
+            this.refresh();
+          }, 2000));
+
+          this.effectTimers.push(setTimeout(() => {
+            this.unlockCutsceneHint();
+          }, 3600));
+        } else {
+          if (typeof SoundFX !== 'undefined') SoundFX.play('mythic');
           this.effectPhase = 'reveal';
-          this.refresh();
-        }, 2000));
-
-        // Unlock click-to-continue after reveal animation settles
-        this.effectTimers.push(setTimeout(() => {
-          this.unlockCutsceneHint();
-        }, 3600));
-      } else {
-        if (typeof SoundFX !== 'undefined') SoundFX.play('mythic');
-        this.effectPhase = 'reveal';
-        this.effectTimers.push(setTimeout(() => {
-          this.unlockCutsceneHint();
-        }, 2200));
+          this.effectTimers.push(setTimeout(() => {
+            this.unlockCutsceneHint();
+          }, 2200));
+        }
+      } else if (typeof SoundFX !== 'undefined') {
+        SoundFX.play('summon');
       }
-    } else if (typeof SoundFX !== 'undefined') {
+
+      UI.renderHUD();
+      this.refresh();
+      return;
+    }
+
+    // 2. SKIP ANIMATION OFF (Default) -> Opening Portal/Meteor Cinematic -> 1-by-1 Reveal!
+    const highestUnit = [...pulled]
+      .map(e => e.unit)
+      .sort((a, b) => DataHelper.getRarity(b.rarity).order - DataHelper.getRarity(a.rarity).order)[0];
+
+    this.seqActive = true;
+    this.seqPhase = 'intro';
+    this.seqIntroStage = 'drop';
+    this.seqHighestRarity = highestUnit ? highestUnit.rarity : 'Common';
+    this.seqIndex = 0;
+    this.seqSubPhase = 'reveal';
+    this.seqLocked = true;
+
+    const isSecretPull = this.seqHighestRarity === 'Secret';
+    const isMythicPull = this.seqHighestRarity === 'Mythical';
+
+    if (typeof SoundFX !== 'undefined') {
       SoundFX.play('summon');
     }
 
+    // Meteor hits portal -> Charge burst (1000ms)
+    this.effectTimers.push(setTimeout(() => {
+      if (!this.seqActive || this.seqPhase !== 'intro') return;
+      this.seqIntroStage = 'charge';
+      if (typeof SoundFX !== 'undefined') {
+        if (isSecretPull) SoundFX.play('boss');
+        else if (isMythicPull) SoundFX.play('mythic');
+        else if (this.seqHighestRarity === 'Legend') SoundFX.play('claim');
+        else SoundFX.play('wave');
+      }
+      this.refresh();
+    }, 980));
+
+    // Secret / Mythical get a brief dramatic crack/upgrade hype beat before card #1
+    if (isSecretPull || isMythicPull) {
+      this.effectTimers.push(setTimeout(() => {
+        if (!this.seqActive || this.seqPhase !== 'intro') return;
+        this.seqIntroStage = 'fakeout';
+        if (typeof SoundFX !== 'undefined') {
+          SoundFX.play(isSecretPull ? 'secret' : 'explosion');
+        }
+        this.refresh();
+      }, 1580));
+
+      this.effectTimers.push(setTimeout(() => {
+        if (!this.seqActive || this.seqPhase !== 'intro') return;
+        this.startRevealAtIndex(0);
+      }, 2280));
+    } else {
+      this.effectTimers.push(setTimeout(() => {
+        if (!this.seqActive || this.seqPhase !== 'intro') return;
+        this.startRevealAtIndex(0);
+      }, 1680));
+    }
+
     UI.renderHUD();
+    this.refresh();
+  },
+
+  startRevealAtIndex(idx) {
+    this.clearEffectTimers();
+    if (!this.seqActive) return;
+
+    if (idx >= this.lastResults.length) {
+      this.finishSequenceToSummary();
+      return;
+    }
+
+    this.seqPhase = 'reveal';
+    this.seqIndex = idx;
+    const entry = this.lastResults[idx];
+    const rarity = entry && entry.unit ? entry.unit.rarity : 'Common';
+
+    if (rarity === 'Secret') {
+      // Dramatic Secret blackout suspense -> explosive reveal
+      this.seqSubPhase = 'blackout';
+      this.seqLocked = true;
+      if (typeof SoundFX !== 'undefined') SoundFX.play('boss');
+      this.refresh();
+
+      this.effectTimers.push(setTimeout(() => {
+        if (!this.seqActive || this.seqIndex !== idx) return;
+        this.seqSubPhase = 'reveal';
+        if (typeof SoundFX !== 'undefined') SoundFX.play('secret');
+        this.refresh();
+      }, 1450));
+
+      this.effectTimers.push(setTimeout(() => {
+        if (!this.seqActive || this.seqIndex !== idx) return;
+        this.seqLocked = false;
+        this.updateSeqNextHint();
+      }, 2550));
+      return;
+    }
+
+    this.seqSubPhase = 'reveal';
+    this.seqLocked = true;
+
+    if (typeof SoundFX !== 'undefined') {
+      if (rarity === 'Mythical') SoundFX.play('mythic');
+      else if (rarity === 'Legend') SoundFX.play('claim');
+      else if (rarity === 'Epic') SoundFX.play('deploy');
+      else SoundFX.play('summon');
+    }
+
+    const lockMs = rarity === 'Mythical' ? 950 : rarity === 'Legend' ? 420 : 180;
+    this.refresh();
+
+    this.effectTimers.push(setTimeout(() => {
+      if (!this.seqActive || this.seqIndex !== idx) return;
+      this.seqLocked = false;
+      this.updateSeqNextHint();
+    }, lockMs));
+  },
+
+  updateSeqNextHint() {
+    const el = document.getElementById('summon-seq-hint');
+    if (!el) return;
+    const isLast = this.seqIndex >= this.lastResults.length - 1;
+    el.innerHTML = `
+      <span class="px-5 py-2 rounded-xl bg-white/15 border border-white/40 text-white font-game text-xs sm:text-sm uppercase tracking-widest animate-pulse">
+        ${isLast ? 'Tap anywhere to view summary ▶' : `Tap anywhere for next (${this.seqIndex + 2}/${this.lastResults.length}) ▶`}
+      </span>
+    `;
+  },
+
+  nextReveal() {
+    if (!this.seqActive || this.seqPhase !== 'reveal' || this.seqLocked) return;
+    this.startRevealAtIndex(this.seqIndex + 1);
+  },
+
+  skipSequence() {
+    this.clearEffectTimers();
+    this.seqActive = false;
+    this.seqPhase = null;
+    this.seqLocked = false;
+    this.effectUnit = null;
+    this.effectLocked = false;
+    this.showResultModal = true;
+    if (typeof SoundFX !== 'undefined') SoundFX.play('click');
+    this.refresh();
+  },
+
+  finishSequenceToSummary() {
+    this.clearEffectTimers();
+    this.seqActive = false;
+    this.seqPhase = null;
+    this.seqLocked = false;
+    this.showResultModal = true;
     this.refresh();
   },
 
@@ -222,7 +472,7 @@ const SummonModule = {
   },
 
   closeResultModal() {
-    if (this.effectLocked) return;
+    if (this.effectLocked || this.seqActive) return;
     this.clearEffectTimers();
     this.showResultModal = false;
     this.effectUnit = null;
@@ -287,7 +537,238 @@ const SummonModule = {
     `;
   },
 
+  // FULL GACHA OPENING CINEMATIC + 1-BY-1 REVEAL OVERLAY
+  renderSequenceOverlay() {
+    if (!this.seqActive) return '';
+
+    const skipBtnHTML = `
+      <button onclick="event.stopPropagation(); SummonModule.skipSequence()"
+              class="fixed top-4 right-5 z-[60] px-4 py-2 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-slate-500/80 text-slate-100 font-game text-xs uppercase tracking-wider font-bold shadow-xl backdrop-blur-md transition active:scale-95">
+        SKIP ▶▶
+      </button>
+    `;
+
+    // ---- PHASE 1: OPENING SHOOTING STAR & SUMMON PORTAL CINEMATIC ----
+    if (this.seqPhase === 'intro') {
+      const topRarity = this.seqHighestRarity || 'Common';
+      // During initial drop, Mythical/Secret tease with bright gold before upgrading on fakeout!
+      const displayRarity = (this.seqIntroStage === 'drop' && (topRarity === 'Mythical' || topRarity === 'Secret'))
+        ? 'Legend'
+        : topRarity;
+      const fx = this.RARITY_FX[displayRarity] || this.RARITY_FX.Common;
+      const isFakeout = this.seqIntroStage === 'fakeout';
+      const isCharge = this.seqIntroStage === 'charge';
+
+      const starsBg = Array.from({ length: 24 }, (_, i) => {
+        const lx = ((i * 37 + 11) % 94) + 3;
+        const ty = ((i * 53 + 7) % 90) + 5;
+        const sz = (i % 3) + 2;
+        return `<span class="sm-twinkle absolute rounded-full bg-white pointer-events-none"
+                      style="left:${lx}%; top:${ty}%; width:${sz}px; height:${sz}px; --dur:${(1.2 + (i % 5) * 0.35).toFixed(2)}s; --delay:${((i % 7) * 0.18).toFixed(2)}s;"></span>`;
+      }).join('');
+
+      const introTitle = isFakeout
+        ? (topRarity === 'Secret' ? '⚡ ANOMALY BREAK • SECRET SIGNAL! ⚡' : '🔥 LIMIT BREAK • MYTHICAL AURA! 🔥')
+        : isCharge
+          ? 'SUMMON GATE OPENING...'
+          : 'CALLING FROM THE STARS...';
+
+      return `
+        <div class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center overflow-hidden select-none"
+             style="background: ${isFakeout && topRarity === 'Secret' ? 'radial-gradient(circle, rgba(239,68,68,0.55) 0%, rgba(88,28,135,0.65) 40%, #000000 85%)' : fx.bg};">
+          ${skipBtnHTML}
+          ${starsBg}
+
+          <div class="${isFakeout || isCharge ? 'evo-stage-shake' : ''} relative w-full h-full flex flex-col items-center justify-center">
+            <!-- Rotating Summon Magic Gate -->
+            <div class="relative w-72 h-72 sm:w-80 sm:h-80 flex items-center justify-center">
+              <div class="sm-portal-spin absolute inset-0 rounded-full border-4 border-dashed pointer-events-none"
+                   style="border-color: ${fx.primary}; box-shadow: 0 0 55px ${fx.glow}, inset 0 0 40px ${fx.glow};"></div>
+              <div class="sm-portal-spin-r absolute inset-6 rounded-full border-2 pointer-events-none opacity-85"
+                   style="border-color: ${fx.secondary}; box-shadow: 0 0 32px ${fx.glow};"></div>
+
+              <!-- Central Portal Core -->
+              <div class="w-28 h-28 rounded-full pointer-events-none transition-all duration-300 ${isCharge || isFakeout ? 'sm-core-charge' : 'animate-pulse'}"
+                   style="background: radial-gradient(circle, #ffffff 0%, ${fx.secondary} 38%, ${fx.primary} 72%, transparent 100%); box-shadow: 0 0 70px ${fx.primary};"></div>
+
+              <!-- Falling Shooting Star Meteor (Drop Stage) -->
+              ${this.seqIntroStage === 'drop' ? `
+                <div class="sm-meteor-drop absolute pointer-events-none flex items-center">
+                  <div class="w-10 h-10 rounded-full bg-white"
+                       style="box-shadow: 0 0 35px #ffffff, 0 0 70px ${fx.primary};"></div>
+                  <div class="w-56 h-3 -ml-4 rounded-full"
+                       style="background: linear-gradient(90deg, #ffffff 0%, ${fx.primary} 35%, transparent 100%);"></div>
+                </div>
+              ` : ''}
+
+              <!-- Impact Shockwaves & Beam Sweep (Charge / Fakeout Stage) -->
+              ${(isCharge || isFakeout) ? `
+                <div class="shockwave-ring absolute w-36 h-36 rounded-full pointer-events-none"
+                     style="border: 10px solid ${fx.primary}; box-shadow: 0 0 44px ${fx.primary};"></div>
+                <div class="shockwave-ring absolute w-36 h-36 rounded-full pointer-events-none"
+                     style="border: 6px solid #ffffff; animation-delay: 0.12s;"></div>
+                <div class="sm-beam-sweep absolute w-24 h-[120vh] pointer-events-none"
+                     style="background: linear-gradient(90deg, transparent 0%, ${fx.primary} 35%, #ffffff 50%, ${fx.primary} 65%, transparent 100%);"></div>
+              ` : ''}
+            </div>
+
+            <div class="mt-8 px-5 py-1.5 rounded-full bg-slate-950/80 border text-xs sm:text-sm font-extrabold uppercase tracking-[0.26em] shadow-lg"
+                 style="color: ${fx.secondary}; border-color: ${fx.primary};">
+              ${introTitle}
+            </div>
+          </div>
+
+          ${isFakeout ? `
+            <div class="sm-card-flash fixed inset-0 z-50 pointer-events-none"
+                 style="background: radial-gradient(circle, #ffffff 0%, ${fx.primary} 65%, transparent 100%);"></div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    // ---- PHASE 2: 1-BY-1 UNIT REVEAL ----
+    const entry = this.lastResults[this.seqIndex];
+    if (!entry || !entry.unit) return '';
+    const u = entry.unit;
+    const r = DataHelper.getRarity(u.rarity);
+    const fx = this.RARITY_FX[u.rarity] || this.RARITY_FX.Common;
+    const total = this.lastResults.length;
+    const isLast = this.seqIndex >= total - 1;
+
+    // Secret Unit Suspense Blackout inside 1-by-1 Reveal
+    if (u.rarity === 'Secret' && this.seqSubPhase === 'blackout') {
+      return `
+        <div class="fixed inset-0 z-50 bg-black flex flex-col items-center justify-center overflow-hidden select-none">
+          ${skipBtnHTML}
+          <div class="secret-void-core w-36 h-36 rounded-full pointer-events-none"
+               style="background: radial-gradient(circle, #ffffff 0%, #ef4444 30%, #7e22ce 65%, transparent 100%); box-shadow: 0 0 85px rgba(239,68,68,0.9);"></div>
+          <div class="mt-8 text-xs font-extrabold uppercase tracking-[0.3em] text-rose-300/80 animate-pulse">
+            ${this.seqIndex + 1} / ${total} • SECRET PRESENCE DETECTED...
+          </div>
+        </div>
+      `;
+    }
+
+    const isSecret = u.rarity === 'Secret';
+    const isMythic = u.rarity === 'Mythical';
+    const isLegend = u.rarity === 'Legend';
+    const showSunburst = isSecret || isMythic || isLegend;
+
+    let statusBadgeHTML = `<span class="px-3 py-1 rounded-xl bg-emerald-500/20 border border-emerald-400/70 text-emerald-300 text-xs font-extrabold uppercase">★ NEW UNIT!</span>`;
+    if (entry.status === 'PLUS') {
+      statusBadgeHTML = `<span class="px-3 py-1 rounded-xl bg-sky-500/20 border border-sky-400/70 text-sky-300 text-xs font-extrabold uppercase">DUPLICATE +1 • ${entry.levelLabel}</span>`;
+    } else if (entry.status === 'TOKEN') {
+      statusBadgeHTML = `<span class="px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-400/70 text-amber-300 text-xs font-extrabold uppercase">MAX +100 • +${entry.tokenGain} TOKENS</span>`;
+    }
+
+    const sparksHTML = (isSecret || isMythic)
+      ? Array.from({ length: isSecret ? 24 : 16 }, (_, i) => {
+          const angle = (i / (isSecret ? 24 : 16)) * Math.PI * 2;
+          const dist = 155 + (i % 4) * 58;
+          const tx = Math.round(Math.cos(angle) * dist);
+          const ty = Math.round(Math.sin(angle) * dist);
+          const col = i % 2 === 0 ? fx.primary : fx.secondary;
+          return `<span class="spark-particle absolute w-3 h-3 rounded-full pointer-events-none"
+                        style="background:${col}; box-shadow:0 0 14px ${col}; --tx:${tx}px; --ty:${ty}px;"></span>`;
+        }).join('')
+      : '';
+
+    const progressDotsHTML = total > 1
+      ? `
+        <div class="flex items-center justify-center gap-2 mt-4">
+          ${this.lastResults.map((res, idx) => {
+            const dotR = DataHelper.getRarity(res.unit.rarity);
+            const revealed = idx <= this.seqIndex;
+            const current = idx === this.seqIndex;
+            return `
+              <span class="rounded-full transition-all duration-200 ${current ? 'w-3.5 h-3.5 ring-2 ring-white scale-110' : 'w-2.5 h-2.5'}"
+                    style="background: ${revealed ? dotR.color : 'rgba(51,65,85,0.85)'}; ${current ? `box-shadow: 0 0 12px ${dotR.color};` : ''}"></span>
+            `;
+          }).join('')}
+        </div>
+      `
+      : '';
+
+    return `
+      <div onclick="SummonModule.nextReveal()"
+           class="fixed inset-0 z-50 bg-slate-950 flex flex-col items-center justify-center p-5 cursor-pointer overflow-hidden select-none"
+           style="background: ${fx.bg};">
+        ${skipBtnHTML}
+
+        <!-- Top-Left Counter -->
+        <div class="fixed top-4 left-5 z-[60] px-4 py-1.5 rounded-xl bg-slate-950/85 border border-slate-700 text-xs font-extrabold uppercase tracking-widest text-slate-200 backdrop-blur-md">
+          SUMMON <span class="text-sky-300">${this.seqIndex + 1}</span> / ${total}
+        </div>
+
+        <div class="${isSecret || isMythic ? 'evo-stage-shake' : ''} relative w-full h-full flex flex-col items-center justify-center">
+          ${showSunburst ? `
+            <div class="sunburst-spin fixed w-[820px] h-[820px] rounded-full pointer-events-none opacity-25"
+                 style="background: repeating-conic-gradient(from 0deg, ${fx.primary} 0deg 8deg, ${fx.secondary} 8deg 12deg, transparent 12deg 24deg);"></div>
+          ` : ''}
+
+          ${(isSecret || isMythic || isLegend) ? `
+            <div class="shockwave-ring fixed w-44 h-44 rounded-full pointer-events-none"
+                 style="border: 10px solid ${fx.primary}; box-shadow: 0 0 42px ${fx.primary};"></div>
+          ` : ''}
+
+          ${sparksHTML ? `<div class="fixed inset-0 flex items-center justify-center pointer-events-none">${sparksHTML}</div>` : ''}
+
+          <!-- Keyed by seqIndex via unique wrapper so pop animation retriggers cleanly on every card -->
+          <div id="summon-card-stage-${this.seqIndex}" class="sm-card-pop relative z-20 flex flex-col items-center text-center max-w-lg">
+            <div class="px-5 py-1 rounded-full text-xs font-extrabold uppercase tracking-[0.26em] mb-3 border-2 shadow-lg"
+                 style="color: ${r.color}; border-color: ${r.border}; background: rgba(2,6,23,0.88); box-shadow: 0 0 22px ${fx.glow};">
+              ${isSecret ? '★ SECRET AWAKENED ★' : `${u.rarity.toUpperCase()} UNIT`}
+            </div>
+
+            <div class="relative flex items-center justify-center my-2">
+              <div class="absolute w-52 h-52 rounded-full blur-2xl opacity-65 pointer-events-none"
+                   style="background: radial-gradient(circle, ${fx.secondary} 0%, ${fx.primary} 55%, transparent 75%);"></div>
+              ${isSecret ? `
+                <div class="secret-aura-ring absolute w-60 h-60 rounded-full pointer-events-none"
+                     style="background: conic-gradient(from 0deg, rgba(239,68,68,0.85), rgba(250,204,21,0.75), rgba(168,85,247,0.85), rgba(239,68,68,0.85)); filter: blur(18px);"></div>
+              ` : ''}
+              <div class="relative z-10 p-2 rounded-3xl bg-slate-950/45 border-2 shadow-2xl"
+                   style="border-color: ${r.border}; box-shadow: 0 0 36px ${fx.glow};">
+                ${AvatarHelper.renderImg(u, 'unit', 'w-40 h-40 sm:w-48 sm:h-48')}
+              </div>
+            </div>
+
+            <div class="font-game text-4xl sm:text-5xl font-bold italic uppercase tracking-wider mt-1"
+                 style="color: ${r.color}; text-shadow: 0 0 26px ${fx.glow};">
+              ${u.name}
+            </div>
+
+            <div class="mt-2.5 flex flex-wrap items-center justify-center gap-2">
+              ${statusBadgeHTML}
+              <span class="px-3 py-1 rounded-xl bg-slate-950/85 border border-slate-700 text-xs font-bold text-slate-200">
+                HP ${u.hp.toLocaleString()} • ATK ${u.atk.toLocaleString()} • ${u.type}
+              </span>
+            </div>
+
+            ${progressDotsHTML}
+
+            <div id="summon-seq-hint" class="mt-5 min-h-[40px] flex items-center justify-center">
+              ${this.seqLocked ? `
+                <span class="text-xs font-extrabold uppercase tracking-widest text-slate-300/75">
+                  Summoning...
+                </span>
+              ` : `
+                <span class="px-5 py-2 rounded-xl bg-white/15 border border-white/40 text-white font-game text-xs sm:text-sm uppercase tracking-widest animate-pulse">
+                  ${isLast ? 'Tap anywhere to view summary ▶' : `Tap anywhere for next (${this.seqIndex + 2}/${total}) ▶`}
+                </span>
+              `}
+            </div>
+          </div>
+        </div>
+
+        <div class="sm-card-flash fixed inset-0 z-50 pointer-events-none"
+             style="background: radial-gradient(circle, #ffffff 0%, ${fx.primary} 65%, transparent 100%);"></div>
+      </div>
+    `;
+  },
+
   renderCutsceneOverlay() {
+    if (this.seqActive) return '';
     const u = this.effectUnit;
     if (!u) return '';
     const r = DataHelper.getRarity(u.rarity);
@@ -438,7 +919,7 @@ const SummonModule = {
 
   // Live Summon Reveal Popup — Sized in % (never vh!) so all 10 cards fit cleanly with ZERO scroll
   renderResultModal() {
-    if (!this.showResultModal || this.effectUnit) return '';
+    if (!this.showResultModal || this.effectUnit || this.seqActive) return '';
 
     const isSingle = this.lastResults.length === 1;
 
@@ -641,6 +1122,7 @@ const SummonModule = {
     const featured = this.getFeaturedMythicals();
 
     return `
+      ${this.renderSequenceOverlay()}
       ${this.renderCutsceneOverlay()}
       ${this.renderResultModal()}
       ${this.renderRatesModal(featured)}

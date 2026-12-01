@@ -1,15 +1,16 @@
 /* File: www/sw.js
    Offline-Resilient Service Worker for THE BATTLE DEFENSE
    - Network-First for HTML / JS / JSON (always gets latest GitHub updates when online)
-   - Cache-First + Background Refresh for Tailwind CDN, Google Fonts, Images & Audio (never loses UI offline) */
+   - Cache-First + Silent Refresh for Tailwind, Fonts, Sprites, VFX & Audio */
 
-const CACHE_NAME = 'tbd-offline-cache-v1';
+const CACHE_NAME = 'tbd-offline-cache-v3';
 
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './logo.jpg',
+  './vendor/tailwind.js',
   './data.js',
   './deck.js',
   './bag.js',
@@ -18,6 +19,7 @@ const CORE_ASSETS = [
   './trait.js',
   './stats_reroll.js',
   './evo.js',
+  './limit_break.js',
   './machine.js',
   './story.js',
   './challenge.js',
