@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#050918" />
+  <title>THE BATTLE DEFENSE — Tải Game (Android / iOS / PC)</title>
+  <link rel="icon" href="logo.jpg" />
+  <link rel="apple-touch-icon" href="logo.jpg" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Fonts: Inter & Fredoka (Game Display) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            game: ['Fredoka', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-[#050918] text-slate-100 min-h-screen overflow-x-hidden selection:bg-sky-500/40 selection:text-white">
+
+  <!-- Background Ambient Glows -->
+  <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10">
+    <div class="absolute -top-32 -left-24 w-96 h-96 rounded-full bg-sky-600/20 blur-3xl"></div>
+    <div class="absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-orange-500/15 blur-3xl"></div>
+    <div class="absolute -bottom-32 left-1/3 w-96 h-96 rounded-full bg-indigo-600/20 blur-3xl"></div>
+  </div>
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-md border-b border-sky-400/20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand -->
+      <a href="#" class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 p-0.5 shadow-lg shadow-sky-500/30 shrink-0 overflow-hidden">
+          <img
+            src="logo.jpg"
+            onerror="this.onerror=null;this.src='www/logo.jpg';this.onerror=function(){this.src='https://placehold.co/120x120/0f172a/38bdf8?text=TBD';};"
+            alt="THE BATTLE DEFENSE Logo"
+            class="w-full h-full object-cover rounded-[10px]"
+          />
+        </div>
+        <div class="min-w-0">
+          <div class="font-game text-lg sm:text-xl font-bold italic uppercase tracking-wide leading-none truncate">
+            <span class="text-white">THE BATTLE</span>
+            <span class="text-sky-400 ml-1">DEFENSE</span>
+          </div>
+          <div class="text-[11px] font-bold text-slate-400 truncate">Anime Cat Tower Defense</div>
+        </div>
+      </a>
+
+      <!-- Quick Actions -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <a
+          id="nav-discord-link"
+          href="https://discord.gg/Ez47NhMWpp"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-3.5 py-2 rounded-xl bg-[#5865F2] hover:bg-[#4752C4] text-white text-xs font-extrabold uppercase tracking-wide transition shadow-md shadow-indigo-500/25 flex items-center gap-1.5"
+        >
+          <svg class="w-4 h-4 fill-current" viewBox="0 0 127.14 96.36" aria-hidden="true">
+            <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/>
+          </svg>
+          <span class="hidden sm:inline">Discord</span>
+        </a>
+        <a
+          id="nav-play-link"
+          href="www/index.html"
+          class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:brightness-110 text-white text-xs font-extrabold uppercase tracking-wide transition shadow-md shadow-orange-500/30"
+        >
+          Chơi Ngay ▶
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex flex-col gap-10 sm:gap-14">
+
+    <!-- HERO SECTION -->
+    <section class="relative rounded-3xl bg-gradient-to-br from-slate-900/95 via-blue-950/75 to-slate-900/95 border border-sky-400/35 p-6 sm:p-10 shadow-2xl shadow-sky-950/60 overflow-hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <!-- Left Copy -->
+        <div class="lg:col-span-7 flex flex-col gap-4 text-center lg:text-left">
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2">
+            <span class="px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/60 text-amber-300 text-xs font-extrabold uppercase tracking-wider">
+              🔥 Update 1 Live
+            </span>
+            <span class="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-xs font-extrabold uppercase tracking-wider">
+              Miễn Phí 100%
+            </span>
+            <span id="device-badge" class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/50 text-sky-300 text-xs font-extrabold">
+              Đang kiểm tra thiết bị...
+            </span>
+          </div>
+
+          <h1 class="font-game text-4xl sm:text-5xl lg:text-6xl font-bold italic uppercase tracking-wide leading-tight">
+            <span class="text-white">THE BATTLE</span>
+            <span class="text-sky-400 block sm:inline sm:ml-2">DEFENSE</span>
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl mx-auto lg:mx-0">
+            Game chiến thuật thủ thành 2D phong cách <b>Anime × The Battle Cats</b>. Chiêu mộ hơn <b>49+ Unit</b> (Mythical, Secret, Exclusive), vượt <b>90 màn Story</b> với cơ chế riêng từng Map, cày <b>Battle Pass 50 cấp</b>, săn Relic &amp; nâng cấp Trait Monarch!
+          </p>
+
+          <!-- Primary CTA Buttons -->
+          <div class="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
+            <a
+              id="hero-primary-btn"
+              href="#download-section"
+              class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:brightness-110 text-white font-game text-base sm:text-lg uppercase tracking-wider font-bold border border-amber-300/80 shadow-lg shadow-orange-500/35 transition active:scale-95 text-center"
+            >
+              ⬇ Tải Game Ngay
+            </a>
+            <a
+              id="hero-web-btn"
+              href="www/index.html"
+              class="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-800/90 hover:bg-slate-700 text-sky-200 font-game text-base uppercase tracking-wider font-bold border border-sky-400/50 transition active:scale-95 text-center"
+            >
+              🌐 Chơi Trực Tiếp Trên Web
+            </a>
+          </div>
+        </div>
+
+        <!-- Right Visual Card -->
+        <div class="lg:col-span-5 flex justify-center">
+          <div class="relative w-full max-w-sm rounded-3xl bg-slate-950/85 border-2 border-sky-400/50 p-5 shadow-2xl shadow-sky-500/20 flex flex-col items-center gap-4">
+            <div class="w-32 h-32 sm:w-40 sm:h-40 rounded-3xl bg-gradient-to-br from-sky-400 via-indigo-500 to-orange-500 p-1 shadow-xl shadow-sky-500/30 overflow-hidden">
+              <img
+                src="logo.jpg"
+                onerror="this.onerror=null;this.src='www/logo.jpg';this.onerror=function(){this.src='https://placehold.co/320x320/0f172a/38bdf8?text=THE+BATTLE+DEFENSE';};"
+                alt="Game Icon"
+                class="w-full h-full object-cover rounded-[20px]"
+              />
+            </div>
+
+            <div class="w-full grid grid-cols-3 gap-2 text-center">
+              <div class="rounded-xl bg-slate-900 border border-slate-800 p-2.5">
+                <div class="font-game text-lg font-bold text-amber-300">49+</div>
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Units</div>
+              </div>
+              <div class="rounded-xl bg-slate-900 border border-slate-800 p-2.5">
+                <div class="font-game text-lg font-bold text-sky-300">90</div>
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Story Stages</div>
+              </div>
+              <div class="rounded-xl bg-slate-900 border border-slate-800 p-2.5">
+                <div class="font-game text-lg font-bold text-emerald-300">50 Lv</div>
+                <div class="text-[10px] font-bold text-slate-400 uppercase">Battle Pass</div>
+              </div>
+            </div>
+
+            <!-- Gift Code Quick Copy -->
+            <div class="w-full rounded-2xl bg-emerald-950/45 border border-emerald-400/50 p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">🎁 Gift Code Tân Thủ</div>
+                <div class="font-game text-lg font-bold tracking-widest text-white">RELEASE</div>
+              </div>
+              <button
+                type="button"
+                onclick="copyGiftCode('RELEASE')"
+                class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold uppercase transition active:scale-95 shrink-0"
+              >
+                Sao Chép
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DOWNLOAD PLATFORMS SECTION (ANDROID / IOS / PC) -->
+    <section id="download-section" class="flex flex-col gap-5">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-widest text-sky-400">Chọn nền tảng của bạn</span>
+          <h2 class="font-game text-2xl sm:text-3xl font-bold uppercase text-white mt-0.5">Tải Game &amp; Cài Đặt</h2>
+        </div>
+        <span class="text-xs font-semibold text-slate-400">Hỗ trợ đồng bộ Save Code giữa Android, iOS &amp; PC</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+        <!-- CARD 1: ANDROID -->
+        <div id="card-android" class="rounded-3xl bg-slate-900/90 border-2 border-emerald-500/45 p-6 flex flex-col justify-between gap-5 shadow-xl transition hover:-translate-y-1">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/50 flex items-center justify-center text-emerald-400">
+                <!-- Android Icon SVG -->
+                <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M17.6 9.48l1.84-3.18c.16-.31.04-.69-.26-.85-.29-.15-.65-.06-.83.22l-1.88 3.24a11.463 11.463 0 00-8.94 0L5.65 5.67c-.19-.28-.54-.37-.83-.22-.3.16-.42.54-.26.85l1.84 3.18C4.08 10.95 2.5 13.38 2.5 16.2h19c0-2.82-1.58-5.25-3.9-6.72zM8.5 13.75c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm7 0c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z"/>
+                </svg>
+              </div>
+              <span id="badge-android" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/50 text-emerald-300 text-[11px] font-extrabold uppercase">
+                APK Trực Tiếp
+              </span>
+            </div>
+
+            <div>
+              <h3 class="font-game text-2xl font-bold text-white">Android</h3>
+              <p class="text-xs font-medium text-slate-400 mt-1 leading-relaxed">
+                Tải file cài đặt <b>AnimeBattleDefense.apk</b> chính chủ. Tự động xoay ngang 2 chiều, chơi full màn hình, hỗ trợ offline 100%.
+              </p>
+            </div>
+
+            <ul class="text-xs text-slate-300 space-y-1.5 pt-1">
+              <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Tự động khóa xoay ngang &amp; tràn viền</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Chơi mượt không cần mạng (Offline)</li>
+              <li class="flex items-center gap-2"><span class="text-emerald-400 font-bold">✓</span> Cài trực tiếp từ GitHub Releases</li>
+            </ul>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <a
+              id="btn-download-apk"
+              href="https://github.com/nguyenhoangnamtony02-cpu/anime-battle-defense/releases/latest/download/AnimeBattleDefense.apk"
+              class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-110 text-white font-game text-sm uppercase tracking-wider font-bold border border-emerald-300 shadow-lg shadow-emerald-500/30 transition active:scale-95 text-center"
+            >
+              ⬇ Tải File APK (.apk)
+            </a>
+            <button
+              type="button"
+              onclick="openGuideModal('android')"
+              class="w-full py-2.5 px-4 rounded-xl bg-slate-950/90 hover:bg-slate-800 text-emerald-300 text-xs font-extrabold uppercase border border-slate-700 transition"
+            >
+              Xem Hướng Dẫn Cài APK
+            </button>
+          </div>
+        </div>
+
+        <!-- CARD 2: IOS (IPHONE / IPAD) -->
+        <div id="card-ios" class="rounded-3xl bg-slate-900/90 border-2 border-sky-400/50 p-6 flex flex-col justify-between gap-5 shadow-xl transition hover:-translate-y-1">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="w-12 h-12 rounded-2xl bg-sky-500/15 border border-sky-400/50 flex items-center justify-center text-sky-300">
+                <!-- Apple Icon SVG -->
+                <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.96 6.33c.67-.81 1.12-1.94 1-3.08-.96.04-2.13.64-2.82 1.45-.61.7-.115 1.85-.99 2.97 1.07.08 2.15-.53 2.81-1.34z"/>
+                </svg>
+              </div>
+              <span id="badge-ios" class="px-2.5 py-1 rounded-lg bg-sky-500/15 border border-sky-400/50 text-sky-300 text-[11px] font-extrabold uppercase">
+                Web App (PWA)
+              </span>
+            </div>
+
+            <div>
+              <h3 class="font-game text-2xl font-bold text-white">iOS (iPhone / iPad)</h3>
+              <p class="text-xs font-medium text-slate-400 mt-1 leading-relaxed">
+                Không cần Jailbreak hay App Store! Mở bằng <b>Safari</b> rồi bấm <b>Thêm vào MH chính</b> để tạo biểu tượng ứng dụng full-screen.
+              </p>
+            </div>
+
+            <ul class="text-xs text-slate-300 space-y-1.5 pt-1">
+              <li class="flex items-center gap-2"><span class="text-sky-400 font-bold">✓</span> Có Icon ngoài màn hình chính như App thật</li>
+              <li class="flex items-center gap-2"><span class="text-sky-400 font-bold">✓</span> Chạy toàn màn hình, tự lưu Offline</li>
+              <li class="flex items-center gap-2"><span class="text-amber-300 font-bold">!</span> Nhớ tắt khóa xoay dọc &amp; xoay ngang máy</li>
+            </ul>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <a
+              id="btn-play-ios"
+              href="www/index.html"
+              class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:brightness-110 text-white font-game text-sm uppercase tracking-wider font-bold border border-sky-300 shadow-lg shadow-sky-500/30 transition active:scale-95 text-center"
+            >
+              ▶ Mở Game Trên Safari (iOS)
+            </a>
+            <button
+              type="button"
+              onclick="openGuideModal('ios')"
+              class="w-full py-2.5 px-4 rounded-xl bg-slate-950/90 hover:bg-slate-800 text-sky-300 text-xs font-extrabold uppercase border border-slate-700 transition"
+            >
+              Xem Cách Cài App Lên iPhone
+            </button>
+          </div>
+        </div>
+
+        <!-- CARD 3: PC / BROWSER -->
+        <div id="card-pc" class="rounded-3xl bg-slate-900/90 border-2 border-purple-500/45 p-6 flex flex-col justify-between gap-5 shadow-xl transition hover:-translate-y-1">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="w-12 h-12 rounded-2xl bg-purple-500/15 border border-purple-400/50 flex items-center justify-center text-purple-300">
+                <!-- Monitor Icon SVG -->
+                <svg class="w-7 h-7 fill-current" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M20 3H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h6l-1.5 2H7v1h10v-1h-1.5L14 18h6c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 13H4V5h16v11z"/>
+                </svg>
+              </div>
+              <span id="badge-pc" class="px-2.5 py-1 rounded-lg bg-purple-500/15 border border-purple-400/50 text-purple-300 text-[11px] font-extrabold uppercase">
+                Chơi Ngay
+              </span>
+            </div>
+
+            <div>
+              <h3 class="font-game text-2xl font-bold text-white">PC / Laptop</h3>
+              <p class="text-xs font-medium text-slate-400 mt-1 leading-relaxed">
+                Chơi trực tiếp trên Chrome, Edge, Cốc Cốc hoặc Firefox mà không cần cài đặt. Hỗ trợ màn hình rộng siêu nét.
+              </p>
+            </div>
+
+            <ul class="text-xs text-slate-300 space-y-1.5 pt-1">
+              <li class="flex items-center gap-2"><span class="text-purple-400 font-bold">✓</span> Vào chơi ngay trong 3 giây</li>
+              <li class="flex items-center gap-2"><span class="text-purple-400 font-bold">✓</span> Tự động lưu tiến trình (Auto-Save)</li>
+              <li class="flex items-center gap-2"><span class="text-purple-400 font-bold">✓</span> Xuất/Nhập Save Code qua điện thoại dễ dàng</li>
+            </ul>
+          </div>
+
+          <div class="flex flex-col gap-2">
+            <a
+              id="btn-play-pc"
+              href="www/index.html"
+              class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-purple-600 to-fuchsia-600 hover:brightness-110 text-white font-game text-sm uppercase tracking-wider font-bold border border-purple-300 shadow-lg shadow-purple-500/30 transition active:scale-95 text-center"
+            >
+              ▶ Chơi Ngay Trên Trình Duyệt
+            </a>
+            <a
+              href="https://github.com/nguyenhoangnamtony02-cpu/anime-battle-defense/releases"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="w-full py-2.5 px-4 rounded-xl bg-slate-950/90 hover:bg-slate-800 text-purple-300 text-xs font-extrabold uppercase border border-slate-700 transition text-center"
+            >
+              Xem Tất Cả Bản Phát Hành
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- GAME FEATURES SECTION -->
+    <section class="flex flex-col gap-5">
+      <div>
+        <span class="text-xs font-extrabold uppercase tracking-widest text-amber-400">Có gì hấp dẫn?</span>
+        <h2 class="font-game text-2xl sm:text-3xl font-bold uppercase text-white mt-0.5">Tính Năng Nổi Bật</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 flex flex-col gap-2">
+          <div class="text-3xl">🎫</div>
+          <h3 class="font-game text-lg font-bold text-white">Battle Pass 50 Cấp</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Nhận miễn phí 2 Unit Exclusive (Black &amp; Red Stickman) ở mốc Lv.25 / Lv.50 cùng 2 Skin VIP cực chất.
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 flex flex-col gap-2">
+          <div class="text-3xl">⚔️</div>
+          <h3 class="font-game text-lg font-bold text-white">Cơ Chế Riêng 3 Map</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Map 1 Haki Bá Vương gây choáng, Map 2 Phân Thân Chi Thuật và Map 3 Đếm Ngược Nổ Trái Đất đầy kịch tính.
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 flex flex-col gap-2">
+          <div class="text-3xl">✨</div>
+          <h3 class="font-game text-lg font-bold text-white">Summon &amp; Evolution</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Banner Mythical xoay vòng mỗi giờ, hệ thống Pity minh bạch, Evolution nâng cấp sức mạnh và Limit Break 5★.
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/80 border border-slate-800 p-5 flex flex-col gap-2">
+          <div class="text-3xl">📅</div>
+          <h3 class="font-game text-lg font-bold text-white">Daily &amp; Save Code</h3>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Điểm danh 7 ngày nhận ngay 1 Unit Mythical ngẫu nhiên. Chuyển dữ liệu dễ dàng giữa mọi máy bằng Save Code.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- DISCORD COMMUNITY BANNER -->
+    <section class="rounded-3xl bg-gradient-to-r from-[#5865F2] via-indigo-600 to-purple-700 p-6 sm:p-8 border border-indigo-300/50 shadow-2xl shadow-indigo-600/30 flex flex-col sm:flex-row items-center justify-between gap-5 text-center sm:text-left">
+      <div class="flex flex-col sm:flex-row items-center gap-4">
+        <div class="w-16 h-16 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
+          <svg class="w-10 h-10 text-white fill-current" viewBox="0 0 127.14 96.36" aria-hidden="true">
+            <path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/>
+          </svg>
+        </div>
+        <div>
+          <h3 class="font-game text-2xl sm:text-3xl font-bold uppercase text-white">Tham Gia Cộng Đồng Discord</h3>
+          <p class="text-xs sm:text-sm text-indigo-100 mt-1">
+            Nhận thông báo tự động Banner Rate-Up mỗi giờ, lịch Challenge, Gift Code mới và báo lỗi trực tiếp cho Dev!
+          </p>
+        </div>
+      </div>
+      <a
+        href="https://discord.gg/Ez47NhMWpp"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-white hover:bg-indigo-50 text-[#4752C4] font-game text-sm sm:text-base uppercase tracking-wider font-bold shadow-lg transition active:scale-95 shrink-0 text-center"
+      >
+        Vào Discord Ngay &gt;
+      </a>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 py-6 mt-6">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 font-semibold">
+      <div>© 2026 THE BATTLE DEFENSE — Fan-Made Anime Tower Defense.</div>
+      <div>Phiên bản hiện tại: <span class="text-sky-400">Update 1</span></div>
+    </div>
+  </footer>
+
+  <!-- INSTALL GUIDE MODAL (ANDROID / IOS) -->
+  <div id="guide-modal" onclick="if(event.target === this) closeGuideModal()" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-sky-400/70 rounded-3xl p-5 sm:p-6 max-w-lg w-full shadow-2xl flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-800">
+        <div>
+          <div id="guide-subtitle" class="text-[11px] font-extrabold uppercase tracking-widest text-sky-400">Hướng Dẫn Cài Đặt</div>
+          <h3 id="guide-title" class="font-game text-2xl font-bold uppercase text-white">Cài Đặt Game</h3>
+        </div>
+        <button type="button" onclick="closeGuideModal()" class="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-extrabold uppercase border border-slate-600">
+          Đóng
+        </button>
+      </div>
+
+      <!-- Modal Tab Switcher -->
+      <div class="grid grid-cols-2 gap-2">
+        <button id="tab-guide-android" type="button" onclick="renderGuideContent('android')" class="py-2 rounded-xl text-xs font-extrabold uppercase border transition">
+          Android (APK)
+        </button>
+        <button id="tab-guide-ios" type="button" onclick="renderGuideContent('ios')" class="py-2 rounded-xl text-xs font-extrabold uppercase border transition">
+          iPhone / iPad (iOS)
+        </button>
+      </div>
+
+      <!-- Dynamic Steps Container -->
+      <div id="guide-steps" class="flex flex-col gap-3 text-sm text-slate-200"></div>
+
+      <div id="guide-footer-action" class="pt-2 border-t border-slate-800 flex justify-end"></div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-[60] pointer-events-none opacity-0 translate-y-2 transition-all duration-200 px-4 py-2.5 rounded-xl bg-emerald-950/95 border border-emerald-400 text-emerald-200 text-xs font-extrabold shadow-xl">
+    Đã sao chép!
+  </div>
+
+  <script>
+    // === CẤU HÌNH LINK TẢI (Sửa nhanh tại đây nếu cần) ===
+    const CONFIG = {
+      APK_URL: 'https://github.com/nguyenhoangnamtony02-cpu/anime-battle-defense/releases/latest/download/AnimeBattleDefense.apk',
+      WEB_GAME_URL: 'www/index.html',
+      DISCORD_URL: 'https://discord.gg/Ez47NhMWpp'
+    };
+
+    // Tự động nhận diện thiết bị người dùng để làm nổi bật nút tải phù hợp nhất
+    function detectPlatform() {
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      const isAndroid = /Android/i.test(ua);
+
+      const badge = document.getElementById('device-badge');
+      const heroBtn = document.getElementById('hero-primary-btn');
+
+      if (isAndroid) {
+        if (badge) badge.textContent = '📱 Thiết bị của bạn: Android';
+        if (heroBtn) {
+          heroBtn.href = CONFIG.APK_URL;
+          heroBtn.textContent = '⬇ Tải APK Cho Android';
+        }
+        const card = document.getElementById('card-android');
+        if (card) card.classList.add('ring-2', 'ring-emerald-400', 'shadow-emerald-500/25');
+        const b = document.getElementById('badge-android');
+        if (b) b.textContent = '★ Khuyên Dùng';
+      } else if (isIOS) {
+        if (badge) badge.textContent = '🍎 Thiết bị của bạn: iPhone / iPad';
+        if (heroBtn) {
+          heroBtn.href = CONFIG.WEB_GAME_URL;
+          heroBtn.textContent = '▶ Chơi & Cài App iOS';
+        }
+        const card = document.getElementById('card-ios');
+        if (card) card.classList.add('ring-2', 'ring-sky-400', 'shadow-sky-500/25');
+        const b = document.getElementById('badge-ios');
+        if (b) b.textContent = '★ Khuyên Dùng';
+      } else {
+        if (badge) badge.textContent = '💻 Thiết bị của bạn: PC / Laptop';
+        if (heroBtn) {
+          heroBtn.href = CONFIG.WEB_GAME_URL;
+          heroBtn.textContent = '▶ Chơi Ngay Trên PC';
+        }
+        const card = document.getElementById('card-pc');
+        if (card) card.classList.add('ring-2', 'ring-purple-400', 'shadow-purple-500/25');
+        const b = document.getElementById('badge-pc');
+        if (b) b.textContent = '★ Khuyên Dùng';
+      }
+    }
+
+    // Sao chép Gift Code an toàn trên mọi trình duyệt (kể cả iFrame & Mobile)
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = msg;
+      box.classList.remove('opacity-0', 'translate-y-2');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', 'translate-y-2');
+      }, 2200);
+    }
+
+    function copyGiftCode(code) {
+      let ok = false;
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+      } catch (e) {}
+
+      if (ok) {
+        showToast('✓ Đã sao chép Gift Code: ' + code);
+      } else {
+        showToast('Gift Code tân thủ: ' + code);
+      }
+    }
+
+    // Mở Modal hướng dẫn cài đặt Android / iOS
+    function openGuideModal(platform) {
+      const modal = document.getElementById('guide-modal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      renderGuideContent(platform || 'ios');
+    }
+
+    function closeGuideModal() {
+      const modal = document.getElementById('guide-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function renderGuideContent(platform) {
+      const isIOS = platform === 'ios';
+      const tabAnd = document.getElementById('tab-guide-android');
+      const tabIos = document.getElementById('tab-guide-ios');
+      const title = document.getElementById('guide-title');
+      const stepsEl = document.getElementById('guide-steps');
+      const footerEl = document.getElementById('guide-footer-action');
+
+      tabAnd.className = !isIOS
+        ? 'py-2 rounded-xl text-xs font-extrabold uppercase border bg-emerald-600 text-white border-emerald-300 transition'
+        : 'py-2 rounded-xl text-xs font-extrabold uppercase border bg-slate-950 text-slate-400 border-slate-800 hover:text-white transition';
+
+      tabIos.className = isIOS
+        ? 'py-2 rounded-xl text-xs font-extrabold uppercase border bg-sky-600 text-white border-sky-300 transition'
+        : 'py-2 rounded-xl text-xs font-extrabold uppercase border bg-slate-950 text-slate-400 border-slate-800 hover:text-white transition';
+
+      if (isIOS) {
+        title.textContent = 'Cài Game Lên iPhone / iPad';
+        stepsEl.innerHTML = `
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3.5 flex gap-3">
+            <span class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-300 font-extrabold flex items-center justify-center shrink-0">1</span>
+            <div class="text-xs leading-relaxed">
+              Mở link game bằng trình duyệt <b>Safari</b> (nếu bạn đang mở từ Discord / Messenger / Zalo, hãy bấm nút góc dưới phải để <b>Mở bằng Safari</b>).
+            </div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3.5 flex gap-3">
+            <span class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-300 font-extrabold flex items-center justify-center shrink-0">2</span>
+            <div class="text-xs leading-relaxed">
+              Bấm vào biểu tượng <b>Chia sẻ (ô vuông có mũi tên hướng lên ⬆️)</b> ở thanh dưới cùng của Safari.
+            </div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3.5 flex gap-3">
+            <span class="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-300 font-extrabold flex items-center justify-center shrink-0">3</span>
+            <div class="text-xs leading-relaxed">
+              Kéo xuống chọn <b>"Thêm vào MH chính" (Add to Home Screen)</b> → bấm <b>Thêm</b>.
+            </div>
+          </div>
+          <div class="rounded-2xl bg-amber-950/40 border border-amber-400/50 p-3.5 flex gap-3">
+            <span class="w-7 h-7 rounded-lg bg-amber-500/20 text-amber-300 font-extrabold flex items-center justify-center shrink-0">4</span>
+            <div class="text-xs leading-relaxed text-amber-100">
+              <b>Lưu ý quan trọng trên iPhone:</b> Tắt <b>Khóa hướng dọc</b> trong Trung tâm điều khiển rồi xoay ngang điện thoại khi vào game để hiển thị đẹp nhất!
+            </div>
+          </div>
+        `;
+        footerEl.innerHTML = `
+          <a href="${CONFIG.WEB_GAME_URL}" class="w-full py-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-game text-xs uppercase tracking-wider font-bold text-center border border-sky-300">
+            ▶ Mở Game Trên Safari Ngay
+          </a>
+        `;
+      } else {
+        title.textContent = 'Cài File APK Cho Android';
+        stepsEl.innerHTML = `
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3.5 flex gap-3">
+            <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 font-extrabold flex items-center justify-center shrink-0">1</span>
+            <div class="text-xs leading-relaxed">
+              Bấm nút <b>"Tải File APK (.apk)"</b> để tải trực tiếp file <b>AnimeBattleDefense.apk</b> về máy.
+            </div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3.5 flex gap-3">
+            <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 font-extrabold flex items-center justify-center shrink-0">2</span>
+            <div class="text-xs leading-relaxed">
+              Mở file vừa tải xong. Nếu Android hỏi quyền bảo mật, chọn <b>Cài đặt → Cho phép từ nguồn này</b> rồi bấm <b>Cài đặt (Install)</b>.
+            </div>
+          </div>
+          <div class="rounded-2xl bg-slate-950/90 border border-slate-800 p-3.5 flex gap-3">
+            <span class="w-7 h-7 rounded-lg bg-emerald-500/20 text-emerald-300 font-extrabold flex items-center justify-center shrink-0">3</span>
+            <div class="text-xs leading-relaxed">
+              Mở game từ màn hình chính và vào mục <b>Gift Codes</b> nhập mã <b class="text-emerald-300">RELEASE</b> để nhận quà tân thủ!
+            </div>
+          </div>
+        `;
+        footerEl.innerHTML = `
+          <a href="${CONFIG.APK_URL}" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-game text-xs uppercase tracking-wider font-bold text-center border border-emerald-300">
+            ⬇ Tải AnimeBattleDefense.apk Ngay
+          </a>
+        `;
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', detectPlatform);
+  </script>
+</body>
+</html>
